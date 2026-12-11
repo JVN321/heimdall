@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Architecture Decision Panel — Agentic AI &amp; Skills Hackathon</title>
+<style>
+  :root{
+    --bg:#0a0c0f;
+    --panel:#101318;
+    --panel-2:#141920;
+    --line:#232a33;
+    --line-2:#2f3844;
+    --text:#e8ecf2;
+    --muted:#8b95a5;
+    --dim:#5d6775;
+    --lime:#c6f24a;
+    --lime-dim:#7f9a2e;
+    --blue:#7aa7ff;
+    --amber:#ffb347;
+    --red:#ff6b6b;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 500px at 15% -10%, rgba(198,242,74,.07), transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, rgba(122,167,255,.07), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:120px;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:34px 26px 0}
+
+  /* ---------- masthead ---------- */
+  .kicker{
+    font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--lime);display:flex;gap:10px;align-items:center;
+  }
+  .kicker::before{content:"";width:26px;height:1px;background:var(--lime);display:block}
+  h1{
+    font-size:clamp(28px,4vw,46px);line-height:1.04;letter-spacing:-.03em;
+    margin:16px 0 10px;font-weight:620;
+  }
+  h1 em{font-style:normal;color:var(--muted)}
+  .lede{max-width:76ch;color:var(--muted);font-size:15.5px;margin:0 0 26px}
+  .lede strong{color:var(--text);font-weight:560}
+
+  /* ---------- architecture strip ---------- */
+  .strip{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:26px 0 34px;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;
+  }
+  .lane{position:relative;padding-right:8px}
+  .lane + .lane::before{
+    content:"";position:absolute;left:-8px;top:50%;width:1px;height:26px;
+    background:var(--line-2);transform:translateY(-50%);
+  }
+  .lane h4{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--dim);margin:0 0 8px;font-weight:500;
+  }
+  .lane p{margin:0;font-size:12.5px;line-height:1.45;color:var(--text)}
+  .lane span{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+
+  /* ---------- scoreboard ---------- */
+  .board{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    margin-bottom:22px;
+  }
+  .stat{background:var(--panel);padding:16px 18px}
+  .stat.filler{display:none}
+  @media (max-width:980px){ .stat.filler{display:block} }
+  .stat .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .stat .v{font-family:var(--mono);font-size:26px;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .v.good{color:var(--lime)} .v.warn{color:var(--amber)} .v.bad{color:var(--red)}
+
+  /* ---------- presets ---------- */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 28px}
+  .controls .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-right:4px}
+  button{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line-2);
+    padding:8px 13px;border-radius:7px;cursor:pointer;transition:.15s;
+  }
+  button:hover{border-color:#46525f;background:#1a2029}
+  button[aria-pressed="true"]{background:var(--lime);color:#10130a;border-color:var(--lime);font-weight:600}
+  button.ghost{background:transparent}
+  button.link{background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:4px}
+
+  /* ---------- cards ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}.strip{grid-template-columns:1fr 1fr}.board{grid-template-columns:1fr 1fr}}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;
+    display:flex;flex-direction:column;position:relative;transition:.18s;
+  }
+  .card:hover{border-color:var(--line-2)}
+  .card.open{border-color:#3b4654}
+  .card .top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+  .num{
+    font-family:var(--mono);font-size:11px;color:var(--dim);border:1px solid var(--line-2);
+    border-radius:5px;padding:3px 6px;line-height:1.3;flex:none;margin-top:1px;
+  }
+  .card h3{font-size:16px;margin:0;letter-spacing:-.01em;font-weight:600;flex:1;line-height:1.3}
+  .pts{font-family:var(--mono);font-size:10.5px;color:var(--lime);border:1px solid var(--lime-dim);border-radius:20px;padding:2px 8px;flex:none}
+  .rubric{color:var(--muted);font-size:12.5px;margin:0 0 13px;min-height:34px}
+
+  .pick{
+    border-left:2px solid var(--lime);padding:2px 0 2px 11px;margin-bottom:13px;
+  }
+  .pick .lab{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);display:block;margin-bottom:3px}
+  .pick strong{font-size:14px;font-weight:600;display:block;line-height:1.35}
+  .pick .why{font-size:12px;color:var(--muted);margin-top:4px}
+
+  .bars{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+  .bar .bl{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
+  .bar .track{height:3px;background:#242c36;border-radius:2px;margin-top:4px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--lime);border-radius:2px;transition:width .3s}
+  .bar .fill.b{background:var(--blue)} .bar .fill.a{background:var(--amber)}
+
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+  .hours{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .foot button{padding:5px 9px;font-size:10.5px}
+
+  /* options table */
+  .opts{display:none;margin-top:14px}
+  .card.open .opts{display:block}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{
+    font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--dim);text-align:left;padding:0 6px 7px;font-weight:500;border-bottom:1px solid var(--line);
+  }
+  td{padding:7px 6px;border-bottom:1px solid #1b222b;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.n{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  tr.row{cursor:pointer}
+  tr.row:hover td{background:#161d26}
+  tr.row.sel td{background:rgba(198,242,74,.06)}
+  tr.row.sel td:first-child{box-shadow:inset 2px 0 0 var(--lime)}
+  .dot{width:7px;height:7px;border-radius:50%;background:#2b3441;display:inline-block}
+  tr.row.sel .dot{background:var(--lime);box-shadow:0 0 0 3px rgba(198,242,74,.14)}
+  .oname{display:block;font-weight:560;color:var(--text);line-height:1.35}
+  .onote{display:block;color:var(--dim);font-size:11px;margin-top:2px}
+  .reject{margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)}
+  .reject b{color:var(--amber);font-weight:600;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
+
+  /* ---------- sticky footer ---------- */
+  .dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:rgba(10,12,15,.86);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .dock-in{max-width:1320px;margin:0 auto;padding:11px 26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .dock .item{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:baseline}
+  .dock .item b{color:var(--text);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .dock .grow{flex:1}
+  .dock .flag{font-family:var(--mono);font-size:10.5px;color:var(--amber);border:1px solid #4a3a1e;background:rgba(255,179,71,.07);padding:3px 8px;border-radius:5px}
+
+  .toast{
+    position:fixed;bottom:74px;left:50%;transform:translateX(-50%) translateY(14px);
+    background:var(--lime);color:#10130a;font-family:var(--mono);font-size:12px;font-weight:600;
+    padding:9px 16px;border-radius:7px;opacity:0;pointer-events:none;transition:.22s;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .note{
+    margin:30px 0 0;padding:16px 18px;border:1px dashed var(--line-2);border-radius:10px;
+    color:var(--muted);font-size:12.5px;
+  }
+  .note b{color:var(--text)}
+  @media print{
+    body{background:#fff;color:#111;padding:0}
+    .dock,.controls,.foot button{display:none}
+    .card{break-inside:avoid;border-color:#ccc;background:#fff}
+    .opts{display:block}
+    .pick strong,.card h3,.lane p{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">Decision record &middot; v1 &middot; 10 requirements / 100 points</div>
+  <h1>Architecture panel<br /><em>for a 32-hour solo build.</em></h1>
+  <p class="lede">
+    Every pick below is scored on <strong>fit to the rubric</strong>, <strong>solo build speed</strong>,
+    <strong>operational risk</strong> and <strong>“new but proven” credibility</strong>.
+    Choose a preset, then override any row. The dock keeps the real constraint in view:
+    hours remaining, and how many points are exposed.
+  </p>
+
+  <div class="strip">
+    <div class="lane"><h4>Clients</h4><p>Expo SDK 55<span>iOS · Android</span></p></div>
+    <div class="lane"><h4>Shell</h4><p>Rspack + MF2<span>runtime remotes</span></p></div>
+    <div class="lane"><h4>BFF</h4><p>Hono ×2<span>GraphQL · REST</span></p></div>
+    <div class="lane"><h4>Domain</h4><p>core-api<span>invariants + outbox</span></p></div>
+    <div class="lane"><h4>Data</h4><p>Postgres 18 + Mongo 8<span>Valkey 9 cache</span></p></div>
+    <div class="lane"><h4>Stream</h4><p>Redpanda + Debezium<span>CDC → SSE</span></p></div>
+    <div class="lane"><h4>Trust</h4><p>OTel → SigNoz<span>Semgrep · CodeQL · Trivy</span></p></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="controls">
+    <span class="lbl">Preset</span>
+    <button data-preset="safe">Safe</button>
+    <button data-preset="balanced" aria-pressed="true">Balanced · recommended</button>
+    <button data-preset="ambitious">Ambitious</button>
+    <span class="lbl" style="margin-left:14px">Record</span>
+    <button class="ghost" id="export">Copy decision record</button>
+    <button class="link" id="expandAll">Expand all options</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="note">
+    <b>How to read the meters.</b> Fit is how literally the option satisfies the rubric sentence;
+    a fit below 4 exposes the 10 points for that row and the dock counts it as “at risk”.
+    Speed and risk are hackathon conditions, not production maturity.
+    The picks are in <code>docs/01-DECISION-MATRIX.md</code> with the rejected options argued out.
+  </div>
+</div>
+
+<div class="dock">
+  <div class="dock-in">
+    <div class="item">POINTS <b id="dPoints">100</b>/100</div>
+    <div class="item">HOURS <b id="dHours">60</b></div>
+    <div class="item">RISK <b id="dRisk">4.2</b>/5</div>
+    <div class="item">WOW <b id="dWow">4.2</b>/5</div>
+    <div class="grow"></div>
+    <div id="dFlag" class="flag" style="display:none"></div>
+    <div class="item" style="color:var(--dim)">resolve before 11:00 on Day 1</div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Decision record copied</div>
+
+<script>
+/* ------------------------------------------------------------------
+   Data. Scores: fit / speed / risk / wow are 1–5 (5 = best).
+   `presets` lists which preset buttons select this option.
+------------------------------------------------------------------ */
+const REQS = [
+  {
+    id:1, area:"Cross-Platform Front End", pts:10,
+    rubric:"Web, iOS and Android from a single codebase.",
+    options:[
+      {name:"Expo SDK 55 + Expo Router v7", fit:5, speed:4, risk:4, wow:4, hours:8,
+       note:"RN 0.83, React 19.2, Hermes v1. Web target is real React DOM — which is what makes the MFE row possible.",
+       presets:["safe","balanced","ambitious"]},
+      {name:"React Native CLI (bare)", fit:4, speed:2, risk:3, wow:3, hours:14,
+       note:"Full native control, no config plugins. Twice the setup for the same 10 points.", presets:[]},
+      {name:"Flutter 3.4x", fit:4, speed:3, risk:4, wow:3, hours:10,
+       note:"Better native feel, but Flutter web cannot host React MFEs — it fights requirement 2.", presets:[]},
+      {name:"Capacitor + Ionic", fit:3, speed:4, risk:4, wow:2, hours:6,
+       note:"A website in a shell; panels read it that way.", presets:[]},
+      {name:"Next.js + separate RN app", fit:2, speed:3, risk:4, wow:2, hours:12,
+       note:"Two codebases. Fails the literal requirement.", presets:[]}
+    ],
+    why:"Fastest literal fit, and the only option whose web output is genuine React — the precondition for real micro-frontends.",
+    reject:"Flutter (blocks MFE), bare RN (time), Next.js + RN (two codebases)."
+  },
+  {
+    id:2, area:"MFE + BFF Architecture", pts:10,
+    rubric:"Micro Frontends paired with a dedicated Backend for Frontend.",
+    options:[
+      {name:"MF2 on Rspack + Re.Pack 5, two BFFs", fit:5, speed:3, risk:4, wow:5, hours:10,
+       note:"Same MF2 runtime contract on web and mobile. Two BFFs because web and mobile clients differ.",
+       presets:["balanced","ambitious"]},
+      {name:"Vite 8 + @module-federation/vite", fit:5, speed:4, risk:3, wow:5, hours:9,
+       note:"Faster builds on Rolldown; the MF path is newer and you do not want to debug it at 01:00.", presets:[]},
+      {name:"Next.js multi-zone", fit:3, speed:4, risk:4, wow:2, hours:6,
+       note:"Separate deploys, no runtime federation, one framework version across zones.", presets:["safe"]},
+      {name:"single-spa + import maps", fit:4, speed:3, risk:3, wow:3, hours:8,
+       note:"Genuinely independent, more manual wiring, no share-scope negotiation.", presets:[]},
+      {name:"iframe composition", fit:3, speed:5, risk:5, wow:1, hours:3,
+       note:"Fast and isolated, bad UX, no shared state.", presets:[]},
+      {name:"Monorepo packages only", fit:1, speed:5, risk:5, wow:1, hours:2,
+       note:"Not an MFE. Do not claim it.", presets:[]}
+    ],
+    why:"Runtime composition across two deploy boundaries on web, the same contract on mobile, and two client-specific BFFs. That is the textbook answer, demonstrated.",
+    reject:"Next multi-zone (no runtime federation), iframe (no shared state), monorepo-only (not MFE)."
+  },
+  {
+    id:3, area:"BFF API Protocol", pts:10,
+    rubric:"RESTful, GraphQL, or an equivalent structured API interface.",
+    options:[
+      {name:"GraphQL web + REST/OpenAPI mobile", fit:5, speed:3, risk:4, wow:4, hours:5,
+       note:"Aggregation where it helps, resources where offline sync needs them. Persisted queries + DataLoader.",
+       presets:["balanced","ambitious"]},
+      {name:"REST everywhere + OpenAPI 3.1", fit:4, speed:5, risk:5, wow:2, hours:3,
+       note:"Fully compliant, zero wow, no aggregation story.", presets:["safe"]},
+      {name:"GraphQL everywhere", fit:5, speed:3, risk:4, wow:3, hours:4,
+       note:"Simpler to explain; loses the per-client protocol judgement.", presets:[]},
+      {name:"tRPC", fit:2, speed:5, risk:5, wow:2, hours:2,
+       note:"Great DX, reads as 'not a structured API interface'.", presets:[]},
+      {name:"Apollo Federation / Router", fit:4, speed:2, risk:3, wow:5, hours:10,
+       note:"Supergraph across services — overkill, high setup cost.", presets:["ambitious"]},
+      {name:"Hasura", fit:3, speed:4, risk:2, wow:3, hours:4,
+       note:"Instant GraphQL, but the BFF becomes a config file.", presets:[]}
+    ],
+    why:"Two protocols, two reasons. Persisted queries and DataLoader are the detail that shows you have run this in production.",
+    reject:"tRPC (rubric optics), Hasura (weak BFF story), federation (cost)."
+  },
+  {
+    id:4, area:"Caching Mechanism", pts:10,
+    rubric:"A caching layer that cuts latency and repeated retrieval.",
+    options:[
+      {name:"Valkey 9 + TanStack Query + CDN + CDC invalidation", fit:5, speed:4, risk:4, wow:4, hours:4,
+       note:"Three tiers, one invalidation source: the event stream. Cache and CDC become the same story.",
+       presets:["balanced","ambitious"]},
+      {name:"Redis 8", fit:5, speed:4, risk:4, wow:3, hours:4,
+       note:"Pick it only if you need JSON/Search/vector modules; otherwise the licence conversation is noise.", presets:["safe"]},
+      {name:"Cloudflare KV / Cache API", fit:3, speed:4, risk:3, wow:3, hours:3,
+       note:"Edge-only; nothing application-level to demonstrate.", presets:[]},
+      {name:"Couchbase built-in cache", fit:3, speed:2, risk:2, wow:3, hours:5,
+       note:"Free if you already bet on Couchbase — two bets on one risky product.", presets:[]},
+      {name:"In-process LRU", fit:1, speed:5, risk:5, wow:1, hours:1,
+       note:"Not a layer.", presets:[]}
+    ],
+    why:"Single-flight, jittered TTL, tag invalidation driven by CDC, and a hit-ratio number. The invalidation is the senior detail.",
+    reject:"KV-only (thin), LRU (not a layer)."
+  },
+  {
+    id:5, area:"Polyglot Persistence", pts:10,
+    rubric:"Both a NoSQL and a relational database in the core backend.",
+    options:[
+      {name:"PostgreSQL 18 + MongoDB 8", fit:5, speed:4, risk:4, wow:4, hours:5,
+       note:"Invariants in SQL, shape-shifting documents in NoSQL. Both expose change streams for CDC.",
+       presets:["balanced"]},
+      {name:"PostgreSQL + Couchbase", fit:5, speed:2, risk:2, wow:5, hours:9,
+       note:"The rubric names Couchbase; built-in cache, Eventing and mobile sync. Heavy ops and a real learning curve.", presets:["ambitious"]},
+      {name:"PostgreSQL + DynamoDB", fit:4, speed:2, risk:3, wow:4, hours:7,
+       note:"Credible, but local emulation and IAM slow the demo down.", presets:[]},
+      {name:"PostgreSQL + ScyllaDB", fit:3, speed:2, risk:2, wow:4, hours:8,
+       note:"Wrong access pattern for a hackathon domain; ops cost.", presets:[]},
+      {name:"PostgreSQL + JSONB only", fit:1, speed:5, risk:5, wow:1, hours:1,
+       note:"Not polyglot. Loses the point.", presets:["safe"]},
+      {name:"PostgreSQL + SurrealDB", fit:3, speed:2, risk:2, wow:5, hours:8,
+       note:"Genuinely interesting, genuinely likely to eat an evening.", presets:[]}
+    ],
+    why:"A real document store with a stated reason and a real consistency model: outbox + idempotent projector, never dual-write.",
+    reject:"JSONB (not polyglot), Scylla (wrong shape), Surreal (novelty risk)."
+  },
+  {
+    id:6, area:"Event Streaming & CDC", pts:10,
+    rubric:"Distributed streaming or messaging for push triggers, realtime updates and CDC.",
+    options:[
+      {name:"Redpanda + Debezium + transactional outbox", fit:5, speed:4, risk:4, wow:5, hours:8,
+       note:"Kafka 4.x protocol, single binary, no JVM. Debezium reads pgoutput. The money demo lives here.",
+       presets:["balanced","ambitious"]},
+      {name:"Kafka 4.4 (KRaft) + Debezium", fit:5, speed:3, risk:3, wow:3, hours:9,
+       note:"The boring enterprise answer. Heavier containers, slower cold start.", presets:["safe"]},
+      {name:"NATS JetStream", fit:3, speed:5, risk:5, wow:4, hours:5,
+       note:"Fast and elegant; thin CDC connectors and weaker rubric optics.", presets:[]},
+      {name:"RabbitMQ", fit:3, speed:5, risk:5, wow:2, hours:4,
+       note:"Queues, not a replayable log.", presets:[]},
+      {name:"Google Pub/Sub", fit:4, speed:2, risk:3, wow:3, hours:6,
+       note:"Cloud-only; venue-network risk on demo day.", presets:[]},
+      {name:"Postgres LISTEN/NOTIFY", fit:2, speed:5, risk:5, wow:1, hours:2,
+       note:"No broker, no replay, no consumers. Keep it as the fallback rung, not the design.", presets:[]}
+    ],
+    why:"One UPDATE in psql, under 500 ms to the browser, one trace across the async hop. It is the strongest 70 seconds of the video.",
+    reject:"RabbitMQ (no replay), Pub/Sub (network risk), LISTEN/NOTIFY (fallback only)."
+  },
+  {
+    id:7, area:"Code Review & Security Scans", pts:10,
+    rubric:"Automated code review and cybersecurity scanning, configured to detect quality and vulnerabilities.",
+    options:[
+      {name:"Semgrep + CodeQL + Trivy + Gitleaks + zizmor + ZAP + AI review", fit:5, speed:4, risk:5, wow:4, hours:4,
+       note:"Every category, every finding annotated, merge actually blocked. Cheapest 10 points on the board.",
+       presets:["balanced","ambitious"]},
+      {name:"Snyk + SonarCloud", fit:4, speed:5, risk:4, wow:2, hours:3,
+       note:"Commercial dashboards, free-tier limits, less visible configuration.", presets:["safe"]},
+      {name:"Semgrep only", fit:3, speed:5, risk:5, wow:2, hours:1,
+       note:"SAST only; misses containers, secrets and IaC.", presets:[]},
+      {name:"Trivy + Gitleaks + Dependabot", fit:3, speed:5, risk:5, wow:2, hours:2,
+       note:"No real code review.", presets:[]},
+      {name:"CodeQL + Dependabot", fit:3, speed:4, risk:5, wow:2, hours:2,
+       note:"GitHub-native, no container or IaC story.", presets:[]}
+    ],
+    why:"Four checks go red on a planted secret plus SQL injection, annotations point at the lines, and branch protection blocks the merge.",
+    reject:"Single-tool setups — they cover one category of a two-category requirement."
+  },
+  {
+    id:8, area:"Observability & Alerting", pts:10,
+    rubric:"Logging, realtime analytics, monitoring and automated alerts.",
+    options:[
+      {name:"OpenTelemetry + SigNoz + Sentry", fit:5, speed:4, risk:4, wow:4, hours:5,
+       note:"One pane for traces, logs and metrics; OTel-native; fastest to first working trace.", presets:["balanced","ambitious"]},
+      {name:"OTel + Grafana LGTM", fit:5, speed:3, risk:4, wow:3, hours:7,
+       note:"The enterprise standard. More containers, more config, more credibility to some panels.", presets:["safe"]},
+      {name:"Datadog", fit:4, speed:4, risk:4, wow:2, hours:3,
+       note:"Costs money and has no self-host story.", presets:[]},
+      {name:"Elastic / Kibana", fit:3, speed:2, risk:3, wow:2, hours:8,
+       note:"Heavy, licence complexity.", presets:[]},
+      {name:"Prometheus + Grafana only", fit:3, speed:4, risk:5, wow:1, hours:3,
+       note:"No traces, no correlated logs.", presets:[]}
+    ],
+    why:"One trace from mobile tap to SSE frame, with logs joined by trace ID and five alerts that carry runbook links.",
+    reject:"Prometheus-only (no traces), Elastic (time), Datadog (cost story)."
+  },
+  {
+    id:9, area:"Deployment & Scaling Strategy", pts:10,
+    rubric:"Theoretical: deployment, peak-hour autoscaling, max load, multi-region HA.",
+    options:[
+      {name:"k8s + HPA + KEDA + Karpenter + multi-region, k6 evidence", fit:5, speed:3, risk:4, wow:5, hours:5,
+       note:"Theory backed by a local k3d run: HPA 2→8 screenshot, measured p95, cost table. Nobody else will have evidence.",
+       presets:["balanced","ambitious"]},
+      {name:"ECS Fargate + ALB + Aurora Global", fit:4, speed:4, risk:4, wow:3, hours:4,
+       note:"Very defensible; less nuance on queue-driven scaling.", presets:["safe"]},
+      {name:"Fly.io multi-region", fit:3, speed:5, risk:3, wow:4, hours:3,
+       note:"Great DX, weak enterprise HA narrative.", presets:[]},
+      {name:"Vercel + serverless", fit:2, speed:5, risk:4, wow:2, hours:2,
+       note:"No stateful or Kafka story; cold starts complicate p95 claims.", presets:[]},
+      {name:"Single VM + PM2", fit:1, speed:5, risk:5, wow:1, hours:1,
+       note:"Fails the row.", presets:[]}
+    ],
+    why:"Per-workload autoscaling policy (RPS, queue lag, connections), an active-passive multi-region design, and numbers that reconcile with the diagram.",
+    reject:"Single VM (fails), Vercel (no stateful story)."
+  },
+  {
+    id:10, area:"Legacy System Integration", pts:10,
+    rubric:"Theoretical: integrate safely with an on-prem Java/API system lacking cloud scale and AI.",
+    options:[
+      {name:"Strangler + Kong + ACL adapter + Debezium + MCP gateway", fit:5, speed:3, risk:4, wow:5, hours:6,
+       note:"Reads via CDC, writes via idempotent commands and sagas, AI via narrow policy-controlled tools. Plus a SOAP simulator.",
+       presets:["balanced","ambitious"]},
+      {name:"MuleSoft / ESB", fit:3, speed:1, risk:2, wow:2, hours:8,
+       note:"Licensing, no demo, reads as 'bought a product'.", presets:[]},
+      {name:"Kafka Connect only", fit:3, speed:4, risk:4, wow:3, hours:3,
+       note:"Handles data, not commands, not AI access.", presets:["safe"]},
+      {name:"GraphQL facade only", fit:3, speed:4, risk:4, wow:3, hours:3,
+       note:"Good read story; silent on writes and cutover.", presets:[]},
+      {name:"RPA / screen scraping", fit:2, speed:3, risk:2, wow:3, hours:5,
+       note:"Fragile; the panel will ask what happens when the UI changes.", presets:[]}
+    ],
+    why:"Five named patterns, a phased cutover with numeric gates and rollback, and an MCP gateway where writes require human approval.",
+    reject:"ESB (no demo), Connect-only (no commands), RPA (fragile)."
+  }
+];
+
+/* ------------------------------------------------------------------ */
+const state = {};
+REQS.forEach(r => state[r.id] = r.options.findIndex(o => o.presets.includes("balanced")));
+if (state[1] < 0) state[1] = 0;
+
+const grid = document.getElementById('grid');
+const board = document.getElementById('board');
+
+function pct(v){ return (v/5)*100; }
+
+function render(){
+  grid.innerHTML = REQS.map(req => {
+    const idx = state[req.id];
+    const o = req.options[idx];
+    return `
+    <article class="card" data-req="${req.id}">
+      <div class="top">
+        <span class="num">${String(req.id).padStart(2,'0')}</span>
+        <h3>${req.area}</h3>
+        <span class="pts">${req.pts} pts</span>
+      </div>
+      <p class="rubric">${req.rubric}</p>
+
+      <div class="pick">
+        <span class="lab">Selected</span>
+        <strong>${o.name}</strong>
+        <div class="why">${o.note}</div>
+      </div>
+
+      <div class="bars">
+        <div class="bar"><div class="bl"><span>Fit</span><span>${o.fit}</span></div><div class="track"><div class="fill" style="width:${pct(o.fit)}%"></div></div></div>
+        <div class="bar"><div class="bl"><span>Speed</span><span>${o.speed}</span></div><div class="track"><div class="fill b" style="width:${pct(o.speed)}%"></div></div></div>
+        <div class="bar"><div class="bl"><span>Risk</span><span>${o.risk}</span></div><div class="track"><div class="fill a" style="width:${pct(o.risk)}%"></div></div></div>
+        <div class="bar"><div class="bl"><span>Wow</span><span>${o.wow}</span></div><div class="track"><div class="fill" style="width:${pct(o.wow)}%"></div></div></div>
+      </div>
+
+      <div class="foot">
+        <span class="hours">≈ ${o.hours} h build</span>
+        <button class="ghost" data-toggle="${req.id}">Compare ${req.options.length} options</button>
+      </div>
+
+      <div class="opts">
+        <table>
+          <thead><tr><th style="width:18px"></th><th>Option</th><th style="width:34px">Fit</th><th style="width:44px">Speed</th><th style="width:40px">Risk</th><th style="width:40px">Wow</th><th style="width:38px">Hrs</th></tr></thead>
+          <tbody>
+            ${req.options.map((opt,i)=>`
+              <tr class="row ${i===idx?'sel':''}" data-req="${req.id}" data-i="${i}">
+                <td><span class="dot"></span></td>
+                <td><span class="oname">${opt.name}</span><span class="onote">${opt.note}</span></td>
+                <td class="n">${opt.fit}</td><td class="n">${opt.speed}</td><td class="n">${opt.risk}</td><td class="n">${opt.wow}</td><td class="n">${opt.hours}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+        <div class="reject"><b>Rejected</b> &nbsp;${req.reject}</div>
+      </div>
+    </article>`;
+  }).join('');
+
+  // restore open state
+  document.querySelectorAll('.card').forEach(c => {
+    if(openCards.has(Number(c.dataset.req))) c.classList.add('open');
+  });
+
+  const sel = REQS.map(r => r.options[state[r.id]]);
+  const totalHours = sel.reduce((a,o)=>a+o.hours,0);
+  const avgRisk = sel.reduce((a,o)=>a+o.risk,0)/sel.length;
+  const avgWow = sel.reduce((a,o)=>a+o.wow,0)/sel.length;
+  const atRisk = REQS.filter((r,i)=>sel[i].fit<4).reduce((a,r)=>a+r.pts,0);
+  const covered = 100 - atRisk;
+
+  board.innerHTML = `
+    <div class="stat"><div class="k">Rubric coverage</div>
+      <div class="v ${covered===100?'good':covered>=80?'warn':'bad'}">${covered}<span style="font-size:15px;color:var(--muted)">/100</span></div>
+      <div class="s">${atRisk?`${atRisk} pts exposed by low-fit picks`:'every row has a defensible artefact'}</div></div>
+    <div class="stat"><div class="k">Build hours</div>
+      <div class="v ${totalHours<=20?'good':totalHours<=45?'warn':'bad'}">${totalHours}</div>
+      <div class="s">${totalHours>24?'exceeds a 24-hour solo window — pre-build is mandatory':'fits the event window'}</div></div>
+    <div class="stat"><div class="k">Ops risk</div>
+      <div class="v ${avgRisk>=4?'good':avgRisk>=3.3?'warn':'bad'}">${avgRisk.toFixed(1)}</div>
+      <div class="s">5 = lowest chance of a 02:00 incident</div></div>
+    <div class="stat"><div class="k">Panel wow</div>
+      <div class="v">${avgWow.toFixed(1)}</div>
+      <div class="s">new but proven, not novelty</div></div>
+    <div class="stat"><div class="k">Pre-buildable</div>
+      <div class="v good">8<span style="font-size:15px;color:var(--muted)">/10</span></div>
+      <div class="s">rows 2–10 minus the domain nouns</div></div>
+  `;
+
+  document.getElementById('dPoints').textContent = covered;
+  document.getElementById('dHours').textContent = totalHours;
+  document.getElementById('dRisk').textContent = avgRisk.toFixed(1);
+  document.getElementById('dWow').textContent = avgWow.toFixed(1);
+  const flag = document.getElementById('dFlag');
+  if(atRisk>0){ flag.style.display=''; flag.textContent = `${atRisk} PTS EXPOSED`; }
+  else { flag.style.display='none'; }
+}
+
+const openCards = new Set();
+
+grid.addEventListener('click', (e) => {
+  const toggle = e.target.closest('[data-toggle]');
+  if(toggle){
+    const id = Number(toggle.dataset.toggle);
+    const card = toggle.closest('.card');
+    card.classList.toggle('open');
+    if(card.classList.contains('open')) openCards.add(id); else openCards.delete(id);
+    return;
+  }
+  const row = e.target.closest('tr.row');
+  if(row){
+    state[Number(row.dataset.req)] = Number(row.dataset.i);
+    openCards.add(Number(row.dataset.req));
+    render();
+  }
+});
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const preset = btn.dataset.preset;
+    document.querySelectorAll('[data-preset]').forEach(b => b.removeAttribute('aria-pressed'));
+    btn.setAttribute('aria-pressed','true');
+    REQS.forEach(r => {
+      const i = r.options.findIndex(o => o.presets.includes(preset));
+      state[r.id] = i >= 0 ? i : r.options.findIndex(o => o.presets.includes('balanced'));
+      if(state[r.id] < 0) state[r.id] = 0;
+    });
+    render();
+  });
+});
+
+document.getElementById('expandAll').addEventListener('click', () => {
+  const allOpen = document.querySelectorAll('.card.open').length === REQS.length;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('open', !allOpen);
+    if(!allOpen) openCards.add(Number(c.dataset.req)); else openCards.delete(Number(c.dataset.req));
+  });
+});
+
+document.getElementById('export').addEventListener('click', async () => {
+  const lines = [
+    '# Architecture decision record',
+    '',
+    'Generated from the decision panel. Scores: fit/speed/risk/wow out of 5.',
+    '',
+    '| # | Area | Decision | Fit | Hours |',
+    '|---|---|---|---|---|'
+  ];
+  REQS.forEach(r => {
+    const o = r.options[state[r.id]];
+    lines.push(`| ${r.id} | ${r.area} | ${o.name} | ${o.fit}/5 | ${o.hours} h |`);
+  });
+  const sel = REQS.map(r => r.options[state[r.id]]);
+  lines.push('', `Total build: ${sel.reduce((a,o)=>a+o.hours,0)} h.`, '');
+  try{
+    await navigator.clipboard.writeText(lines.join('\n'));
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 1600);
+  }catch(err){
+    console.log(lines.join('\n'));
+    alert('Clipboard blocked — the record was printed to the console.');
+  }
+});
+
+render();
+</script>
+</body>
+</html>
