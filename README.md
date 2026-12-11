@@ -23,7 +23,7 @@ column in `docs/00-RUBRIC-STRATEGY.md`.
 
 | # | Rubric area | Pick | Why it wins the point |
 |---|---|---|---|
-| 1 | Cross-platform front end | **Expo SDK 55** (RN 0.83, React 19.2, Hermes v1) + Expo Router v7 | One TypeScript codebase → Web + iOS + Android. New Architecture mandatory, no legacy branch to fight. |
+| 1 | Cross-platform front end | **Expo SDK 57** (RN 0.86, React 19.2, Hermes v1) + Expo UI + Expo Router v7 | One TypeScript codebase → Web + iOS + Android. New Architecture mandatory, no legacy branch to fight. |
 | 2 | MFE + BFF | **Module Federation 2.0** (Rspack) for web + **Re.Pack 5** mini-apps for mobile; **two BFFs** (web/mobile) | Real runtime composition + independent deploys, not folders. Two BFFs is the textbook-correct answer. |
 | 3 | BFF API protocol | **GraphQL** (Yoga 5 + Pothos + DataLoader + persisted queries) on web BFF; **REST/OpenAPI 3.1** on mobile BFF | Structured schema *and* protocol polyglot; DataLoader doubles as the batching story for #4. |
 | 4 | Caching | **Valkey 9** + TanStack Query + HTTP/ETag + CDN, invalidated by CDC | Three tiers, measurable hit ratio, and cache invalidation is *event-driven* — ties #4 to #6. |

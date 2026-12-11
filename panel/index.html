@@ -71,7 +71,7 @@
 
   /* ---------- scoreboard ---------- */
   .board{
-    display:grid;grid-template-columns:repeat(5,1fr);gap:1px;
+    display:grid;grid-template-columns:repeat(6,1fr);gap:1px;
     background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;
     margin-bottom:22px;
   }
@@ -119,7 +119,15 @@
   .pick{
     border-left:2px solid var(--lime);padding:2px 0 2px 11px;margin-bottom:13px;
   }
-  .pick .lab{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);display:block;margin-bottom:3px}
+  .pick .lab{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);display:flex;gap:8px;align-items:center;margin-bottom:3px}
+  .loc{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;
+    padding:1px 6px;border-radius:20px;border:1px solid;line-height:1.6;
+  }
+  .loc.full{color:var(--lime);border-color:var(--lime-dim);background:rgba(198,242,74,.07)}
+  .loc.mac{color:var(--amber);border-color:#4a3a1e;background:rgba(255,179,71,.07)}
+  .loc.partial{color:var(--blue);border-color:#26364f;background:rgba(122,167,255,.07)}
+  .loc.cloud{color:var(--red);border-color:#4a2626;background:rgba(255,107,107,.07)}
   .pick strong{font-size:14px;font-weight:600;display:block;line-height:1.35}
   .pick .why{font-size:12px;color:var(--muted);margin-top:4px}
 
@@ -174,6 +182,36 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* ---------- local runbook ---------- */
+  .runbook{
+    margin:34px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  }
+  .rb-head{padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+  .rb-head h2{margin:0 0 5px;font-size:17px;letter-spacing:-.01em}
+  .rb-head p{margin:0;color:var(--muted);font-size:12.5px}
+  .rb-body{display:grid;grid-template-columns:1.35fr 1fr;gap:0}
+  @media (max-width:900px){.rb-body{grid-template-columns:1fr}}
+  .rb-body > div{padding:16px 22px}
+  .rb-body > div + div{border-left:1px solid var(--line)}
+  @media (max-width:900px){.rb-body > div + div{border-left:none;border-top:1px solid var(--line)}}
+  .runbook table{font-size:11.5px}
+  .runbook th{font-size:8.5px;padding-bottom:6px}
+  .runbook td{padding:4px 6px;border-bottom:1px solid #1a212a}
+  .runbook td.p{font-family:var(--mono);font-size:9.5px;color:var(--lime);text-transform:uppercase;letter-spacing:.08em;width:58px}
+  .runbook td.s{color:var(--text)}
+  .runbook td.port{font-family:var(--mono);font-size:9.5px;color:var(--muted);width:104px;white-space:nowrap}
+  .runbook td.ram{font-family:var(--mono);font-size:10px;color:var(--dim);width:56px;text-align:right}
+  .rb-cmd{
+    font-family:var(--mono);font-size:11px;color:var(--text);
+    background:#0b0e12;border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+    line-height:1.9;white-space:pre;overflow-x:auto;margin:0 0 12px;
+  }
+  .rb-cmd .c{color:var(--dim)}
+  .rb-cmd .g{color:var(--lime)}
+  .rb-ex{font-size:11.5px;color:var(--muted);margin:0}
+  .rb-ex b{color:var(--amber);font-weight:600}
+  .rb-ex code{font-family:var(--mono);font-size:10.5px;color:var(--text)}
   .note{
     margin:30px 0 0;padding:16px 18px;border:1px dashed var(--line-2);border-radius:10px;
     color:var(--muted);font-size:12.5px;
@@ -201,7 +239,7 @@
   </p>
 
   <div class="strip">
-    <div class="lane"><h4>Clients</h4><p>Expo SDK 55<span>iOS · Android</span></p></div>
+    <div class="lane"><h4>Clients</h4><p>Expo SDK 57<span>iOS · Android</span></p></div>
     <div class="lane"><h4>Shell</h4><p>Rspack + MF2<span>runtime remotes</span></p></div>
     <div class="lane"><h4>BFF</h4><p>Hono ×2<span>GraphQL · REST</span></p></div>
     <div class="lane"><h4>Domain</h4><p>core-api<span>invariants + outbox</span></p></div>
@@ -220,9 +258,58 @@
     <span class="lbl" style="margin-left:14px">Record</span>
     <button class="ghost" id="export">Copy decision record</button>
     <button class="link" id="expandAll">Expand all options</button>
+    <button class="link" id="toRunbook">Local runbook ↓</button>
   </div>
 
   <div class="grid" id="grid"></div>
+
+  <section class="runbook" id="runbook">
+    <div class="rb-head">
+      <h2>Local runbook — one machine, no cloud account</h2>
+      <p>Eight of the ten rows run entirely in Docker on this laptop. The two exceptions are an iOS build artifact and the CI orchestration for row 7 — the scanners themselves are local.</p>
+    </div>
+    <div class="rb-body">
+      <div>
+        <table>
+          <thead><tr><th>Profile</th><th>Service</th><th>Port</th><th style="text-align:right">RAM</th></tr></thead>
+          <tbody>
+            <tr><td class="p">core</td><td class="s">postgres:18</td><td class="port">5432</td><td class="ram">300 MB</td></tr>
+            <tr><td class="p">core</td><td class="s">mongo:8 (replica set)</td><td class="port">27017</td><td class="ram">400 MB</td></tr>
+            <tr><td class="p">core</td><td class="s">valkey:9</td><td class="port">6379</td><td class="ram">100 MB</td></tr>
+            <tr><td class="p">core</td><td class="s">redpanda</td><td class="port">9092 · 8081 · 8082</td><td class="ram">700 MB</td></tr>
+            <tr><td class="p">stream</td><td class="s">debezium connect</td><td class="port">8083</td><td class="ram">600 MB</td></tr>
+            <tr><td class="p">stream</td><td class="s">projector + sse-fanout</td><td class="port">5001</td><td class="ram">250 MB</td></tr>
+            <tr><td class="p">observe</td><td class="s">otel-collector</td><td class="port">4317 · 4318</td><td class="ram">150 MB</td></tr>
+            <tr><td class="p">observe</td><td class="s">signoz + clickhouse</td><td class="port">3301</td><td class="ram">1.8 GB</td></tr>
+            <tr><td class="p">legacy</td><td class="s">soap-sim + kong</td><td class="port">8090 · 8000</td><td class="ram">450 MB</td></tr>
+            <tr><td class="p">apps</td><td class="s">bff-web · bff-mobile</td><td class="port">4000 · 4001</td><td class="ram">200 MB</td></tr>
+            <tr><td class="p">apps</td><td class="s">web-shell + 2 remotes</td><td class="port">3000–3002</td><td class="ram">400 MB</td></tr>
+            <tr><td class="p">apps</td><td class="s">agent-service</td><td class="port">5002</td><td class="ram">150 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <pre class="rb-cmd"><span class="c"># baseline — rows 2,3,5,6,10</span>
+<span class="g">make up</span>        <span class="c"># ~2.3 GB</span>
+<span class="g">make seed</span>      <span class="c"># fixture data</span>
+
+<span class="c"># + observability and legacy demo</span>
+<span class="g">make demo</span>      <span class="c"># ~6.5 GB</span>
+
+<span class="c"># + scaling evidence (k3d, k6)</span>
+<span class="g">make evidence</span>  <span class="c"># ~9 GB</span>
+
+<span class="g">make doctor</span>    <span class="c"># 12 green checks</span></pre>
+        <p class="rb-ex">
+          <b>Row 1</b> — web + Android are local; the iOS artifact needs macOS or a macOS CI runner.<br />
+          <b>Row 7</b> — Semgrep, CodeQL, Trivy, Gitleaks, zizmor and ZAP all run locally; the
+          <em>configured workflow</em> is GitHub Actions, and <code>act</code> runs it on this machine.<br />
+          <b>Optional cloud</b> — Sentry, Cloudflare Tunnel, LLM API. Each has a local substitute
+          (OTel browser, Caddy, Ollama).
+        </p>
+      </div>
+    </div>
+  </section>
 
   <div class="note">
     <b>How to read the meters.</b> Fit is how literally the option satisfies the rubric sentence;
@@ -256,12 +343,12 @@ const REQS = [
     id:1, area:"Cross-Platform Front End", pts:10,
     rubric:"Web, iOS and Android from a single codebase.",
     options:[
-      {name:"Expo SDK 55 + Expo Router v7", fit:5, speed:4, risk:4, wow:4, hours:8,
-       note:"RN 0.83, React 19.2, Hermes v1. Web target is real React DOM — which is what makes the MFE row possible.",
+      {name:"Expo SDK 57 + Expo Router v7", fit:5, speed:4, risk:4, wow:4, hours:8, local:"mac",
+       note:"RN 0.86, React 19.2, Hermes v1. Web target is real React DOM — which is what makes the MFE row possible.",
        presets:["safe","balanced","ambitious"]},
-      {name:"React Native CLI (bare)", fit:4, speed:2, risk:3, wow:3, hours:14,
+      {name:"React Native CLI (bare)", fit:4, speed:2, risk:3, wow:3, hours:14, local:"mac",
        note:"Full native control, no config plugins. Twice the setup for the same 10 points.", presets:[]},
-      {name:"Flutter 3.4x", fit:4, speed:3, risk:4, wow:3, hours:10,
+      {name:"Flutter 3.4x", fit:4, speed:3, risk:4, wow:3, hours:10, local:"mac",
        note:"Better native feel, but Flutter web cannot host React MFEs — it fights requirement 2.", presets:[]},
       {name:"Capacitor + Ionic", fit:3, speed:4, risk:4, wow:2, hours:6,
        note:"A website in a shell; panels read it that way.", presets:[]},
@@ -322,7 +409,7 @@ const REQS = [
        presets:["balanced","ambitious"]},
       {name:"Redis 8", fit:5, speed:4, risk:4, wow:3, hours:4,
        note:"Pick it only if you need JSON/Search/vector modules; otherwise the licence conversation is noise.", presets:["safe"]},
-      {name:"Cloudflare KV / Cache API", fit:3, speed:4, risk:3, wow:3, hours:3,
+      {name:"Cloudflare KV / Cache API", fit:3, speed:4, risk:3, wow:3, hours:3, local:"cloud",
        note:"Edge-only; nothing application-level to demonstrate.", presets:[]},
       {name:"Couchbase built-in cache", fit:3, speed:2, risk:2, wow:3, hours:5,
        note:"Free if you already bet on Couchbase — two bets on one risky product.", presets:[]},
@@ -378,7 +465,7 @@ const REQS = [
     id:7, area:"Code Review & Security Scans", pts:10,
     rubric:"Automated code review and cybersecurity scanning, configured to detect quality and vulnerabilities.",
     options:[
-      {name:"Semgrep + CodeQL + Trivy + Gitleaks + zizmor + ZAP + AI review", fit:5, speed:4, risk:5, wow:4, hours:4,
+      {name:"Semgrep + CodeQL + Trivy + Gitleaks + zizmor + ZAP + AI review", fit:5, speed:4, risk:5, wow:4, hours:4, local:"partial",
        note:"Every category, every finding annotated, merge actually blocked. Cheapest 10 points on the board.",
        presets:["balanced","ambitious"]},
       {name:"Snyk + SonarCloud", fit:4, speed:5, risk:4, wow:2, hours:3,
@@ -420,9 +507,9 @@ const REQS = [
        presets:["balanced","ambitious"]},
       {name:"ECS Fargate + ALB + Aurora Global", fit:4, speed:4, risk:4, wow:3, hours:4,
        note:"Very defensible; less nuance on queue-driven scaling.", presets:["safe"]},
-      {name:"Fly.io multi-region", fit:3, speed:5, risk:3, wow:4, hours:3,
+      {name:"Fly.io multi-region", fit:3, speed:5, risk:3, wow:4, hours:3, local:"cloud",
        note:"Great DX, weak enterprise HA narrative.", presets:[]},
-      {name:"Vercel + serverless", fit:2, speed:5, risk:4, wow:2, hours:2,
+      {name:"Vercel + serverless", fit:2, speed:5, risk:4, wow:2, hours:2, local:"cloud",
        note:"No stateful or Kafka story; cold starts complicate p95 claims.", presets:[]},
       {name:"Single VM + PM2", fit:1, speed:5, risk:5, wow:1, hours:1,
        note:"Fails the row.", presets:[]}
@@ -437,7 +524,7 @@ const REQS = [
       {name:"Strangler + Kong + ACL adapter + Debezium + MCP gateway", fit:5, speed:3, risk:4, wow:5, hours:6,
        note:"Reads via CDC, writes via idempotent commands and sagas, AI via narrow policy-controlled tools. Plus a SOAP simulator.",
        presets:["balanced","ambitious"]},
-      {name:"MuleSoft / ESB", fit:3, speed:1, risk:2, wow:2, hours:8,
+      {name:"MuleSoft / ESB", fit:3, speed:1, risk:2, wow:2, hours:8, local:"partial",
        note:"Licensing, no demo, reads as 'bought a product'.", presets:[]},
       {name:"Kafka Connect only", fit:3, speed:4, risk:4, wow:3, hours:3,
        note:"Handles data, not commands, not AI access.", presets:["safe"]},
@@ -461,6 +548,12 @@ const board = document.getElementById('board');
 
 function pct(v){ return (v/5)*100; }
 
+const LOC_LABEL = { full:"runs local", mac:"local + macOS", partial:"local, cloud artifact", cloud:"cloud only" };
+function locBadge(o){
+  const loc = o.local || "full";
+  return `<span class="loc ${loc}">${LOC_LABEL[loc]}</span>`;
+}
+
 function render(){
   grid.innerHTML = REQS.map(req => {
     const idx = state[req.id];
@@ -475,7 +568,7 @@ function render(){
       <p class="rubric">${req.rubric}</p>
 
       <div class="pick">
-        <span class="lab">Selected</span>
+        <span class="lab">Selected ${locBadge(o)}</span>
         <strong>${o.name}</strong>
         <div class="why">${o.note}</div>
       </div>
@@ -519,6 +612,7 @@ function render(){
   const avgRisk = sel.reduce((a,o)=>a+o.risk,0)/sel.length;
   const avgWow = sel.reduce((a,o)=>a+o.wow,0)/sel.length;
   const atRisk = REQS.filter((r,i)=>sel[i].fit<4).reduce((a,r)=>a+r.pts,0);
+  const localCount = sel.filter(o => (o.local||"full") === "full").length;
   const covered = 100 - atRisk;
 
   board.innerHTML = `
@@ -534,9 +628,9 @@ function render(){
     <div class="stat"><div class="k">Panel wow</div>
       <div class="v">${avgWow.toFixed(1)}</div>
       <div class="s">new but proven, not novelty</div></div>
-    <div class="stat"><div class="k">Pre-buildable</div>
-      <div class="v good">8<span style="font-size:15px;color:var(--muted)">/10</span></div>
-      <div class="s">rows 2–10 minus the domain nouns</div></div>
+    <div class="stat"><div class="k">Runs locally</div>
+      <div class="v ${localCount===10?'good':localCount>=8?'good':'warn'}">${localCount}<span style="font-size:15px;color:var(--muted)">/10</span></div>
+      <div class="s">${localCount===10?'zero cloud accounts':'no cloud account required for these rows'}</div></div>
   `;
 
   document.getElementById('dPoints').textContent = covered;
@@ -587,6 +681,10 @@ document.getElementById('expandAll').addEventListener('click', () => {
     c.classList.toggle('open', !allOpen);
     if(!allOpen) openCards.add(Number(c.dataset.req)); else openCards.delete(Number(c.dataset.req));
   });
+});
+
+document.getElementById('toRunbook').addEventListener('click', () => {
+  document.getElementById('runbook').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 document.getElementById('export').addEventListener('click', async () => {

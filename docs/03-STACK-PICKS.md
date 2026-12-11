@@ -17,12 +17,12 @@ writing; pin them, then verify with `pnpm outdated` at install time.
 | Language | TypeScript | 5.9+ / 6.x | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` |
 | Web bundler | Rspack | 2.x | Rust webpack; first-class MF2 support, no Vite-plugin risk |
 | Federation | `@module-federation/enhanced` | 2.x | The MF2 reference implementation |
-| Web UI | React | 19.2 | Required by Expo SDK 55; Actions, `use()`, compiler-friendly |
-| Native | Expo SDK | 55 | RN 0.83, Hermes v1, New Architecture only — no legacy branch to debug |
+| Web UI | React | 19.2 | Required by Expo SDK 57; Actions, `use()`, compiler-friendly |
+| Native | Expo SDK | 57 | RN 0.86, React 19.2.3, Hermes v1. **Expo UI** (SwiftUI + Jetpack Compose) stable since SDK 56 |
 | Native routing | Expo Router | v7 | File-based, typed routes, same mental model as web |
 | Native MFE | Re.Pack | 5.x | Rspack + MF2 for RN mini-apps; the only credible option |
 | Web data | TanStack Query | 5.x | Client cache tier for #4; `staleTime`, optimistic, devtools |
-| Styling | NativeWind | 5.x | One Tailwind source → web + native |
+| Styling | NativeWind | 4.x stable / 5 RC | One Tailwind source → web + native. v4 = Tailwind 3; v5 = Tailwind 4 but still RC (Uniwind is the faster alternative) |
 | BFF runtime | Hono | 4.x | Web-standard, tiny, same code on Node/Bun/Workers |
 | GraphQL server | GraphQL Yoga | 5.x | Hono adapter, persisted queries, low overhead |
 | GraphQL schema | Pothos | 4.x | Code-first, plugin ecosystem, typed resolvers |

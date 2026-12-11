@@ -17,7 +17,7 @@ rescue a low fit — that is the rule that stops this becoming a résumé-driven
 
 | # | Pick | Fit | Speed | Risk | Wow | Hours |
 |---|---|---|---|---|---|---|
-| 1 | Expo SDK 55 + Expo Router v7 | 5 | 4 | 4 | 4 | 8 |
+| 1 | Expo SDK 57 + Expo Router v7 | 5 | 4 | 4 | 4 | 8 |
 | 2 | MF2 on Rspack (web) + Re.Pack 5 (mobile), two BFFs | 5 | 3 | 4 | 5 | 10 |
 | 3 | GraphQL (Yoga 5 + Pothos) web / REST + OpenAPI 3.1 mobile | 5 | 3 | 4 | 4 | 5 |
 | 4 | Valkey 9 + TanStack Query + CDN + CDC invalidation | 5 | 4 | 4 | 4 | 4 |
@@ -37,19 +37,19 @@ exactly why 8 of the 10 rows are pre-built. See `04-BUILD-PLAN.md`.
 
 | Option | Fit | Speed | Risk | Wow | Hours | Notes |
 |---|---|---|---|---|---|---|
-| **Expo SDK 55 + Expo Router v7** | 5 | 4 | 4 | 4 | 8 | RN 0.83, React 19.2, Hermes v1, New Architecture only. `web.output: "single"` gives a real React DOM app. |
+| **Expo SDK 57 + Expo Router v7** | 5 | 4 | 4 | 4 | 8 | RN 0.86, React 19.2, Hermes v1, New Architecture only. `web.output: "single"` gives a real React DOM app. |
 | React Native CLI (bare) | 4 | 2 | 3 | 3 | 14 | Full native control, no Expo config plugins, much slower to first screen. |
 | Flutter 3.4x | 4 | 3 | 4 | 3 | 10 | Excellent native; Flutter web is a canvas/plugin surface — cannot host React MFEs, so it fights row #2. |
 | Capacitor + Ionic | 3 | 4 | 4 | 2 | 6 | Web-first wrapper; panel reads it as "website in a shell". |
 | Next.js + separate RN app | 2 | 3 | 4 | 2 | 12 | Fails the literal "single codebase" sentence. |
 | Tauri v2 mobile | 2 | 2 | 2 | 4 | 12 | Rust/webview, immature mobile story, no rubric credit. |
 
-**Pick: Expo SDK 55.** It is the only option that is simultaneously the most
+**Pick: Expo SDK 57.** It is the only option that is simultaneously the most
 literal fit and the fastest path, and its web output is genuine React — which is
 what makes the MFE row possible. Two decisions to make explicit in the deck:
 
 - **Styling:** Tamagui (compiles to web + native, has a real design-system story)
-  vs NativeWind 5 (Tailwind ergonomics, faster to write). Pick **NativeWind 5**
+  vs NativeWind 4 (stable, Tailwind 3; v5 is still RC on Tailwind 4). Pick **NativeWind 4**
   for speed, Tamagui if you want the "design system" slide to look senior.
 - **Data/state:** TanStack Query for server cache (doubles as the client tier of
   #4), Zustand for local UI state. Do not add Redux.

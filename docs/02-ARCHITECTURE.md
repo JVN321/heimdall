@@ -235,7 +235,7 @@ agentic-hack/
 │   ├── web-shell/            # Rspack + MF2 host (React 19)
 │   ├── mfe-dashboard/        # MF2 remote, own deploy
 │   ├── mfe-operations/       # MF2 remote, own deploy
-│   ├── mobile/               # Expo SDK 55, Re.Pack 5 mini-app host
+│   ├── mobile/               # Expo SDK 57, Re.Pack 5 mini-app host
 │   ├── bff-web/              # Hono + GraphQL Yoga + Pothos + DataLoader
 │   ├── bff-mobile/           # Hono + REST + OpenAPI 3.1
 │   ├── core-api/             # commands, invariants, outbox writer
