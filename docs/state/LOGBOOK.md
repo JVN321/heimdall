@@ -1,0 +1,109 @@
+# LOGBOOK — append-only build journal
+
+Rules: newest entry at the bottom. Every entry states **what**, **command**, **result**, **next**.
+Never rewrite history; corrections are new entries. This is the manager's audit trail.
+
+---
+
+## 2026-12-12 — Plan approved, P0 started
+
+**Context**
+- Problem statement transcribed → `PROBLEM_STATEMENT.md`.
+- Architecture locked → `ARCHITECTURE.md` (§5 earn model added).
+- Execution plan → `docs/10-PHASED-EXECUTION-PLAN.md`.
+- Orchestration state files created.
+
+**Environment audit**
+
+| Check | Result |
+| --- | --- |
+| node | v26.3.0 |
+| pnpm | 12.26.0 |
+| docker | 29.10.1 |
+| compose | 5.8.0 |
+| java | OpenJDK 25.0.5.1 |
+| gradle | available (system) |
+| RAM / disk | 15 GiB total, 7.9 GiB available / 166 GiB free |
+| registry | reachable (`npm view` OK) |
+| images | postgres:18-alpine, mongo:8, valkey/valkey:9-alpine, redpandadata/redpanda, grafana/otel-lgtm all resolvable |
+
+**Decision:** TypeScript pinned to 5.9.3, not 7.0.2 — `typescript-eslint@8.75` declares
+`typescript <6.1.0`; TS 7 would break lint on day one for zero benefit.
+ESLint 10, Vitest 5, Vite 8, React 19.3, Hono 5, GraphQL 17 / Yoga 6, Drizzle 0.45.
+
+**P0 deliverables written**
+- Root: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`,
+  `eslint.config.mjs`, `.prettierrc.json`, `.env.example`, `AGENTS.md`.
+- `docker-compose.yml`: postgres 18 (`wal_level=logical`), mongo 8 (`rs0`, 256 MB cache),
+  valkey 9 (256 MB LRU), redpanda (1 GB), console, opt-in `otel-lgtm` (profile `observe`).
+- `scripts/doctor.ts`: 18 real checks (toolchain, containers, `wal_level`, replica set, ports, capacity).
+- `packages/`: contracts (tiers/categories/thresholds), core (config + tests),
+  domain (transport + query client), ui (Button), observability (OTel + pino).
+- `apps/`: bff-web, bff-mobile, workers, web-shell, mfe-loyalty, mfe-shows, mfe-limits,
+  mobile-capacitor, legacy-soap (JDK-only SOAP stub).
+- `.github/workflows/ci.yml` stub.
+
+**Next:** `pnpm install` → `pnpm typecheck` / `lint` / `test` → `docker compose up -d --wait` → `pnpm doctor:env`.
+
+---
+
+## 2026-12-12 13:26 IST — Dependencies installed
+
+**What:** installed the full workspace (438 packages) with pnpm 12.
+**Command:** `pnpm install`
+**Result:** `ERR_PNPM_IGNORED_BUILDS` — pnpm 12 blocks postinstall scripts by default
+(`esbuild@0.28.2`, `protobufjs@7.6.6`).
+**Fix:** added `onlyBuiltDependencies: [esbuild, protobufjs]` to `pnpm-workspace.yaml`, then
+`pnpm approve-builds --all`. Install completed; "Lockfile passes supply-chain policies".
+**Note:** pnpm rewrote `pnpm-workspace.yaml` adding `minimumReleaseAgeExclude` entries for
+`@capacitor/*` and `eslint@10.17.0`. This is pnpm's supply-chain gate, not drift.
+
+---
+
+## 2026-12-12 13:28 IST — Toolchain green, stack boot failed once
+
+**Commands:** `pnpm typecheck` → 13/13 · `pnpm lint` → 13/13 · `pnpm test` → 12 tests.
+**Failure:** `docker compose up -d --wait` → `container resort-postgres is unhealthy`.
+**Root cause:** Postgres 18 images changed the data layout. Mounting a volume at
+`/var/lib/postgresql/data` is rejected; the supported mount is `/var/lib/postgresql`
+(data lives in a versioned subdirectory so `pg_upgrade --link` works).
+**Fix:** changed the volume target, removed the one bad volume, re-upped. All five
+services healthy (postgres, mongo rs0 PRIMARY, valkey, redpanda, console).
+
+---
+
+## 2026-12-12 13:29 IST — `pnpm doctor` collision
+
+**Symptom:** `pnpm doctor` ran pnpm's built-in doctor, not `scripts/doctor.ts` (20 checks
+that would never have run in the gate).
+**Fix:** renamed the script to `doctor:env`; updated `AGENTS.md`, the phase plan, and state
+files. Lesson: never name a package script after a pnpm subcommand.
+
+---
+
+## 2026-12-12 13:30 IST — Java is a JRE-only host
+
+**Symptom:** `gradle build` failed — no `javac` on the machine, `/usr/lib/jvm/java-25-openjdk`
+is a JRE (`Toolchain installation ... does not provide [JAVA_COMPILER]`).
+**Fix:** added the Gradle toolchain resolver plugin (`foojay-resolver-convention 1.0.0`) to
+`apps/legacy-soap/settings.gradle.kts`, pinned toolchain 21. Gradle auto-provisions the JDK;
+`gradle build` is green and produces `CageAccountingServer.class`.
+**Verified live:** `java -cp build/classes/java/main ...` → `/healthz` = ok, `POST /cage`
+returns a SOAP envelope with `getMemberBalanceResponse`.
+
+---
+
+## 2026-12-12 13:33 IST — P0 gate green, tagged
+
+**Commands and results**
+- `pnpm gate:0` → typecheck 13/13, lint 13/13, tests 12/12, doctor 20/21 (0 required failures).
+- `bff-web :4001/healthz` → `{"status":"ok","service":"bff-web","version":"0.1.0"}`.
+- `bff-mobile :4002/api/v1/health` → `{"status":"ok","api":"v1","version":"0.1.0"}`.
+- Only warning: `.env` not created (dev defaults in `packages/core` cover local boot).
+
+**Tag:** `phase-0`.
+**Next:** P1 — Drizzle schema + migrations + seed + `quoteEarn()` + invariant tests.
+Lane L0 only; children can start once `packages/contracts` freezes.
+
+---
+

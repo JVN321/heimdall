@@ -1,5 +1,12 @@
 # 04 — Build Plan
 
+> **Superseded for ordering and stack.** The canonical phase ladder is
+> [`10-PHASED-EXECUTION-PLAN.md`](./10-PHASED-EXECUTION-PLAN.md) (P0–P10, lanes,
+> gates, model routing). This file remains useful for the **hour-by-hour rubric
+> discipline**, the **brief intake worksheet**, and the **definition of done per
+> rubric row** — but its stack picks (Expo, Re.Pack, SigNoz, k3d) no longer apply.
+> Use [`ARCHITECTURE.md`](../ARCHITECTURE.md) for the stack and schema.
+
 Timeline reality: the window is **09:00 Day 1 → 17:00 Day 2 (32 h wall clock)**.
 With ~6 h sleep and food, you get **~24 productive hours**. The plan below
 assumes that, not 32.

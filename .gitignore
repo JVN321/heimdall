@@ -7,7 +7,12 @@ dist/
 build/
 .turbo/
 .expo/
+.gradle/
+.kotlin/
 *.tsbuildinfo
+
+# tool state
+.swarm/
 
 # env & secrets
 .env

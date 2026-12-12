@@ -1,0 +1,54 @@
+# USAGE — orchestration budget & routing ledger
+
+Append-only. One row per dispatched task. The manager is the only writer.
+
+**Active planner:** DeepSeek manager (Hydrogen slot unused for P0 — planning was already approved)
+**Active workers:** none for P0 (manager executed inline; scaffolding is L0-only and not parallel-safe yet)
+**Concurrency:** 2 workers default, 3 max
+
+## Slot health (manager checks before every wave)
+
+| Slot | Model / tool | Status | Checked at | Notes |
+| --- | --- | --- | --- | --- |
+| Planner | Hydrogen | not used | 2026-12-12 13:33 | P0 spec was already fixed; fallback not needed |
+| Planner fallback | DeepSeek manager | up | 2026-12-12 13:33 | planned + executed P0 inline |
+| IDE implementer | Antigravity | not used | 2026-12-12 13:33 | no UI phase yet |
+| Workers | DeepSeek (opencode subagent) | available | 2026-12-12 13:33 | first dispatch at P1 |
+| Gates | local shell + Docker | up | 2026-12-12 13:33 | 15 GiB host, 6.7 GiB free |
+
+## Per-phase caps (agent wall minutes)
+
+| Phase | Cap | Spent | Gate |
+| --- | --- | --- | --- |
+| P0 | 40 | ~35 (est.) | `pnpm doctor:env` · **green** |
+| P1 | 90 | 0 | `pnpm test:db && pnpm test:earn` |
+| P2 | 90 | 0 | `pnpm test:core` |
+| P3 | 90 | 0 | `pnpm test:bff` |
+| P4 | 90 | 0 | `pnpm gate:cdc-latency` |
+| P5 | 150 | 0 | `pnpm test:e2e:web` |
+| P6 | 60 | 0 | `pnpm build:android` |
+| P7 | 60 | 0 | `pnpm test:legacy` |
+| P8 | 60 | 0 | `pnpm alerts:verify` |
+| P9 | 60 | 0 | `pnpm gate:security` |
+| P10 | 90 | 0 | `pnpm demo:cold` ×3 |
+
+## Task ledger
+
+| ts | phase | lane | role | model | wall min | requests | retries | gate | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-12 13:20 | P0 | L0 | manager | deepseek | 25 | 12 | 0 | pass | monorepo + 13 packages + compose + doctor + CI |
+| 2026-12-12 13:26 | P0 | L0 | manager | deepseek | 5 | 6 | 3 | pass | `pnpm install` (build-script approval), postgres 18 volume fix |
+| 2026-12-12 13:30 | P0 | L7 | manager | deepseek | 5 | 4 | 2 | pass | Java toolchain: JRE-only host → foojay auto-provision |
+| 2026-12-12 13:33 | P0 | — | manager | deepseek | 3 | 1 | 0 | pass | `pnpm gate:0` green, tag `phase-0` |
+
+## Routing events
+
+| ts | trigger | from | to | handoff packet written | notes |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-12 13:33 | Antigravity not needed at P0 | hydrogen/antigravity | deepseek manager | n/a | documented so P5 can flip back for the visual loop |
+
+## Open questions for the planner
+
+1. Does P5's admin property switcher live in `mfe-loyalty` or `web-shell`? (Current: `mfe-loyalty`, because it renders loyalty config.)
+2. Is the demo clock 09:00–17:00 both days, or a single 24 h run? Affects §3 wall-clock map only, not phase order.
+3. P1 decision needed: emit migrations with `drizzle-kit generate` (SQL files) — confirm `drizzle-kit` 0.31 CLI syntax before writing 16 tables.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>event-spine.excalidraw — official renderer</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #f8f9fa; font-family: system-ui, sans-serif; }
+    #status { padding: 12px 16px; font-size: 13px; color: #495057; }
+    #out { display: flex; justify-content: center; padding: 12px; }
+    #out svg { max-width: 100%; height: auto; box-shadow: 0 1px 3px rgba(0,0,0,.15); background: #fff; }
+    .err { color: #c92a2a; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="status">loading scene…</div>
+  <div id="out"></div>
+  <script type="module">
+    const status = document.getElementById("status");
+    const out = document.getElementById("out");
+    try {
+      const mod = await import("https://esm.sh/@excalidraw/utils@0.1.10?bundle");
+      const exportToSvg = mod.exportToSvg ?? mod.default?.exportToSvg ?? mod.default;
+      if (typeof exportToSvg !== "function") {
+        throw new Error("exportToSvg missing; exports = " + Object.keys(mod).join(","));
+      }
+      const scene = await (await fetch("./event-spine.excalidraw", { cache: "no-store" })).json();
+      status.textContent = `${scene.elements.length} elements — rendering with the official Excalidraw exporter…`;
+      const svg = await exportToSvg({
+        elements: scene.elements,
+        appState: { ...scene.appState, exportBackground: true, viewBackgroundColor: "#ffffff" },
+        files: scene.files ?? {},
+      });
+      out.appendChild(svg);
+      const n = svg.querySelectorAll("g").length;
+      status.textContent = `OK — scene parsed and rendered by @excalidraw/utils (${scene.elements.length} elements).`;
+      window.__renderResult = { ok: true, elements: scene.elements.length, groups: n };
+    } catch (e) {
+      status.innerHTML = `<span class="err">FAILED: ${String(e && e.stack || e)}</span>`;
+      window.__renderResult = { ok: false, error: String(e) };
+    }
+  </script>
+</body>
+</html>

@@ -11,6 +11,12 @@ only the domain nouns.
 
 ## ⚠️ One thing to confirm before you rely on this
 
+> **Status of this pack (superseded in part):** the stack picks below (Expo, Re.Pack,
+> SigNoz, k3d) were replaced during design review. The **canonical** architecture is
+> [`ARCHITECTURE.md`](./ARCHITECTURE.md), and the **canonical build order** is
+> [`docs/10-PHASED-EXECUTION-PLAN.md`](./docs/10-PHASED-EXECUTION-PLAN.md).
+> Read those two first; this README stays as the decision history.
+
 The handbook says **November 12–13**, but the current date is **11 Dec 2026**.
 Either the handout is from a prior cycle, or the event is **November 2027**.
 The plan in `docs/04-BUILD-PLAN.md` assumes you have **≥ 3 weeks of pre-work
@@ -77,6 +83,8 @@ and `docs/03-STACK-PICKS.md`.
 | `docs/07-SCALING.md` | Requirement #9 content: topology, autoscaling, load numbers, cost model. |
 | `docs/08-RISK-REGISTER.md` | What breaks at 02:00 and the pre-decided fallback for each. |
 | `docs/09-AGENT-WORKFLOW.md` | How to run Antigravity + opencode + T3 Code without stepping on yourself. |
+| `docs/10-PHASED-EXECUTION-PLAN.md` | **Canonical build order**: P0–P10, lane ownership, gates, planner/worker routing, cut ladder. |
+| `docs/state/STATUS.md` · `docs/state/USAGE.md` | Living build state + orchestration budget ledger. |
 | `docs/adr/` | ADR template + the first decision record. Ten of these are a cheap, disproportionate win in the Q&A. |
 
 ---
