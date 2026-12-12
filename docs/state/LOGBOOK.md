@@ -178,3 +178,27 @@ gate, commits, updates state. Planner dispatched for P5/P6:
 **Tag:** `phase-4` (P3 still in flight in two BFF lanes).
 
 ---
+
+## 2026-12-12 15:26 IST — Antigravity plan received, T1 dispatched
+
+**Planner result:** `gemini-4-hydrogen-high` returned 8 packets (T1–T8) for P5/P6.
+Saved to `.swarm/plans/p5-p6-web-mobile.md` with dependency order
+`T1 -> T2 -> (T3 ∥ T4 ∥ T5) -> T6 -> T7 -> T8`.
+
+**Manager validation**
+- TOUCH globs are disjoint within each parallel wave; T3/T4/T5 never overlap.
+- Every DONE WHEN is a command; T8 adds the APK artifact check.
+- Allowed additions are existing lockfile versions only (`@tanstack/react-query`,
+  `@rspack/dev-server`) — no registry fetch.
+- Accepted risks: admin earn-rate/boost-band edits are read-only in the prototype
+  (occupancy override is live); persisted-query strict mode stays off; Android
+  testing deferred.
+- Host has Android SDK (`/home/jvn/Android/Sdk`, platforms 35/36/37, build-tools 36),
+  so T8 is feasible with `ANDROID_HOME` set in its build script.
+
+**Dispatch:** T1 (Rspack 2 + MF2 foundation) to DeepSeek worker
+`ses_d967654f9ffe…`. BFF lanes L2/L3 still in flight; no file overlap.
+
+**Next:** T1 gate -> T2 -> parallel T3/T4/T5 -> T6 -> T7 (P5 done) -> T8 (P6).
+
+---

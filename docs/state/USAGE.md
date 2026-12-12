@@ -25,7 +25,7 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | P2 | 90 | 5 | `pnpm test:core` |
 | P3 | 90 | ~25 (2 lanes) | `pnpm test:bff` |
 | P4 | 90 | ~30 | `pnpm gate:p4` · **green** |
-| P5 | 150 | 0 | `pnpm test:e2e:web` |
+| P5 | 150 | 5 | T1 in flight |
 | P6 | 60 | 0 | `pnpm build:android` |
 | P7 | 60 | 0 | `pnpm test:legacy` |
 | P8 | 60 | 0 | `pnpm alerts:verify` |
@@ -45,7 +45,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 14:50 | P3 | L2 | worker | deepseek | — | — | — | pending | bff-web GraphQL lane dispatched |
 | 2026-12-12 14:50 | P3 | L3 | worker | deepseek | — | — | — | pending | bff-mobile REST lane dispatched |
 | 2026-12-12 15:05 | P4 | L6 | manager | deepseek | 18 | 7 | 3 | pass | Debezium + 4 workers + SSE + smoke 3/3 |
-| 2026-12-12 15:18 | P5/P6 | — | planner | antigravity/gemini-4-hydrogen | queued | — | — | pending | plan only, no code |
+| 2026-12-12 15:18 | P5/P6 | — | planner | antigravity/gemini-4-hydrogen-high | 6 | 1 | 0 | pass | 8 packets T1-T8 saved to `.swarm/plans/` |
+| 2026-12-12 15:26 | P5 | L4 | worker | deepseek | — | — | — | pending | T1 Rspack 2 + MF2 foundation dispatched |
 
 ## Routing events
 

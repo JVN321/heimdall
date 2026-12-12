@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**P3 — BFF pair** (two worker lanes in flight) · **P4 done** · P5/P6 plan requested from Antigravity.
+**P3 — BFF pair** (two worker lanes in flight) · **P4 done** · **P5 T1 running** (Rspack MF2 foundation).
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -20,15 +20,15 @@ If it is not here, it does not exist.
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child `ses_d9680202…` | 14:45 | bff-web GraphQL (Yoga/Pothos/cookies) |
 | P3 | L3 | DeepSeek child `ses_d9680201…` | 14:45 | bff-mobile REST (OpenAPI/Scalar/ETag) |
-| P5/P6 | — | Antigravity planner `…72bc4628…` | 15:18 | plan only; writes no code |
+| P5 | L4 | DeepSeek child `ses_d967654f…` | 15:26 | T1 Rspack 2 + MF2 foundation |
 
 ## Broken / red
 _none_
 
 ## Next three actions
-1. Review both BFF lane reports; run `pnpm typecheck && pnpm test` at the BFF gates.
-2. Save the Antigravity P5/P6 plan to `.swarm/plans/`, validate packets, dispatch L4/L5 workers.
-3. Wire bff-web `/events` to the SSE fan-out (`:4010`) when P4's stream is visible in the UI.
+1. T1 gate (typecheck + build + 4 dist artifacts) → dispatch T2.
+2. T2 gate → parallel T3/T4/T5.
+3. T6 SSE wiring → T7 PWA/smoke → T8 Capacitor APK.
 
 ## Frozen (do not touch)
 - `ARCHITECTURE.md` decisions (schema, earn model, group wallet, no gaming boosts)
@@ -42,3 +42,4 @@ _none_
 | `phase-1` | P1 Schema + earn engine | green (14 tests) | 2026-12-12 |
 | `phase-2` | P2 Write path | green (31 tests) | 2026-12-12 |
 | `phase-4` | P4 CDC spine | green (3/3 hops, 932 ms cold) | 2026-12-12 |
+| — | P5/P6 plan | Antigravity 8 packets saved | 2026-12-12 |
