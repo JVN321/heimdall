@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**P3 complete** · **P4 done** · **P5 T1 green, T2 in flight** (shell auth/roles).
+**P3 complete** · **P4 done** · **P5 T2 green; T3/T4/T5 in flight** (three MFEs).
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -17,6 +17,7 @@ If it is not here, it does not exist.
 - [x] P3 L3: bff-mobile typecheck + 6/6 tests + lint (2026-12-12)
 - [x] P3 L2: bff-web typecheck + 8/8 tests + lint; live curl login/wallet/properties (2026-12-12)
 - [x] P5 T1: 4 builds + 4 artifacts + headless-Chrome remote mount (2026-12-12)
+- [x] P5 T2: shell auth/roles/switcher, build + dev curl 200 (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress
@@ -24,7 +25,7 @@ If it is not here, it does not exist.
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| P5 | L4 | DeepSeek child `ses_d966aad1…` | 15:55 | T2 shell auth, roles, property switcher |
+| P5 | L4 | 3 workers | 16:05 | T3 loyalty · T4 shows · T5 limits (parallel) |
 
 ## Broken / red
 _none_

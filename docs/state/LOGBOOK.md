@@ -277,3 +277,23 @@ non-eager shared React breaks MF2 `loadShareSync` at startup. Host is the only e
 passes the property context.
 
 ---
+
+## 2026-12-12 16:05 IST — T2 green, three MFE lanes dispatched
+
+**T2 report:** same-origin GraphQL client (`credentials: include`, typed errors, idempotency key
+helper), boot on `me`, Login screen with guest/staff/admin demo buttons, ShellContext with
+role-pinned property switching, role-gated dashboard, three remotes mounted via `React.lazy`
+named-export mapping inside `RemoteErrorBoundary` + `Suspense`.
+
+**Manager gate:** typecheck 0, lint 0, build 0, dev server 200 with `<title>Resort Rewards</title>`.
+Commit `e267df5`.
+
+**Parallel wave:** T3 (mfe-loyalty), T4 (mfe-shows), T5 (mfe-limits) dispatched to three workers
+with disjoint globs. Shared prop contract pinned by the manager to prevent signature drift:
+`ShellScope { accountId?, role?, propertyId?, propertySlug?, propertyName? }`; widgets default
+to marina-bay and degrade to a sign-in card when unauthenticated. T6 passes the real values.
+
+**Next:** gate each MFE lane, then T6 (SSE + offline passes + scope wiring) -> T7 (PWA + smoke)
+-> T8 (Capacitor APK).
+
+---

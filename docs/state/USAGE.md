@@ -25,7 +25,7 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | P2 | 90 | 5 | `pnpm test:core` |
 | P3 | 90 | ~55 (2 lanes) | `pnpm test:bff` · **green** |
 | P4 | 90 | ~30 | `pnpm gate:p4` · **green** |
-| P5 | 150 | ~34 | T1 pass, T2 in flight |
+| P5 | 150 | ~58 | T1+T2 pass, T3/T4/T5 in flight |
 | P6 | 60 | 0 | `pnpm build:android` |
 | P7 | 60 | 0 | `pnpm test:legacy` |
 | P8 | 60 | 0 | `pnpm alerts:verify` |
@@ -49,7 +49,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 15:05 | P4 | L6 | manager | deepseek | 18 | 7 | 3 | pass | Debezium + 4 workers + SSE + smoke 3/3 |
 | 2026-12-12 15:18 | P5/P6 | — | planner | antigravity/gemini-4-hydrogen-high | 6 | 1 | 0 | pass | 8 packets T1-T8 saved to `.swarm/plans/` |
 | 2026-12-12 15:26 | P5 | L4 | worker | deepseek | 29 | 9 | 2 | pass | T1: 4 builds, 4 remoteEntry artifacts, headless mount |
-| 2026-12-12 15:55 | P5 | L4 | worker | deepseek | — | — | — | pending | T2 shell auth/roles dispatched |
+| 2026-12-12 15:55 | P5 | L4 | worker | deepseek | 24 | 8 | 1 | pass | T2: auth, roles, switcher, remote mount |
+| 2026-12-12 16:05 | P5 | L4 | 3 workers | deepseek | — | — | — | pending | T3/T4/T5 dispatched in parallel |
 
 ## Routing events
 
