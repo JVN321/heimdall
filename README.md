@@ -22,8 +22,8 @@ Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 | Personal daily cap + session timer; server locks top-ups at the cap | ✅ |
 | Admin occupancy override → live boost badge via SSE | ✅ |
 | CDC: outbox → Debezium → Redpanda → cache invalidation, Mongo log, SSE, DLQ | ✅ |
-| Android APK with camera / preferences / lifecycle / WebAuthn adapters | ✅ built (dry run) |
-| PWA manifest + service worker | 🟡 in flight |
+| Android APK with camera / preferences / lifecycle / WebAuthn adapters | ✅ 14.3 MB, app name Heimdall |
+| PWA manifest + service worker + offline shell | ✅ |
 | Observability, security CI, deck/video | ⏳ see PROGRESS |
 
 Demo logins (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts),

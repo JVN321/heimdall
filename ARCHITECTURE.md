@@ -633,6 +633,8 @@ pnpm gate:p4   cdc:register + cdc:smoke (broker, mongo, valkey)
 ```
 
 Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 13/13, build 13/13**.
+PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/events`,
+`remoteEntry.js`). APK: `android/app/build/outputs/apk/debug/app-debug.apk` (Heimdall).
 
 ### 8.6 Deviations from the design text (accepted)
 
@@ -646,6 +648,7 @@ Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 13/13, build 13/
 8. Observability is partial: OTel package + `otel-lgtm` profile exist; wiring/alerts land in P8.
 9. Security workflows are deferred until the prototype freeze (P9), per build request.
 10. The APK uses relative `/graphql`; emulator/device needs a `server.url` or API base.
+    The web demo is unaffected; the APK is built and brand-correct.
 11. Product brand is **Heimdall**; internal scope `@resort/*`, DB `resort`, app id
     `com.resort.rewards` are retained deliberately (cosmetic rename deferred).
 

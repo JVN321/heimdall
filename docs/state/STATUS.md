@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**P5 T7 in flight** (PWA + smoke) · P3/P4 done · T8 APK dry run done · rebranded to Heimdall.
+**P5 + P6 complete and tagged** (`phase-5`, `phase-6`). Next: P7 legacy, P8 observability, P9 security (deferred), P10 demo.
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -26,6 +26,9 @@ If it is not here, it does not exist.
 - [x] Core venue category fix + regression (DINING quotes 375) (2026-12-12)
 - [x] Workspace gate: typecheck/lint/test/build 13/13 (2026-12-12)
 - [x] Rebrand to Heimdall + PROGRESS.md + README + ARCHITECTURE §8 (2026-12-12)
+- [x] P5 T7: 8/8 smoke pass, manifest + SW, title Heimdall (2026-12-12)
+- [x] P6: final APK 14.3 MB, app_name Heimdall, www remotes embedded (2026-12-12)
+- [x] Final live check: shell 200, manifest/SW 200, login+wallet via proxy (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress
@@ -57,3 +60,5 @@ _none_
 | `phase-3` | P3 BFF pair | green (14 tests total, live curl) | 2026-12-12 |
 | `phase-4` | P4 CDC spine | green (3/3 hops, 932 ms cold) | 2026-12-12 |
 | — | P5/P6 plan | Antigravity 8 packets saved | 2026-12-12 |
+| `phase-5` | P5 Web prototype | green (8/8 smoke, 13/13 gate) | 2026-12-12 |
+| `phase-6` | P6 Android APK | green (14.3 MB, Heimdall) | 2026-12-12 |

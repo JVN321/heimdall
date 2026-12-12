@@ -70,6 +70,8 @@ export default {
   },
   plugins: [
     new rspack.HtmlRspackPlugin({ template: "./index.html" }),
+    // PWA assets are static: copied verbatim next to the emitted bundles.
+    new rspack.CopyRspackPlugin({ patterns: [{ from: "public", to: "." }] }),
     new ModuleFederationPlugin({
       name: "web_shell",
       remotes: {

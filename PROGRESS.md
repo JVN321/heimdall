@@ -1,7 +1,7 @@
 # PROGRESS — Heimdall
 
 **What this is:** resort loyalty, show booking and play-limit platform (Brief #06).
-**Updated:** 2026-12-12 17:05 IST · manager: DeepSeek · planners: Antigravity (Gemini 4 Hydrogen)
+**Updated:** 2026-12-12 17:28 IST · manager: DeepSeek · planners: Antigravity (Gemini 4 Hydrogen)
 
 ---
 
@@ -16,15 +16,14 @@
 | Mobile BFF (REST) | ✅ done | 6 tests, OpenAPI 3.1 + Scalar + ETag |
 | CDC spine | ✅ done | Debezium → Redpanda, 4 workers, smoke 3/3 hops |
 | Web UI (shell + 3 MFEs) | ✅ done | T1–T6a committed, each lane gated |
-| PWA + final smoke | 🟡 in flight (T7) | ~10 min |
-| Android wrapper | ✅ built (dry run) | APK 12.5 MB, final rebuild after T7 |
+| PWA + final smoke | ✅ done | T7: 8/8 headless checks; manifest + SW served from :3000 |
+| Android wrapper | ✅ final APK | 14.3 MB, app name Heimdall, www remotes embedded |
 | Legacy SOAP | 🟡 stub only | JDK SOAP server runs; real JAX-WS + adapter pending |
 | Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
 | Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
 | Demo + slides + video | ⏳ not started | — |
 
-**Prototype verdict:** web app runs end-to-end on the seeded data; final integration smoke and
-APK rebuild are the only prototype blockers. Estimated **20–30 min** of agent time.
+**Prototype verdict:** the web app runs end-to-end on the seeded data (login → wallet → booking → check-in → limits → live SSE), and the Android APK is built. **Nothing blocks a demo.** Remaining work is P7–P10: legacy hardening, observability, security CI, and the submission package.
 
 ---
 
@@ -37,14 +36,14 @@ APK rebuild are the only prototype blockers. Estimated **20–30 min** of agent 
 | P2 | wallet, booking, limits, auth, idempotency | ✅ | — |
 | P3 | `bff-web` GraphQL + `bff-mobile` REST | ✅ | — |
 | P4 | Debezium, Redpanda, 4 workers, SSE, DLQ | ✅ | — |
-| P5 | shell + loyalty/shows/limits MFEs + SSE | 🟡 95% | T7 gate + final smoke (~15 min) |
-| P6 | Capacitor wrapper + APK | 🟡 90% | rebuild after T7 (~5 min) |
+| P5 | shell + loyalty/shows/limits MFEs + SSE | ✅ | — |
+| P6 | Capacitor wrapper + APK | ✅ | — |
 | P7 | real JAX-WS + `legacy-adapter` + DLQ replay | ⏳ 25% | 45–60 min |
 | P8 | OTel traces, Grafana, 4 alerts, k6 | ⏳ 20% | 60–90 min |
 | P9 | Semgrep/Gitleaks/Trivy/zizmor + CodeRabbit + blocked PR | ⏳ 0% (deferred) | 45–60 min |
 | P10 | deck, video, rehearsals, submission | ⏳ 0% | 90–120 min |
 
-**Estimate to a complete submission:** ~5–6 h wall clock including one review pass and buffer.
+**Estimate to a complete submission:** ~4.5–5.5 h wall clock including one review pass and buffer.
 Cut list if time is short: P7 live call → P8 alerts → P9 ZAP (never cut the blocked PR).
 
 ---
@@ -91,7 +90,7 @@ pnpm --filter @resort/mfe-limits dev         # :3003
 4. **No top-up or self-lock mutation** — the limits UI shows an honest blocked-top-up demo.
 5. **No admin earn-rate/boost-band editor** — occupancy override is live; rules are read-only.
 6. **Check-in emits two SSE events** (`wallet.credited` + `reservation.checked_in`) → two toasts.
-7. **APK uses relative `/graphql`** — device/emulator needs a `server.url` or API base config.
+7. **APK uses relative `/graphql`** — emulator/device needs a `server.url` or API base; the web demo is unaffected.
 8. **Internal npm scope is `@resort/*`**, compose project name and DB `resort` unchanged, app id
    `com.resort.rewards`; product brand is **Heimdall** (rename is cosmetic, deferred).
 9. **JAX-WS not installed** — `apps/legacy-soap` currently uses the JDK HttpServer stub.

@@ -446,3 +446,27 @@ imports, volumes and signing. Recorded in AGENTS.md and ARCHITECTURE §8.6.
 **Gate:** workspace typecheck 13/13, lint 13/13; MFE builds 3/3; mobile typecheck 0.
 
 ---
+
+## 2026-12-12 17:28 IST — T7 green, P5/P6 complete
+
+**T7 (PWA + smoke)** — manifest (`Heimdall`, standalone, #0b0b0b), SVG icon, service worker
+(`heimdall-shell-v1` / `heimdall-runtime-v1`, network-only for `/graphql`, `/events`,
+`remoteEntry.js`, network-first navigation with offline shell), `CopyRspackPlugin`, deferred
+registration skipped inside Capacitor. Artifacts: manifest 531 B, sw.js 2,784 B, index 1,204 B.
+
+**8/8 smoke (headless Chrome via CDP, fresh profile):** shell + title + zero console errors;
+guest login cookie and `me`; GOLD/12,400 + marina-bay 32% + 3x; three venues with itemised
+preview; group-wide limits; manifest/SW fetch + active caches; SSE dot `Live`; offline drawer
+auto-opened with `0 passes stored`.
+
+**Manager final check:** shell :3000 returns `<title>Heimdall</title>`, manifest/SW 200,
+login + wallet through the shell proxy returns 12,400/GOLD. Workspace gate re-run:
+typecheck 13/13, lint 13/13, test 13/13, build 13/13.
+
+**Final APK:** 14,257,711 B, `app_name`/`title_activity_main` = Heimdall, www remotes embedded
+(59 files under `assets/public/remotes`), SHA-256 `bbc3dab5…`.
+Rebuild: `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pnpm --filter @resort/mobile run build:android`.
+
+**Tags:** `phase-5`, `phase-6`. Remaining: P7 legacy, P8 observability, P9 security, P10 demo.
+
+---

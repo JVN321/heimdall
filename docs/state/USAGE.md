@@ -25,8 +25,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | P2 | 90 | 5 | `pnpm test:core` |
 | P3 | 90 | ~55 (2 lanes) | `pnpm test:bff` · **green** |
 | P4 | 90 | ~30 | `pnpm gate:p4` · **green** |
-| P5 | 150 | ~58 | T1+T2 pass, T3/T4/T5 in flight |
-| P6 | 60 | 0 | `pnpm build:android` |
+| P5 | 150 | ~110 | **complete**, tagged phase-5 |
+| P6 | 60 | ~50 | **complete**, tagged phase-6 |
 | P7 | 60 | 0 | `pnpm test:legacy` |
 | P8 | 60 | 0 | `pnpm alerts:verify` |
 | P9 | 60 | 0 | `pnpm gate:security` |
@@ -53,7 +53,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 16:05 | P5 | L4 | 3 workers | deepseek | — | — | — | pending | T3/T4/T5 dispatched in parallel |
 | 2026-12-12 16:48 | P5 | L4 | worker | deepseek | 40 | 12 | 2 | pass | T4 shows + live headless smoke |
 | 2026-12-12 16:52 | P5 | L1 | manager | deepseek | 8 | 3 | 1 | pass | venue category fix + regression |
-| 2026-12-12 16:56 | P5 | L4 | worker | deepseek | — | — | — | pending | T7 PWA + smoke |
+| 2026-12-12 16:56 | P5 | L4 | worker | deepseek | 24 | 8 | 2 | pass | T7 PWA + 8/8 smoke |
+| 2026-12-12 17:26 | P6 | L5 | manager | deepseek | 8 | 3 | 1 | pass | final APK 14.3 MB, Heimdall app name |
 | 2026-12-12 16:32 | P5 | L4 | worker | deepseek | 27 | 8 | 1 | pass | T5 limits |
 | 2026-12-12 16:33 | P6 | L5 | worker | deepseek | 41 | 12 | 2 | pass | T8 Capacitor APK 12.5 MB |
 | 2026-12-12 16:15 | P5 | L4 | worker | deepseek | 33 | 9 | 2 | pass | T6a SSE, accountId filter, typed scope, offline drawer |

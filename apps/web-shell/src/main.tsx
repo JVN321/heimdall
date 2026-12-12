@@ -5,6 +5,29 @@ import { createQueryClient } from "@resort/domain";
 
 import { App } from "./App.js";
 
+declare global {
+  interface Window {
+    /** Injected by the Capacitor native bridge; absent in a plain browser. */
+    Capacitor?: { isNativePlatform?: () => boolean };
+  }
+}
+
+/**
+ * The service worker is a browser-only enhancement: the APK already ships a
+ * local bundle, where a worker would only add a stale-cache failure mode.
+ * Registration failures (private mode, blocked storage, insecure origins) must
+ * never stop the shell from booting.
+ */
+function registerServiceWorker(): void {
+  if (!("serviceWorker" in navigator)) return;
+  if (window.Capacitor?.isNativePlatform?.() === true) return;
+  try {
+    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  } catch {
+    // Some embedded webviews expose the property but throw on access.
+  }
+}
+
 const container = document.getElementById("root");
 if (!container) throw new Error("Missing #root element");
 
@@ -19,3 +42,5 @@ createRoot(container).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+registerServiceWorker();

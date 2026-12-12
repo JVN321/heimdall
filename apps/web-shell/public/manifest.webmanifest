@@ -1,0 +1,25 @@
+{
+  "name": "Heimdall",
+  "short_name": "Heimdall",
+  "description": "Resort loyalty, show booking and play limits",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0b0b0b",
+  "background_color": "#0b0b0b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "maskable"
+    }
+  ]
+}
