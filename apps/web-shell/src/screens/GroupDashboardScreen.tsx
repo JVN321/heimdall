@@ -276,6 +276,7 @@ export function GroupDashboardScreen({ onOpenProperties }: { onOpenProperties: (
               hint={`${pointsLabel(dashboard.totalActiveProperties)} active properties`}
             />
             <Kpi
+              wide
               label="Points issued"
               value={pointsLabel(dashboard.totalPointsIssued)}
               hint="All properties"

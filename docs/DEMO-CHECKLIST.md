@@ -1,13 +1,20 @@
-# Heimdall — Full UI Test & Recording Checklist (v3)
+# Heimdall — Full UI Test & Recording Checklist (v4)
 
 **Purpose:** one pass through every user-visible feature, in the order a demo should run.
 Use it twice: first as a QA checklist (tick every box), then as the recording shot list
 (read the narration cue while performing the step).
 
-**Updated:** 2026-12-12 (IST) · **App:** Heimdall · **Stack:** `pnpm stack:up`
-**Supersedes:** v2. The F7/F8 wave added team editing + password reset, profile and self
-password change, venue edit/delete, real stored-value top-ups, wired biometric step-up, an
-expired-pass preview, and a shell-served native bridge (the live APK now has the native camera).
+**Updated:** 2026-12-13 (IST) · **App:** Heimdall · **Stack:** `pnpm stack:up`
+**Supersedes:** v3. R7 changed the role workspaces and added coins/$1 offers, property/group
+dashboards, audit logs, team soft-delete and staff Events. The C0/D0 delta sections are the
+current navigation; older C/D details are retained as server-behaviour checks.
+
+> **R7 delta (2026-12-12): role workspaces replaced the shared screens.**
+> Guest: `Home · Wallet · Book · Limits`. Staff: `Desk · Events` (no Home/Wallet/Book/Limits).
+> Property admin: `Dashboard · Team · Events · Logs`. Group admin: `Overview · Properties ·
+> Team · Logs`. Use the new **C0 / D0** checks first; the older C/D walkthroughs below still
+> describe server behaviour but their navigation is pre-R7. Full feature inventory:
+> [`RUBRIC-COVERAGE.md`](./RUBRIC-COVERAGE.md) §1.
 
 ---
 
@@ -18,18 +25,22 @@ expired-pass preview, and a shell-served native bridge (the live APK now has the
 | Feature | Where | Proof command |
 | --- | --- | --- |
 | Public guest sign-up + auto-login | Login → **Create an account** | `pnpm smoke:features` |
-| Team management: list, create, suspend/activate | Wallet → **Manage** → **Team** | `pnpm smoke:features` |
+| Team management: list, create, edit, suspend, soft delete | Admin **Team** tab | `pnpm smoke:features`, `pnpm smoke:admin` |
 | Property-admin demo login | `padmin@demo.resort` | UI + `pnpm smoke:features` |
-| Venue creation | **Manage** → **Venues** | `pnpm smoke:features` |
+| Venue/event creation, edit, delete | Property/Staff **Events** | `pnpm smoke:features`, `pnpm smoke:admin` |
+| Role-isolated workspaces | Guest 4 tabs · Staff Desk/Events · Property Dashboard/Team/Events/Logs · Group Overview/Properties/Team/Logs | `pnpm smoke:ui` |
+| Coins/$1, boost multiplier, offer title | Guest property picker / Home · Group Overview / Properties | `pnpm smoke:admin` |
+| Property & group revenue dashboards | Property Dashboard / Group Overview | `pnpm smoke:admin` |
+| Audit logs (Mongo + outbox) | Admin **Logs** tab | `pnpm smoke:ui`; Mongo count |
+| Staff arrivals + attendee check-in | Staff **Desk** / **Events** | `pnpm smoke:ui` |
 | Real model-2 QR + signed `hd1:` one-time pass | Book → confirmation / **Passes** | `pnpm test:pass`, `pnpm smoke:pass` |
 | Camera scan: live / still capture / manual id | Staff **Desk** | `pnpm smoke:pass` + device |
-| Native bridge (`scanQr`, `authenticate`, `getApiBase`, resume) | Served by the shell + injected into `www` | `curl /native-bridge.js`; APK Desk scan + Limits prompt |
-| Home summary, 4-tab shell, desktop rail, theme switcher | After login | `pnpm smoke:ui` |
+| Native bridge (`scanQr`, `authenticate`, `getApiBase`, resume) | Served by the shell + injected into `www` | `pnpm verify:wiring`; APK Desk scan + Limits prompt |
+| Bearer login + CORS for the APK | `loginWithToken`, mobile BFF | `pnpm verify:wiring` (19/19) |
 | Biometric step-up gates limit saves + perk redemption | Limits save / Perk redeem (APK) | real OS prompt; cancel blocks the write |
 | Resume refresh (tab visible / native resume) | Anywhere | manual |
 | Server override (`Use this server` + probe) | Account sheet, APK only | device |
 | Redesigned Wallet, Book, Limits | Tabs | `pnpm smoke:ui` |
-| Venue edit/delete, team edit/reset password | Manage → Venues / Team | `pnpm smoke:admin` |
 | Profile edit + self-service password change | Account → Profile & security | `pnpm smoke:admin` |
 | Real stored-value top-up with the limit guard | Limits → Wallet top-up | `pnpm smoke:features` |
 | Expired-pass preview (genuinely expired signed token) | Book → Passes → Preview expired | UI; scan/API rejects it |
@@ -40,15 +51,15 @@ expired-pass preview, and a shell-served native bridge (the live APK now has the
 | --- | --- |
 | Create a `GUEST` or `GROUP_ADMIN` through Team | ⛔ By design: the form/API allows `STAFF` and `PROPERTY_ADMIN` only. |
 | Email-based “forgot password” (no current password) | ⛔ Self-service change requires the current password; an admin can reset a team member's password. No mail delivery. |
-| Delete a team member | ⛔ Suspend/activate only (accounts are never hard-deleted). |
-| Admin earn-rate / boost-band editor | ⛔ Occupancy override is live; rules are read-only. |
+| Delete a team member | 🟡 Soft delete only: status `DELETED`, email suffixed, session blocked; there is no hard purge. |
+| Admin earn-rate / boost-band editor | 🟡 `coins/$1`, boost multiplier and offer title are editable on Group Overview/Properties. Per-category base rates and the boost-band ladder remain read-only/derived. |
 | Biometric step-up on desktop | 🟡 It only appears when the browser exposes a platform authenticator (Touch ID/Windows Hello). On Linux desktop Chrome it usually reports `unsupported`; limit saves then proceed without a prompt and perks redeem without one, by design. The real prompt is verified on the Android APK. |
 | Team role changes | 🟡 Only a **GROUP_ADMIN** can change a member's role. A **PROPERTY_ADMIN** can edit name and reset password for staff/property admins at its own property, but the role is fixed. |
 | Top-up cash balance on the Wallet screen | 🟡 After a successful top-up the **Wallet top-up** panel shows the new cash balance, but the Wallet hero still shows loyalty points only; navigating away remounts the panel and hides the cash figure (the DB keeps it). |
 | Push notifications, real card payments, multi-currency | ⛔ Not built. |
 | Edit the account email | ⛔ Profile edits the display name only; the email is immutable in the UI. |
-| Live push of venue changes | 🟡 `show.created/updated/deleted` route to `domain.show.v1`, but no worker subscribes to it. Other clients see venue changes on their next query/refetch, not as an SSE toast. |
-| Edit self via Team | ⛔ The Team row hides Edit/Suspend for yourself; use **Profile & security** for your own name/password. |
+| Edit self via Team | ⛔ The Team row hides Edit/Suspend/Delete for yourself; use **Profile & security** for your own name/password. |
+| iOS native build | ⛔ No `ios/` target. Web/PWA + Android APK exist; treat "cross-platform" as web + Android unless you add and show iOS. |
 
 ---
 
@@ -67,22 +78,24 @@ expired-pass preview, and a shell-served native bridge (the live APK now has the
   ```
 - [ ] **1.4** Confirm the new features end-to-end before touching the UI:
   ```bash
-  pnpm smoke:features     # signup → top-up/guard → team → venue → book → check-in
-  pnpm test:pass          # QR + HMAC unit proof
-  pnpm smoke:pass         # booking → scan token → replay/tamper/expired/scope
-  pnpm smoke:ui           # 27 headless checks incl. signup, top-up, lock, Manage console
-  pnpm smoke:admin        # 9 checks: venue create/edit/delete, member create/edit, profile + password
+  pnpm smoke:features     # signup → top-up/guard → team → venue → book → check-in (30)
+  pnpm test:pass          # QR + HMAC unit proof (18)
+  pnpm smoke:pass         # booking → scan token → replay/tamper/expired/scope (16)
+  pnpm smoke:ui           # guest/staff/property/group workspaces + top-up + lock (37)
+  pnpm smoke:admin        # dashboard, team CRUD, venue CRUD, profile/password, group (14)
+  pnpm verify:wiring      # cookie + bearer + CORS + remotes (19)
   ```
   **Reset before `smoke:ui`**: it asserts the seeded guest balance of **12,400** and will fail
   after any check-in has credited the guest. That assertion is seed-dependent, not a product bug.
   **Reset before `smoke:admin` too**: it edits/deletes the first upcoming venue; if a previous
   smoke booked that venue, delete correctly refuses and the test reports "row still present".
+  It also renames the property admin and leaves one staff member, so reseed before recording.
   `smoke:admin` also renames the property admin and leaves one staff member, so reset afterwards
   before recording.
 - [ ] **1.5** Open **http://localhost:3000** in a clean profile. Keep a second **incognito**
   window free for cross-role/live tests (cookies are per profile).
 - [ ] **1.6** Recording setup: DevTools network cache off, zoom 110%, notifications off.
-- [ ] **1.7** Note the theme: **Noir is the default**; Ivory is supported and persisted under
+- [ ] **1.7** Note the theme: **Obsidian + orange is the default**; the warm light theme is supported and persisted under
   `heimdall.theme`. Both share one token layer; do a quick pass on the main screens before
   claiming full parity.
 
@@ -91,9 +104,12 @@ expired-pass preview, and a shell-served native bridge (the live APK now has the
 | Label | Email | Role | First-load expectation |
 | --- | --- | --- | --- |
 | Guest | `guest@demo.resort` | GUEST | Ava Chen · **12,400 pts** · **GOLD** · 62,000/75,000 tier credits (74%) |
-| Staff | `staff@demo.resort` | STAFF | Marina Front Desk · **2 tabs: Home + Desk** · property pinned |
-| Property | `padmin@demo.resort` | PROPERTY_ADMIN | Marina Property Admin · pinned Marina · **Manage** available |
-| Group | `admin@demo.resort` | GROUP_ADMIN | Group Admin · property switcher · Manage available |
+| VIP guest | `vip@demo.resort` | GUEST | Marcus Vale · **4,145 pts** · **SILVER** · 6 seeded reservations (Marina/Riverbend/Summit) |
+| Staff | `staff@demo.resort` · `staff.riverbend@` · `staff.summit@` | STAFF | Front desk at Marina / Riverbend / Summit; **Desk + Events** only |
+| Property admin | `padmin@demo.resort` · `padmin.riverbend@` · `padmin.summit@` | PROPERTY_ADMIN | Pinned to Marina / Riverbend / Summit; **Dashboard/Team/Events/Logs** |
+| Group admin | `admin@demo.resort` | GROUP_ADMIN | Group-wide switcher; **Overview/Properties/Team/Logs** |
+
+All demo passwords are `demo1234`.
 
 ### Seed facts the checklist asserts
 
@@ -107,6 +123,7 @@ expired-pass preview, and a shell-served native bridge (the live APK now has the
 | Riverbend venues | River Jazz Sessions (SHOW, $85) · Smokehouse Supper Club (DINING, $150) |
 | Summit venues | Altitude Lounge (TABLE, $100) · Starlight Deck (CABANA, $180) |
 | Marina team | Marina Front Desk (STAFF) · Marina Property Admin (PROPERTY_ADMIN) |
+| VIP booking history | Marcus Vale: 6 reservations; Marina **$1,510** gross, Riverbend **$640**, Summit **$180** → Summit is the **Low Revenue** flag |
 
 **Expected 1-seat quotes (GOLD, 1× unless noted):** Neon Tide **270** (60 + 30 + 180);
 Harbor Table **825** (220 + 55 + 550); Skyline Cabana **787** (175 + 87 + 525);
@@ -121,18 +138,20 @@ seats ($660) adds **250**.
 
 ### A1. Sign in
 
-- [ ] **A1.1** Load signed out.
-  Expected: Noir hero with a gold glow, wordmark **HEIMDALL**, "The watchman for your points.",
-  smoked-glass sign-in card, four demo buttons (Guest / Staff / Property / Group) with the shared
-  password.
+- [ ] **A1.1** Load signed out at 390×844.
+  Expected: Obsidian hero with an orange glow, wordmark **HEIMDALL**, a vertically centred
+  smoked-glass sign-in card, and a **Quick access** dropdown grouped Guests / Staff / Property
+  admins / Group with 9 demo accounts. No scroll is needed; the card is balanced top and bottom.
 - [ ] **A1.2** Submit empty fields → "Enter your email and password to continue."
 - [ ] **A1.3** Wrong password → "Invalid email or password"; no crash.
-- [ ] **A1.4** Click **Guest** → lands on **Home** without a visible reload.
+- [ ] **A1.4** Choose **Ava Chen — Gold · 12,400 pts** → lands on **Home** without a visible reload.
 - [ ] **A1.5** Reload → still signed in (HttpOnly cookie).
 - [ ] **A1.6** Confirm the browser tab title is **Heimdall**, the gold/ivory BrandMark renders in
   both themes, and the favicon/manifest icons load (Application → Manifest).
-- [ ] **A1.7** Sign out from the account sheet → login returns; no previous wallet cache leaks
+- [ ] **A1.7** Sign out from the account modal → login returns; no previous wallet cache leaks
   into the next account.
+- [ ] **A1.8** Open the account/profile modal. Expected: a centred frosted modal with visible
+  top and bottom gaps (not a bottom sheet), fitting the phone width.
   > 🎙 "The session is a server cookie; the browser never holds points."
 
 ### A2. Sign-up (new member creation)
@@ -148,7 +167,7 @@ seats ($660) adds **250**.
   Expected: "Creating account…", then **auto-login** to Home; role **GUEST**; balance **0 pts**;
   **SILVER**; "Nothing booked yet"; limits **No cap**.
 - [ ] **A2.7** Open Wallet as the new member.
-  Expected: 0 pts, SILVER, empty activity, perks visible, no Manage button.
+  Expected: 0 pts, SILVER, empty activity, perks visible, no admin workspace.
 - [ ] **A2.8** Sign out, then sign up again with the same email.
   Expected: "An account with this email already exists"; no second account.
 - [ ] **A2.9** Sign in as the new member with the chosen password.
@@ -162,8 +181,8 @@ seats ($660) adds **250**.
   Expected: sheet with name, email, role pill, property list, **Appearance**, **Sign out**;
   **Connection** appears only in the APK.
 - [ ] **A3.2** As Guest, switch Marina → Riverbend → Summit.
-  Expected: sheet closes, app bar chip and all member screens re-scope; wallet and limits do
-  **not** change.
+  Expected: the picker is a **centered modal**; each row shows **coins/$1**, occupancy, status and
+  any offer. The app bar chip and all member screens re-scope; wallet and limits do **not** change.
 - [ ] **A3.3** As Staff or Property admin, open the sheet.
   Expected: property rows disabled + **Pinned to your role**; no switch.
 - [ ] **A3.4** Toggle **Appearance** light ↔ dark.
@@ -182,13 +201,14 @@ seats ($660) adds **250**.
 - [ ] **A3.10** Change the password successfully → "Password changed."; sign out and back in with
   the new password (then change it back to `demo1234` if you are on a demo account).
 - [ ] **A3.11** Confirm this is self-service only: a team member's password is reset by an admin
-  through **Manage → Team → Edit member** (D3), never from the account sheet of someone else.
+  through the admin **Team → Edit member** (D3), never from the account sheet of someone else.
   > 🎙 "Noir is the default: smoked glass and champagne light, not casino neon. Ivory keeps the geometry."
 
 ### A4. Navigation and resume
 
-- [ ] **A4.1** Guest tabs: **Home, Wallet, Book, Limits**. Staff tabs: **Home, Desk**.
-  Expected: bottom bar on phone width; fixed left rail at desktop width.
+- [ ] **A4.1** Guest tabs: **Home, Wallet, Book, Limits**. Staff tabs: **Desk, Events**.
+  Property admin: **Dashboard, Team, Events, Logs**. Group admin: **Overview, Properties,
+  Team, Logs**. Expected: bottom bar on phone width; fixed left rail at desktop width.
 - [ ] **A4.2** Navigate each tab; watch the URL hash (`#/wallet`, `#/book`, `#/limits`, `#/desk`).
   Expected: the hash reflects the tab and a deep link to `#/wallet` opens Wallet. The shell
   uses `replaceState`, so browser Back is not a tab history — say "deep-linkable", not
@@ -218,7 +238,12 @@ seats ($660) adds **250**.
   Expected: the ×3 pill disappears and the venue points pills fall to base — live.
 - [ ] **B1.5** As a new sign-up, Home shows 0 pts, SILVER, "Nothing booked yet", "No cap".
 - [ ] **B1.6** As Staff, Home shows Front desk card ("Scan a pass to check in") and no member
-  limits CTA.
+  limits CTA. **R7:** Staff has no Home tab; use Desk/Events (C0).
+- [ ] **B1.7** **Casino earn rate** card: effective **coins/$1**, base rate, boost multiplier and
+  the live **offer title** (when set). The property picker opens as a **centered modal** with each
+  property's coins/$1, occupancy, status and offer.
+- [ ] **B1.8** As a new sign-up, Home shows the default property rate and an empty next-booking
+  card; as `vip@demo.resort`, the seeded booking history appears in Bookings and Staff arrivals.
 
 ### B2. Wallet: hero, tier, perks, ledger
 
@@ -381,9 +406,9 @@ seats ($660) adds **250**.
 - [ ] **B8.4** Known: check-in emits **two** toasts (`wallet.credited` +
   `reservation.checked_in`). Say both are real; don't call it a bug.
 - [ ] **B8.5** Trigger an admin action (create/edit a member, suspend, profile save, password
-  change, top-up). Expected: the matching toast appears — "New member joined", "Team member
-  updated", "Team access changed", "Password changed", "Profile updated", "Wallet topped up".
-  Venue changes are **not** pushed (no show consumer); they appear on the next catalog refetch.
+  change, top-up, create/edit a venue). Expected: the matching toast appears — "New member
+  joined", "Team member updated", "Team access changed", "Password changed", "Profile updated",
+  "Wallet topped up", "New venue added"/"Venue updated"/"Venue removed".
 
 ---
 
@@ -391,16 +416,25 @@ seats ($660) adds **250**.
 
 Sign out and use **Staff** (or the incognito window).
 
-### C1. Role-scoped shell
+### C0. R7 role workspace (current)
 
-- [ ] **C1.1** Sign in as `staff@demo.resort`.
-  Expected: only **Home** and **Desk** tabs; no Wallet, Book or Limits; property **PINNED**
-  Marina Bay; account sheet shows the pin.
-- [ ] **C1.2** Home shows the Front desk card and a **Scan a pass to check in** CTA.
-- [ ] **C1.3** Desk shows "Desk · Marina Bay Resort", **Scan a pass**, and the helper sentence
+- [ ] **C0.1** Sign in as `staff@demo.resort`.
+  Expected: landing tab **Desk**; only **Desk** and **Events** in the rail/tab bar. No Home,
+  Wallet, Book or Limits. Property pinned to Marina Bay.
+- [ ] **C0.2** Desk: arrival roster for Marina (guest name/email, seats, status, quoted/earned
+  points) plus **Scan pass**.
+- [ ] **C0.3** Events: **Host event** form (title, type, starts, capacity, price per seat),
+  property venue list, **Edit**, **Guests**, and per-guest **Check in**.
+- [ ] **C0.4** Staff cannot **Delete** a venue and cannot act on another property; the server
+  returns `forbidden` if attempted through the API.
+
+### C1. Role-scoped shell (pre-R7 navigation; expectations updated)
+
+- [ ] **C1.1** Confirm the current tabs are **Desk + Events** (the older Home + Desk layout is
+  gone) and the property is **PINNED** Marina Bay.
+- [ ] **C1.2** Desk shows "Desk · Marina Bay Resort", **Scan a pass**, and the helper sentence
   matching the environment ("Opens the device camera" / "Opens the live camera, or capture a
   still" / "Capture a photo of the pass, or type the id below").
-- [ ] **C1.4** Confirm no **Manage** control exists (staff is not admin).
 
 ### C2. Scan paths (Desktop Chromium)
 
@@ -441,6 +475,19 @@ Sign out and use **Staff** (or the incognito window).
   `pnpm test:pass` and `pnpm smoke:pass`; both assert the same rejections without needing a
   second phone.
 
+### C5. Staff Events workspace (R7)
+
+- [ ] **C5.1** Open **Events** → **Host event**. Fill title/type/starts/capacity/price →
+  **Publish event**.
+  Expected: success; the event appears in the property list and in the guest **Book** tab.
+- [ ] **C5.2** **Edit** the event (title/price/capacity/time) → **Save changes**.
+  Expected: the list and guest Book update; capacity cannot go below seats already sold.
+- [ ] **C5.3** **Guests** on an event.
+  Expected: attendee rows with guest name/email, seats, quoted/earned points and status;
+  **Check in** credits the frozen quote once; a replay says already checked in.
+- [ ] **C5.4** Confirm staff sees no **Delete** action; the API returns `forbidden` for a staff
+  delete. Only property/group admins can delete a venue.
+
 ---
 
 ## 5. D — Admin journey (property + group)
@@ -448,37 +495,49 @@ Sign out and use **Staff** (or the incognito window).
 Sign in as **Property** (`padmin@demo.resort`) and, in the second window, **Group**
 (`admin@demo.resort`).
 
-### D1. Admin shells
+### D0. R7 role workspaces (current)
+
+- [ ] **D0.1** Property admin lands on **Dashboard** with tabs **Dashboard · Team · Events ·
+  Logs**; no guest Wallet/Book/Limits. Property pinned to Marina.
+- [ ] **D0.2** Dashboard shows **Gross revenue**, **Checked in**, **Bookings**, **Points
+  issued**, **Active staff**, **Revenue by venue**, **Earn rate** (effective coins/$1, base,
+  boost) and **Recent activity**.
+- [ ] **D0.3** Group admin lands on **Overview** with tabs **Overview · Properties · Team ·
+  Logs**; group totals, per-property revenue shares, a **Low Revenue** badge on underperformers,
+  and an inline **Boost Coins / $1** form.
+- [ ] **D0.4** Guest and Staff cannot see either admin workspace.
+
+### D1. Admin shells (pre-R7 labels updated)
 
 - [ ] **D1.1** Property admin.
-  Expected: member tabs (Home/Wallet/Book/Limits); property **pinned** Marina; **Manage** in
-  Wallet; role pill **Property admin**.
+  Expected: **Dashboard/Team/Events/Logs** tabs; property pinned Marina; role pill
+  **Property admin**; no **Manage** button in a Wallet (the Wallet tab is guest-only now).
 - [ ] **D1.2** Group admin.
-  Expected: member tabs; property switcher; **Manage**; role pill **Group admin** + ADMIN badge.
-- [ ] **D1.3** Guest and Staff cannot see **Manage**.
+  Expected: **Overview/Properties/Team/Logs** tabs; property switcher; role pill **Group admin**
+  + ADMIN badge.
+- [ ] **D1.3** Guest and Staff cannot see the admin tabs.
 
-### D2. Manage → Occupancy
+### D2. Occupancy override (Property Dashboard)
 
-- [ ] **D2.1** Open **Wallet → Manage**.
-  Expected: sheet with segmented **Occupancy / Team / Venues**.
-- [ ] **D2.2** Marina at 32%: input prefilled 32, **Active band** "Rescue · ×3", ladder copy,
-  gaming-never-boosted notice.
+- [ ] **D2.1** Open **Dashboard** → **Earn rate** card. The occupancy form is inline (no Manage
+  sheet). Expected: Marina at 32%, **Active band** "Rescue · ×3", ladder copy, effective
+  coins/$1 and gaming-never-boosted note.
+- [ ] **D2.2** Marina at 32%: input prefilled 32, **Active band** "Rescue · ×3", ladder copy.
 - [ ] **D2.3** Boundaries: **34** → ×3; **35** → ×2; **49.9** → ×2; **50** → ×1.5;
-  **69.9** → ×1.5; **70** → "70%+ · base rate, no boost".
-- [ ] **D2.4** Invalid: **101**, **-1**, blank → Save disabled, no request.
-- [ ] **D2.5** Save **80** → success notice; app bar/property chip updates.
-- [ ] **D2.6** **Test quote** at 80% → five tiles (Base/Tier/Boost/Threshold/Total), ×1.
-- [ ] **D2.7** Save **32**, **Test quote** → ×3 and boost points; totals match a $1,000 ROOM
-  quote.
-- [ ] **D2.8** Property admin edits only the pinned Marina property; Group admin switches property
-  from the **Account** sheet first, then opens **Manage**. The occupancy panel has no property
-  picker of its own.
+  **69.9** → ×1.5; **70** → base rate, no boost.
+- [ ] **D2.4** Invalid: **101**, **-1**, blank → **Update** disabled, no request.
+- [ ] **D2.5** Save **80** → "Occupancy updated."; app bar/property chip and guest quotes refresh.
+- [ ] **D2.6** In the guest window, open a venue after the save: the boost badge is gone and the
+  quote is 1×. (There is no **Test quote** button in the R7 dashboard; use the guest preview.)
+- [ ] **D2.7** Save **32** again; the guest quote returns ×3.
+- [ ] **D2.8** Property admin edits only the pinned Marina property; Group admin switches
+  property from the **Account/Property** picker, then edits that property's Dashboard.
 
-### D3. Manage → Team
+### D3. Team (R7 Team tab)
 
 - [ ] **D3.1** Open **Team** as Property admin.
-  Expected: **Property admin** pill; roster scoped to Marina; rows show name, email, role,
-  **Active/Suspended**; **you** marker on self; no Suspend on self.
+  Expected: **Property team**; roster scoped to Marina; rows show name, email, role,
+  **Active/Suspended**; **you** marker on self; no Edit/Suspend/Delete on self.
 - [ ] **D3.2** Open **Team** as Group admin.
   Expected: **Property** picker; roster for the chosen property; can add both roles.
 - [ ] **D3.3** Add-member validation: blank/short name, bad email, password <8.
@@ -490,7 +549,8 @@ Sign in as **Property** (`padmin@demo.resort`) and, in the second window, **Grou
 - [ ] **D3.6** Group admin creates a **Property admin** at Riverbend.
   Expected: succeeds; row appears for Riverbend (switch picker).
 - [ ] **D3.7** Sign in as the new property admin (other window/profile).
-  Expected: pinned Riverbend; Manage available; can add Staff only at Riverbend.
+  Expected: pinned Riverbend; Dashboard/Team/Events/Logs available; can add Staff only at
+  Riverbend.
 - [ ] **D3.8** Confirm the form mirrors server policy: property admin has no property picker and
   only **Staff** in the role list; group admin has the property picker and both roles.
 - [ ] **D3.9** Suspend the new staff member.
@@ -514,14 +574,18 @@ Sign in as **Property** (`padmin@demo.resort`) and, in the second window, **Grou
   Expected: the select is present and the change is accepted; Property admin does **not** get a
   role select (server rejects role assignment by a property admin).
 - [ ] **D3.17** Validation: display name <2 or a reset password <8 blocks **Save member**.
-  Confirm your own row (property admin) has no **Edit member**/**Suspend**, and a Group admin is
-  never offered for editing (and is not listed in a property-scoped roster).
+  Confirm your own row (property admin) has no **Edit member**/**Suspend**/**Delete**, and a
+  Group admin is never offered for editing.
+- [ ] **D3.18** **Delete** a staff member → confirm.
+  Expected: the row disappears (soft delete, status `DELETED`, email suffixed); that account can
+  no longer sign in. A property admin can delete STAFF only; a Group admin can delete staff and
+  property admins; nobody can delete self or a Group admin.
 
-### D4. Manage → Venues (event creation)
+### D4. Events (R7 Events tab)
 
-- [ ] **D4.1** Open **Venues**.
-  Expected: **N upcoming**; list of title/kind/time/price/seats left; **Add a venue** form
-  with Title, Kind (Show/Dining/Cabana/Table), Starts at, Capacity, Price (USD).
+- [ ] **D4.1** Open **Events**.
+  Expected: **Events at Marina Bay Resort**, tabs **Venues / Attendees**; **Add venue** form
+  (Title, Kind, Starts, Capacity, Price) and the venue list.
 - [ ] **D4.2** Validation: empty/short title, past date/time, capacity `0`/`1.5`,
   price blank/negative.
   Expected: field errors; no request.
@@ -547,20 +611,40 @@ Sign in as **Property** (`padmin@demo.resort`) and, in the second window, **Grou
 - [ ] **D4.12** As Property admin, confirm the property is fixed to Marina and every listed row
   offers Edit/Delete. As Group admin, switch property from the Account sheet and confirm the same
   controls apply there; no cross-property control exists inside the Venues tab.
-- [ ] **D4.13** Note: team accounts have **no hard delete**; venues are the only admin object that
-  can be deleted.
+- [ ] **D4.13** Note: team deletion is a **soft delete** (`DELETED`, session blocked); venue delete
+  is a hard delete with a reservation guard. Properties with history must be archived, not
+  deleted.
 
 ### D5. The cross-window live proof
 
-Setup: Window A = Guest (Marina, Book visible). Window B = Group admin (Manage → Occupancy).
+Setup: Window A = Guest (Marina, Book visible). Window B = **Property admin Dashboard**
+(`padmin`) or Group admin Overview → property dashboard.
 - [ ] **D5.1** Window A: Neon Tide card shows a boosted pill; app bar 32%.
-- [ ] **D5.2** Window B: set Marina occupancy to **80** and save.
+- [ ] **D5.2** Window B: set Marina occupancy to **80** → **Update** on the Earn rate card.
 - [ ] **D5.3** Window A, untouched.
   Expected: within ~1 s, boosted pills drop to base, app bar chip updates, toast
   "Occupancy updated · 80% occupancy at this property".
 - [ ] **D5.4** Set back to **32**.
   Expected: boost returns live; no reload.
   > 🎙 "Occupancy write → outbox → Debezium → Redpanda → SSE → query invalidation. No polling."
+
+### D6. Group Overview & Properties (R7)
+
+- [ ] **D6.1** Group **Overview** shows total revenue, bookings, points issued, active
+  properties, average revenue and per-property share.
+- [ ] **D6.2** Summit is flagged **Low Revenue** (seeded $180 vs the group average) and the row
+  offers **Boost Coins / $1**.
+- [ ] **D6.3** Apply a boost (coins/$1, multiplier 1–3, offer title). Expected: "Offer applied.";
+  the guest property picker/Home show the new effective rate and offer title.
+- [ ] **D6.4** **Properties** → **Add property** (name, timezone, currency, base coins/$1).
+  Expected: the property appears in the portfolio and the guest picker.
+- [ ] **D6.5** Edit a property (name, timezone, currency, status, occupancy, offer title, coins).
+  **Pause/Archive/Restore** work; a property with bookings/ledger cannot be deleted (archive
+  instead).
+- [ ] **D6.6** Group **Team** is cross-property; **Logs** can be scoped to one property or the
+  whole group.
+- [ ] **D6.7** Property admin's **Logs** is scoped to Marina; they cannot read another
+  property's logs.
 
 ---
 
@@ -673,17 +757,20 @@ APK: `apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`
 
 ## 9. H — Automated proof (run before recording)
 
-**Last verified:** 2026-12-12 IST on a fresh seed — `smoke:features` **28/28**,
-`smoke:pass` **16/16**, `smoke:ui` **27/27**, `smoke:admin` **9/9**.
+**Last verified:** 2026-12-13 IST on a fresh seed — `smoke:features` **30/30**,
+`smoke:pass` **16/16**, `smoke:ui` **37/37**, `smoke:admin` **14/14**, `verify:wiring`
+**19/19**, `verify:mobile` **56/56**, `test:pass` **18/18**.
 
 | Command | Proves |
 | --- | --- |
-| `pnpm test` | 163 unit/integration tests across 9 packages |
+| `pnpm test` | 229 unit/integration tests across 13 packages |
 | `pnpm test:pass` | QR encoder + HMAC token: valid, tampered, expired, replay |
 | `pnpm smoke:pass` | Real HTTP: book → `hd1:` → staff scan → replay 0 → tamper `pass_invalid` → expired `pass_expired` → cross-property `forbidden` |
-| `pnpm smoke:features` | Signup → duplicate → top-up/guard → team create/scope/suspend → venue create → appears publicly → book → check in |
-| `pnpm smoke:ui` | 27 headless checks: title, login, Home 12,400/GOLD, ×3, Book, limits, top-up, cap lock, SSE Live, manifest/SW, Passes, signup, Manage Team/Venues |
-| `pnpm smoke:admin` | 9 checks: venue create/edit/delete, member create/edit, profile + password |
+| `pnpm smoke:features` | Signup → duplicate → top-up/guard → team create/scope/suspend → staff event → venue → appears publicly → book → check in |
+| `pnpm smoke:ui` | 37 headless checks: guest/staff/property/group workspaces, top-up, lock, audit logs, PWA, SSE |
+| `pnpm smoke:admin` | 14 checks: property dashboard, team create/edit/delete, venue create/edit/delete, profile + password, group overview/low-revenue/properties |
+| `pnpm verify:wiring` | 19 checks: BFF health, CORS, cookie login, bearer for all 9 demo accounts, SSE, shell + 3 remotes |
+| `pnpm verify:mobile` | 56 checks: 390×844 + 360×800 login/signup centring + fit, 9-role quick access, role nav, 30-page overflow/overlap scan, centred modal |
 | `pnpm screens` | Captures phone/desktop, light/dark into `docs/screens/` |
 | `pnpm typecheck && pnpm lint && pnpm build` | whole workspace |
 
@@ -711,27 +798,28 @@ http://localhost:3000; guest on Marina.
 | 1:35 | Book → Neon Tide → seats → Book | "The quote is the same pure function used at commit: base, tier, boost, threshold." |
 | 2:10 | Confirmation QR + Passes | "A standards QR carrying a signed `hd1:` token, valid once for 24 hours." |
 | 2:35 | Bookings → cancel | "Cancellation is a state machine and it removes the stale pass." |
-| 2:55 | Limits → adjust → judge tools → lock | "The server writes the lock inside the spend transaction; the meter is authoritative." |
-| 3:45 | Sign out → Staff → Desk | "Same product, role-scoped: staff only see Home and Desk." |
+| 2:55 | Limits → adjust → spend simulator → lock | "The server writes the lock inside the spend transaction; the meter is authoritative." |
+| 3:45 | Sign out → Staff → Desk | "Same product, role-scoped: staff see only Desk and Events." |
 | 4:10 | Scan the guest QR → replay | "Check-in credits the frozen quote once; the replay credits zero." |
 | 4:40 | Guest window: checked in + toasts | "Two events, one credit — the UI reflects the event spine." |
-| 5:05 | Property admin → Manage → Team → add staff | "A property admin can add staff only at their own property; the server enforces it." |
-| 5:45 | Sign in as new staff | "The new account is real: wallet, property pin and check-in scope come from one transaction." |
-| 6:10 | Group admin → Manage → Team → add property admin | "Only a group admin can create another admin; escalation is rejected." |
-| 6:40 | Manage → Venues → create venue | "Venue creation writes the show and `show.created` together, then it appears in Book." |
+| 5:05 | Property admin → Team → add staff | "A property admin can add staff only at their own property; the server enforces it." |
+| 5:45 | Sign in as new staff → Desk/Events | "The new account is real: property pin and check-in scope come from one transaction." |
+| 6:10 | Group admin → Team → add property admin | "Only a group admin can create another admin; escalation is rejected." |
+| 6:40 | Property admin → Events → create venue | "Venue creation writes the show and `show.created` together, then it appears in Book." |
 | 7:10 | Guest window: new venue → book it | "The event written seconds ago is already bookable." |
-| 7:40 | Admin occupancy 32 → 80 | "The boost ladder is highest-matching-band, never cumulative." |
+| 7:40 | Property admin Dashboard → occupancy 32 → 80 | "The boost ladder is highest-matching-band, never cumulative." |
 | 8:10 | Guest window untouched: ×3 disappears | "Occupancy → outbox → Debezium → Redpanda → SSE → query invalidation." |
 | 8:45 | Sign-up a new member | "Public sign-up creates a guest, an empty wallet and the account event in one transaction." |
-| 9:10 | Property switch / Summit | "Wallet and limits stay group-wide; only catalog and boost are property-scoped." |
-| 9:30 | APK live mode + Desk camera, then Limits biometric prompt | "The same component tree in a Capacitor shell; the camera is the real Android camera, decoded in JS, and the limit change is gated by the OS biometric prompt." |
-| 10:00 | Automated proof: `smoke:pass` + `smoke:features` | "Every claim is also a command in the repo." |
-| 10:30 | Close | "Ten rubric rows, one working surface." |
+| 9:10 | Group Overview → Low Revenue → Boost Summit | "Revenue per property, a low-revenue flag, and a one-click coins/$1 offer." |
+| 9:35 | Guest property picker | "The guest sees the new effective coins/$1 and offer before choosing a property." |
+| 9:50 | APK live mode + Desk camera, then Limits biometric prompt | "The same component tree in a Capacitor shell; the camera is the real Android camera, decoded in JS, and the limit change is gated by the OS biometric prompt." |
+| 10:25 | Automated proof: `smoke:pass` + `smoke:features` + `verify:wiring` | "Every claim is also a command in the repo." |
+| 10:50 | Close | "Ten rubric rows, one working surface." |
 
 **Optional inserts if you have 30 extra seconds each:** after 2:35 (before crossing the cap) add a
 **Wallet top-up** ($25 → cash balance, points unchanged); after 5:45 add **Edit member** (rename /
 reset password; role change needs the group admin); after 6:40 add **Edit/delete venue** (and show
-the blocked delete on a booked venue); after 9:10 add **Profile & security** (display name +
+the blocked delete on a booked venue); after 9:35 add **Profile & security** (display name +
 password). Do not cut the QR scan, the limit lock, or the live occupancy proof.
 
 ---
@@ -754,13 +842,18 @@ password). Do not cut the QR scan, the limit lock, or the live occupancy proof.
 | Limits adjust, timer, lock, top-up guard | ☐ | |
 | Stored-value top-up + idempotency + cap block | ☐ | |
 | Staff Desk: scan/capture/manual/replay/reject | ☐ | |
+| Staff Events: host/edit, attendees, check-in | ☐ | |
+| Property Dashboard: KPIs, revenue by kind, occupancy | ☐ | |
+| Group Overview: revenue, low-revenue flag, Boost Coins/$1 | ☐ | |
+| Properties CRUD: create/edit/pause/archive/delete guard | ☐ | |
+| Audit Logs: scoped vs group | ☐ | |
 | Admin occupancy + ladder + live SSE | ☐ | |
-| Team create/suspend/scope (property + group) | ☐ | |
+| Team create/edit/suspend/delete/scope (property + group) | ☐ | |
 | Team edit / role change / password reset | ☐ | |
 | Venue create → public → book → check-in | ☐ | |
 | Venue edit / capacity guard / delete guard | ☐ | |
 | Cross-property matrix | ☐ | |
-| Mobile bundled + live + camera + resume | ☐ | |
+| Mobile bundled + live + camera + resume + bearer/CORS | ☐ | |
 | Failure states | ☐ | |
 | Automated suites green | ☐ | |
 | Reset to seed | ☐ | |

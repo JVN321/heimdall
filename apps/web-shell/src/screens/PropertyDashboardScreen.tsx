@@ -133,7 +133,7 @@ export function PropertyDashboardScreen({ property }: { property: Property | nul
   });
 
   const earnings = earningsQuery.data;
-  const revenueByKind = earnings?.revenueByKind ?? [];
+  const revenueByKind = (earnings?.revenueByKind ?? []).filter((row) => row.revenueCents > 0);
   const topKind = revenueByKind.reduce((max, row) => Math.max(max, row.revenueCents), 0);
   const offer = property ? offerBadgeLabel(property) : null;
 
@@ -199,13 +199,14 @@ export function PropertyDashboardScreen({ property }: { property: Property | nul
           <div className="hd-kpi-grid">
             <Kpi label="Gross revenue" value={moneyLabel(earnings.grossRevenueCents)} hint="All bookings" />
             <Kpi
-              label="Checked in"
+              label="Checked-in revenue"
               value={moneyLabel(earnings.checkedInRevenueCents)}
-              hint={`${pointsLabel(earnings.checkedInCount)} guests`}
+              hint={`${pointsLabel(earnings.checkedInCount)} ${earnings.checkedInCount === 1 ? "guest" : "guests"}`}
             />
             <Kpi label="Bookings" value={pointsLabel(earnings.totalBookings)} hint="Confirmed and held" />
             <Kpi label="Points issued" value={pointsLabel(earnings.pointsIssued)} hint="Across all visits" />
             <Kpi
+              wide
               label="Active staff"
               value={pointsLabel(earnings.activeStaffCount)}
               hint={`${pointsLabel(earnings.upcomingEventsCount)} upcoming events`}

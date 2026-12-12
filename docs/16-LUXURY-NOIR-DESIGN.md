@@ -1,7 +1,12 @@
 # 16 — Heimdall design language: Luxury Noir + Glass
 
-> **Status:** normative. Supersedes `12-DESIGN-LANGUAGE.md` (Bauhaus) and the visual
-> sections of `13-REDESIGN-PLAN.md`.
+> **⚠️ Superseded on 2026-12-13** by
+> [`adr/0002-shadcn-and-reactbits-ui.md`](./adr/0002-shadcn-and-reactbits-ui.md) and
+> [`17-ROLE-AND-SHADCN-REDESIGN.md`](./17-ROLE-AND-SHADCN-REDESIGN.md): the shipped surface is
+> obsidian `#120f17` + orange `#f97316` with the React Bits Grainient shader and shadcn/ui
+> primitives. This file is retained as the history of the Noir/glass wave.
+
+> **Status (historical):** normative for the Luxury Noir wave.
 > **Theme:** dark-first "Noir"; light "Ivory" is a supported alternative.
 > **Updated:** 2026-12-12 IST.
 

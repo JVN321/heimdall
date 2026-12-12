@@ -48,7 +48,12 @@ const config: CapacitorConfig = {
           cleartext: true,
         },
       }
-    : {}),
+    : {
+        server: {
+          androidScheme: "http",
+          cleartext: true,
+        },
+      }),
 };
 
 export default config;

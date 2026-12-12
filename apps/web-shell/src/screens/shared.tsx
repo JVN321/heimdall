@@ -44,7 +44,8 @@ export function ratioLabel(value: number): string {
 }
 
 export function coinsPerDollarLabel(value: number): string {
-  return `${ratioLabel(value)} coins / $1`;
+  const unit = value === 1 ? "coin" : "coins";
+  return `${ratioLabel(value)} ${unit} / $1`;
 }
 
 export function occupancyLabel(value: number | null): string {
@@ -151,15 +152,29 @@ export function Kpi({
   value,
   hint,
   badge,
+  wide = false,
 }: {
   label: string;
   value: string;
   hint?: string;
   badge?: ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <Card tone="plain">
-      <CardContent style={{ display: "grid", gap: 3, padding: "10px 12px" }}>
+    <Card tone="plain" style={wide ? { gridColumn: "1 / -1" } : undefined}>
+      <CardContent
+        style={
+          wide
+            ? {
+                display: "flex",
+                alignItems: "baseline",
+                gap: 12,
+                flexWrap: "wrap",
+                padding: "9px 14px",
+              }
+            : { display: "grid", gap: 3, padding: "10px 12px" }
+        }
+      >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
           <p
             style={{
@@ -180,7 +195,7 @@ export function Kpi({
           style={{
             margin: 0,
             fontFamily: font.display,
-            fontSize: "clamp(19px, 5vw, 25px)",
+            fontSize: wide ? 19 : "clamp(19px, 5vw, 25px)",
             fontWeight: 600,
             letterSpacing: "-0.03em",
             lineHeight: 1.1,

@@ -28,7 +28,7 @@
 | PWA + final smoke | ✅ done | T7: 8/8 headless checks; manifest + SW served from :3000 |
 | Android wrapper | ✅ final APK + emulator-verified | 15 MB bundled; Android 17: login/signup, all tabs, camera, biometric, Manage, SSE |
 | Luxury Noir redesign | ✅ lanes L0–L4 green | dark-first Champagne-glass system, all shell + MFE screens re-skinned |
-| Native transport | ✅ cookie + bearer verified | bundled APK → BFF via runtime base, `loginWithToken`, CORS; 14/14 wiring checks |
+| Native transport | ✅ cookie + bearer verified | bundled APK → BFF via runtime base, `loginWithToken`, CORS; 19/19 wiring checks |
 | Legacy SOAP | 🟡 stub only | JDK SOAP server runs; real JAX-WS + adapter pending |
 | Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
 | Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
@@ -90,8 +90,9 @@ pnpm --filter @resort/mfe-limits dev         # :3003
 | 5432 / 27017 / 6379 / 9092 | Postgres / Mongo / Valkey / Kafka API |
 
 **Demo accounts** (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts),
-`staff@demo.resort` (Marina front desk), `padmin@demo.resort` (Marina property admin),
-`admin@demo.resort` (group admin).
+`vip@demo.resort` (SILVER, 4,145 pts, seeded bookings), `staff@demo.resort` /
+`staff.riverbend@` / `staff.summit@`, `padmin@demo.resort` / `padmin.riverbend@` /
+`padmin.summit@`, `admin@demo.resort` (group admin).
 
 **Android:** `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pnpm --filter @resort/mobile run build:android`
 → `apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`.
@@ -114,13 +115,13 @@ Run everything: `pnpm test:all` (gates → unit → mobile unit → stack up →
 | Transport wiring (cookie + bearer + CORS) | **14** | ✅ | `node scripts/verify-wiring.mjs` |
 | Android APK build | 1 (15 MB) | ✅ | `pnpm --filter @resort/mobile run build:android` |
 
-Per package: core 75 · bff-web 51 · bff-mobile 6 · workers 3 · web-shell 4 · mfe-loyalty 9 ·
-mfe-shows 6 · mfe-limits 6 · mobile 3. The admin-console E2E creates one staff member and one
-venue through the real UI; reseed afterwards for a pristine demo.
+Per package: core 103 · bff-web 83 · bff-mobile 9 · workers 4 · web-shell 4 · mfe-loyalty 11 ·
+mfe-shows 6 · mfe-limits 6 · mobile 3 (**229** total). The admin-console E2E creates, edits and
+deletes one staff member and one venue through the real UI; reseed afterwards for a pristine demo.
 
-UI E2E checks: title, login cookie, Home 12,400/GOLD, ×3 badge, Book venue list, group-wide
-limits, SSE `Live`, manifest + SW, Passes segment, sign-up creates a session, property-admin
-Manage console exposes Team + Venues, team add form, zero uncaught exceptions. Run
+UI E2E checks: title, guest login/Home 12,400/GOLD, ×3 badge, Book, group-wide limits, top-up,
+server lock, SSE `Live`, PWA, Passes, sign-up, property-admin dashboard/Team/Events/Logs, staff
+Desk/Events with no guest tabs, group Overview/Low Revenue, zero uncaught exceptions. Run
 `pnpm db:reset && pnpm db:seed` first: the 12,400 assertion is seed-dependent and a prior
 check-in makes it fail.
 Pass E2E: booking issues `hd1:` + 24 h expiry, staff check-in credits once, replay credits zero,
@@ -147,7 +148,7 @@ and desktop (1440×900), light and dark, are in `docs/screens/`.
 7. **APK networking (resolved in the Luxury Noir wave)** — the bundled APK now defaults to
    `http://10.0.2.2:4001` + bearer session and derives SSE on `:4010`. Live `CAP_SERVER_URL` mode
    still works for UI iteration. A physical device sets its LAN origin in Account → Connection.
-   `scripts/verify-wiring.mjs` proves all four demo accounts on both cookie and bearer paths.
+   `scripts/verify-wiring.mjs` proves all nine demo accounts on both cookie and bearer paths.
 8. **Internal npm scope is `@resort/*`**, compose project name and DB `resort` unchanged, app id
    `com.resort.rewards`; product brand is **Heimdall** (rename is cosmetic, deferred).
 9. **JAX-WS not installed** — `apps/legacy-soap` currently uses the JDK HttpServer stub.
@@ -175,6 +176,7 @@ and desktop (1440×900), light and dark, are in `docs/screens/`.
 | `PROBLEM_STATEMENT.md` | the hackathon brief, verbatim |
 | `RUNBOOK.md` | run, demo, test and troubleshoot commands |
 | `docs/DEMO-CHECKLIST.md` | full UI feature checklist + recording run-of-show |
+| `docs/RUBRIC-COVERAGE.md` | current feature inventory + 10-row rubric audit + gap plan |
 | `AGENTS.md` | build contract + swarm protocol |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phase ladder and lanes |
 | `docs/state/LOGBOOK.md` | append-only journal |

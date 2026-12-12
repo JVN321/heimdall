@@ -710,18 +710,18 @@ pnpm --filter @resort/mfe-shows dev
 pnpm --filter @resort/mfe-limits dev
 ```
 
-Demo users (password `demo1234`): `guest@demo.resort`, `staff@demo.resort`, `padmin@demo.resort`, `admin@demo.resort` (plus seeded second guest `vip@demo.resort`).
+Demo users (password `demo1234`): guests `guest@demo.resort` (Ava, 12,400/GOLD) and `vip@demo.resort` (Marcus, 4,145/SILVER); staff `staff@demo.resort` / `staff.riverbend@` / `staff.summit@`; property admins `padmin@demo.resort` / `padmin.riverbend@` / `padmin.summit@`; group admin `admin@demo.resort`. The login quick-access dropdown groups all nine.
 
 ### 8.8 Design system as built (Grainient Obsidian + shadcn/ui)
 
 | Concern | Where | Notes |
 | --- | --- | --- |
 | Tokens & shadcn/ui | `packages/ui/src/tokens.ts`, `lib/utils.ts`, `components/ui/` | Dark obsidian `#120f17`, white `#ffffff`, orange `#f97316` accents, frosted glass `var(--hd-glass)`, `cn` + `cva`, semantic CSS vars (`--background`, `--foreground`, `--primary`, `--border`, `--ring`), 12 shadcn primitives (`Button`, `Card`, `Badge`, `Input`, `Label`, `Select`, `Progress`, `Separator`, `Alert`, `Dialog`, `Tabs`, `Table`) |
-| Background | `packages/ui/src/backgrounds/GrainientPattern.tsx` | Zero-dependency WebGL2 flowing gradient + procedural film-grain shader (`#120f17 / #2a0f0a / #9a3412 / #f97316 / #fed7aa`), no grid mesh |
+| Background | `packages/ui/src/backgrounds/GrainientPattern.tsx` | Zero-dependency WebGL2 flowing gradient + procedural film-grain shader (`#120f17 / #2a0f0a / #9a3412 / #f97316 / #fed7aa`), no grid mesh; grain is restrained at `0.018` and the render loop is throttled/DPR-capped for low CPU |
 | Theme & Mark | `packages/ui/src/theme.tsx`, `BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; dark obsidian default, light mode supported |
 | Runtime transport | `packages/ui/src/runtime.ts` | API base (stored → native bridge → emulator default), derived SSE base, bearer token |
 | Role Shell | `apps/web-shell/src/shell/{Shell,nav,theme}.ts(x)`, `components/*`, `screens/*` | Role-isolated nav, `PropertyDashboardScreen`, `GroupDashboardScreen`, `PropertiesPanel`, `TeamPanel`, `EventsPanel`, `LogsPanel`, `PropertyPicker` with coins/$1 rates |
-| MFE surfaces | `apps/mfe-*/` | White/orange frosted glass + shadcn/ui across `Wallet`, `Book` (incl. `STAFF` Desk QR + Staff Events workspace), and `Limits` |
+| MFE surfaces | `apps/mfe-*/` | Obsidian/orange frosted glass + shadcn/ui across `Wallet`, `Book` (incl. `STAFF` Desk QR + Staff Events workspace), and `Limits` |
 | Pass | `apps/mfe-shows/src/lib/qr.ts`, `components/PassMatrix.tsx`, `StaffCheckIn.tsx` | Real QR on a white quiet zone + signed one-time token + scan + arrivals roster |
 
 The shadcn/React Bits architecture decision is `docs/adr/0002-shadcn-and-reactbits-ui.md`, and the role + redesign checklist is `docs/17-ROLE-AND-SHADCN-REDESIGN.md` (historical specs: `docs/12-DESIGN-LANGUAGE.md`, `docs/15-LUXURY-NOIR-REDESIGN.md`, `docs/16-LUXURY-NOIR-DESIGN.md`).
@@ -735,9 +735,14 @@ The shadcn/React Bits architecture decision is `docs/adr/0002-shadcn-and-reactbi
 | Bundled APK, emulator | `http://10.0.2.2:4001` (default) | `Authorization: Bearer` from `loginWithToken` | `http://10.0.2.2:4010/events` |
 | Bundled APK, device | LAN origin set in Account → Connection | bearer | derived `:4010` |
 
+The APK is built with `androidScheme: "http"`, `usesCleartextTraffic="true"` and
+`network_security_config.xml` so the `http://localhost` WebView can reach the emulator host
+without mixed-content blocking; production would terminate TLS at the edge.
+
 The resolver lives in `packages/ui/src/runtime.ts`; every shell/MFE GraphQL transport calls
 `apiUrl("/graphql")` and adds `authHeaders()`. `setRuntimeApiBase()` persists the override and
 clears the derived SSE base so the pair cannot drift. `scripts/verify-wiring.mjs` proves both
-paths against the live stack. **Demo caveat:** the native bearer token lives in `localStorage`
+paths against the live stack; `scripts/verify-mobile.mjs` proves 390×844 centring, fit, the 9-role
+quick-access dropdown, role nav and centred modals. **Demo caveat:** the native bearer token lives in `localStorage`
 because a cross-site cookie is not sent from the bundled WebView; a production build would keep
 it in the Android Keystore and use a short-lived refresh token.

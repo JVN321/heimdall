@@ -96,32 +96,53 @@ export function LogsPanel({
           ) : null}
 
           {rows.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Summary</TableHead>
-                  <TableHead>Property</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell style={{ whiteSpace: "nowrap", color: color.ink400, fontSize: 12 }}>
-                      {whenLabel(entry.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="quiet">{entry.eventType}</Badge>
-                    </TableCell>
-                    <TableCell style={{ minWidth: 200 }}>{entry.summary}</TableCell>
-                    <TableCell style={{ color: color.ink400, fontSize: 12 }}>
-                      {propertyName(entry.propertyId)}
-                    </TableCell>
+            <>
+              <Table className="hd-logs-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>When</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Summary</TableHead>
+                    <TableHead>Property</TableHead>
                   </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell style={{ whiteSpace: "nowrap", color: color.ink400, fontSize: 12 }}>
+                        {whenLabel(entry.createdAt)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="quiet">{entry.eventType}</Badge>
+                      </TableCell>
+                      <TableCell>{entry.summary}</TableCell>
+                      <TableCell style={{ color: color.ink400, fontSize: 12 }}>
+                        {propertyName(entry.propertyId)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              <ul className="hd-logs-list">
+                {rows.map((entry) => (
+                  <li key={entry.id}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <Badge variant="quiet">{entry.eventType}</Badge>
+                      <span style={{ fontSize: 11.5, color: color.ink400, whiteSpace: "nowrap" }}>
+                        {whenLabel(entry.createdAt)}
+                      </span>
+                    </div>
+                    <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.4 }}>
+                      {entry.summary}
+                    </p>
+                    <p style={{ margin: "3px 0 0", fontSize: 11.5, color: color.ink400 }}>
+                      {propertyName(entry.propertyId)}
+                    </p>
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
+              </ul>
+            </>
           ) : null}
         </CardContent>
       </Card>

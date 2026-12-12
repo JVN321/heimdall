@@ -268,7 +268,7 @@ describe("getPropertyEarnings", () => {
 });
 
 describe("getGroupDashboard", () => {
-  it("rolls up totals and flags low revenue and low occupancy", async () => {
+  it("rolls up totals and flags low revenue", async () => {
     const dashboard = await getGroupDashboard(db, { groupId });
 
     expect(dashboard.totalRevenueCents).toBe(75_000); // 70k + 5k
@@ -280,11 +280,11 @@ describe("getGroupDashboard", () => {
     const beta = dashboard.properties.find((p) => p.propertyId === betaId);
     const gamma = dashboard.properties.find((p) => p.propertyId === gammaId);
 
-    // Alpha: healthy revenue but 30% occupancy -> low.
-    expect(alpha?.isLowRevenue).toBe(true);
-    // Beta: 5k < 0.75 × 25k average -> low.
+    // Alpha: strong revenue (70k) despite low occupancy -> not a revenue flag.
+    expect(alpha?.isLowRevenue).toBe(false);
+    // Beta: 5k < 0.5 × 25k average -> low.
     expect(beta?.isLowRevenue).toBe(true);
-    // Gamma: no revenue but... 0 < 18,750 average -> low too.
+    // Gamma: zero revenue -> low.
     expect(gamma?.isLowRevenue).toBe(true);
     expect(dashboard.properties).toHaveLength(3);
   });

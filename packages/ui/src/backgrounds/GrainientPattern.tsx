@@ -7,10 +7,24 @@ import { cn } from "../lib/utils.js";
  * Clean WebGL2 flowing gradient + procedural film-grain shader background
  * using the obsidian & vibrant orange palette (`#120f17`, `#2a0f0a`,
  * `#9a3412`, `#f97316`, `#fed7aa`). No grid, dots, or wave mesh overlay.
+ *
+ * The field is intentionally low-frequency, so it is shaded at a fraction of
+ * the CSS resolution and upscaled by the compositor. That keeps the gradient
+ * visually identical while cutting fragment work by more than half.
  */
 
 export const GRAINIENT_PALETTE = ["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"] as const;
 const LIGHT_PALETTE = ["#faf8f5", "#fed7aa", "#fb923c", "#f97316", "#fff7ed"] as const;
+
+/** Internal render resolution as a fraction of CSS pixels (upscaled by CSS). */
+const RENDER_SCALE = 0.7;
+/** Cap the backing-store density; retina phones gain nothing from DPR 2+ here. */
+const MAX_DEVICE_PIXEL_RATIO = 1.25;
+/** Animation cadence while the user is interacting; the gradient drifts slowly. */
+const ACTIVE_FPS = 30;
+/** Reduced cadence after a few idle seconds — still flowing, half the frames. */
+const IDLE_FPS = 15;
+const IDLE_AFTER_MS = 4000;
 
 const VERTEX_SHADER = `#version 300 es
 out vec2 vUv;
@@ -67,26 +81,21 @@ vec3 sampleRamp(float t) {
   float x = clamp(t, 0.0, 1.0) * 4.0;
   int idx = int(min(floor(x), 3.0));
   float f = smoothstep(0.0, 1.0, x - float(idx));
-  vec3 c0 = uPalette[0];
-  vec3 c1 = uPalette[1];
-  for (int i = 0; i < 4; i++) {
-    if (i == idx) {
-      c0 = uPalette[i];
-      c1 = uPalette[i + 1];
-    }
-  }
-  return mix(c0, c1, f);
+  return mix(uPalette[idx], uPalette[idx + 1], f);
 }
 
 void main() {
   float aspect = uResolution.x / max(uResolution.y, 1.0);
   vec2 uv = (vUv - 0.5) * vec2(aspect, 1.0);
-  vec2 pointer = (uPointer - 0.5) * vec2(aspect, 1.0);
 
-  // Subtle pointer swirl/pull in UV space
-  vec2 delta = uv - pointer;
-  float dist2 = dot(delta, delta);
-  uv -= delta * (uPointerStrength * 0.12 * exp(-dist2 * 3.0));
+  // Subtle pointer swirl/pull in UV space. The branch is uniform across the
+  // draw, so the exp/dot work is skipped whenever the pointer is at rest.
+  if (uPointerStrength > 0.001) {
+    vec2 pointer = (uPointer - 0.5) * vec2(aspect, 1.0);
+    vec2 delta = uv - pointer;
+    float dist2 = dot(delta, delta);
+    uv -= delta * (uPointerStrength * 0.12 * exp(-dist2 * 3.0));
+  }
 
   float t = uTime * 0.085;
   vec2 q = vec2(
@@ -111,10 +120,10 @@ void main() {
   float rampPos = uLightMode > 0.5 ? spreadMask * 0.52 : spreadMask * 0.58;
   vec3 base = sampleRamp(rampPos);
 
-  // Fine dynamic film grain
-  float g1 = hash12(gl_FragCoord.xy + fract(uTime * 17.3) * 193.0);
-  float g2 = hash12(gl_FragCoord.xy * 0.75 - fract(uTime * 11.7) * 127.0);
-  float grain = (g1 + g2 - 1.0) * uGrain;
+  // Fine dynamic film grain, deliberately slow and low-amplitude
+  float g1 = hash12(gl_FragCoord.xy + fract(uTime * 4.1) * 193.0);
+  float g2 = hash12(gl_FragCoord.xy * 0.75 - fract(uTime * 2.7) * 127.0);
+  float grain = (g1 + g2 - 1.0) * uGrain * 0.55;
 
   vec3 col = clamp(base + grain, 0.0, 1.0);
   outColor = vec4(col, 1.0);
@@ -171,7 +180,7 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
 export interface GrainientPatternProps {
   /** Obsidian (`#120f17`) by default; warm alabaster (`#faf8f5`) when `"light"`. */
   theme?: "dark" | "light";
-  /** Grain intensity (0..0.15). Defaults to `0.045`. */
+  /** Grain intensity (0..0.15). Defaults to `0.018`. */
   grainAmount?: number;
   className?: string;
   style?: CSSProperties;
@@ -179,7 +188,7 @@ export interface GrainientPatternProps {
 
 export function GrainientPattern({
   theme = "dark",
-  grainAmount = 0.045,
+  grainAmount = 0.018,
   className,
   style,
 }: GrainientPatternProps) {
@@ -187,6 +196,7 @@ export function GrainientPattern({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const modeRef = useRef(theme);
   const grainRef = useRef(grainAmount);
+  const redrawRef = useRef<(() => void) | null>(null);
   modeRef.current = theme;
   grainRef.current = grainAmount;
 
@@ -230,77 +240,144 @@ export function GrainientPattern({
 
     let raf = 0;
     let time = 0;
-    let last = 0;
+    let lastFrameMs = 0;
+    let lastInteractionMs = performance.now();
     let px = 0.5;
     let py = 0.5;
     let tx = 0.5;
     let ty = 0.5;
     let pointerActive = 0;
+    let drawW = 0;
+    let drawH = 0;
+    let syncW = 0;
+    let syncH = 0;
+    let syncedLight: boolean | null = null;
+    let syncedGrain = Number.NaN;
+    let visible = true;
 
-    const syncSize = (): void => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.floor(container.clientWidth * dpr));
-      const h = Math.max(1, Math.floor(container.clientHeight * dpr));
+    // Backing store only: no layout read on every frame, and the CSS size keeps
+    // the canvas full-bleed while the compositor upscales the smaller buffer.
+    const measure = (width?: number, height?: number): void => {
+      const cssW = Math.max(1, width ?? container.clientWidth);
+      const cssH = Math.max(1, height ?? container.clientHeight);
+      const scale = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO) * RENDER_SCALE;
+      const w = Math.max(1, Math.round(cssW * scale));
+      const h = Math.max(1, Math.round(cssH * scale));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
       }
+      drawW = canvas.width;
+      drawH = canvas.height;
     };
 
     const draw = (): void => {
-      if (!gl) return;
-      syncSize();
-      const isLight = modeRef.current === "light";
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      if (!gl || drawW === 0 || drawH === 0) return;
       gl.useProgram(program);
       gl.bindVertexArray(vao);
+      if (drawW !== syncW || drawH !== syncH) {
+        gl.viewport(0, 0, drawW, drawH);
+        gl.uniform2f(uResolution, drawW, drawH);
+        syncW = drawW;
+        syncH = drawH;
+      }
+      const isLight = modeRef.current === "light";
+      if (isLight !== syncedLight) {
+        gl.uniform3fv(uPalette, isLight ? lightFlat : darkFlat);
+        gl.uniform1f(uLightMode, isLight ? 1 : 0);
+        syncedLight = isLight;
+      }
+      const grain = grainRef.current;
+      if (grain !== syncedGrain) {
+        gl.uniform1f(uGrain, grain);
+        syncedGrain = grain;
+      }
       gl.uniform1f(uTime, time);
-      gl.uniform2f(uResolution, canvas.width, canvas.height);
       gl.uniform2f(uPointer, px, 1 - py);
       gl.uniform1f(uPointerStrength, pointerActive);
-      gl.uniform3fv(uPalette, isLight ? lightFlat : darkFlat);
-      gl.uniform1f(uGrain, grainRef.current);
-      gl.uniform1f(uLightMode, isLight ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
     const tick = (now: number): void => {
       raf = 0;
-      if (document.hidden) return;
-      const dt = last ? Math.min(0.05, Math.max(0.001, (now - last) / 1000)) : 1 / 60;
-      last = now;
-      if (!prefersReduced) time += dt;
-      px += (tx - px) * 0.08;
-      py += (ty - py) * 0.08;
-      pointerActive *= 0.96;
+      if (document.hidden || !visible) return;
+      const idle = now - lastInteractionMs > IDLE_AFTER_MS;
+      const interval = 1000 / (idle ? IDLE_FPS : ACTIVE_FPS);
+      if (lastFrameMs && now - lastFrameMs < interval - 1) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = lastFrameMs
+        ? Math.min(0.1, Math.max(0.001, (now - lastFrameMs) / 1000))
+        : 1 / ACTIVE_FPS;
+      lastFrameMs = now;
+      time += dt;
+      // Frame-rate independent equivalents of the old 60fps constants.
+      const ease = 1 - Math.exp(-dt * 5);
+      px += (tx - px) * ease;
+      py += (ty - py) * ease;
+      pointerActive *= Math.exp(-dt * 2.45);
       draw();
-      if (!prefersReduced) raf = requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
+    };
+
+    const ensureLoop = (): void => {
+      if (prefersReduced || document.hidden || !visible) return;
+      if (!raf) {
+        lastFrameMs = 0;
+        raf = requestAnimationFrame(tick);
+      }
     };
 
     const onPointerMove = (event: PointerEvent): void => {
       tx = event.clientX / Math.max(1, window.innerWidth);
       ty = event.clientY / Math.max(1, window.innerHeight);
       pointerActive = Math.min(1, pointerActive + 0.12);
+      lastInteractionMs = performance.now();
+      ensureLoop();
     };
 
     const onVisibility = (): void => {
-      last = 0;
-      if (!document.hidden && !prefersReduced && !raf) {
-        raf = requestAnimationFrame(tick);
-      }
+      if (document.hidden) return;
+      lastInteractionMs = performance.now();
+      ensureLoop();
     };
 
     const ro =
       typeof ResizeObserver === "function"
-        ? new ResizeObserver(() => {
+        ? new ResizeObserver((entries) => {
+            const rect = entries[0]?.contentRect;
+            measure(rect?.width, rect?.height);
             draw();
           })
         : null;
     ro?.observe(container);
 
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver === "function") {
+      io = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        visible = entry ? entry.isIntersecting : true;
+        if (visible) {
+          lastFrameMs = 0;
+          ensureLoop();
+        }
+      });
+      io.observe(container);
+    }
+
+    // Pointer parallax is a desktop nicety; touch devices get no listener at all.
+    const finePointer =
+      typeof window.matchMedia !== "function" || window.matchMedia("(pointer: fine)").matches;
+    if (finePointer) window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
+    redrawRef.current = (): void => {
+      measure();
+      draw();
+    };
+
+    measure();
     draw();
     if (!prefersReduced && !document.hidden) {
       raf = requestAnimationFrame(tick);
@@ -309,12 +386,19 @@ export function GrainientPattern({
     return () => {
       if (raf) cancelAnimationFrame(raf);
       ro?.disconnect();
-      window.removeEventListener("pointermove", onPointerMove);
+      io?.disconnect();
+      if (finePointer) window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("visibilitychange", onVisibility);
+      redrawRef.current = null;
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
     };
   }, []);
+
+  // Redraw on prop changes so theme/grain also update for static frames.
+  useEffect(() => {
+    redrawRef.current?.();
+  }, [theme, grainAmount]);
 
   const fallbackBackground =
     theme === "light"

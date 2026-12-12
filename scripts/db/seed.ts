@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { createDb, hashPassword, schema } from "@resort/core";
 
 /**
@@ -132,11 +134,44 @@ try {
         passwordHash,
         role: "PROPERTY_ADMIN" as const,
       },
+      {
+        groupId: group.id,
+        propertyId: riverbend.id,
+        email: "staff.riverbend@demo.resort",
+        displayName: "Riverbend Front Desk",
+        passwordHash,
+        role: "STAFF" as const,
+      },
+      {
+        groupId: group.id,
+        propertyId: riverbend.id,
+        email: "padmin.riverbend@demo.resort",
+        displayName: "Riverbend Property Admin",
+        passwordHash,
+        role: "PROPERTY_ADMIN" as const,
+      },
+      {
+        groupId: group.id,
+        propertyId: summit.id,
+        email: "staff.summit@demo.resort",
+        displayName: "Summit Front Desk",
+        passwordHash,
+        role: "STAFF" as const,
+      },
+      {
+        groupId: group.id,
+        propertyId: summit.id,
+        email: "padmin.summit@demo.resort",
+        displayName: "Summit Property Admin",
+        passwordHash,
+        role: "PROPERTY_ADMIN" as const,
+      },
     ])
     .returning();
   const guest = accounts.find((a) => a.email === "guest@demo.resort");
   const vip = accounts.find((a) => a.email === "vip@demo.resort");
-  if (!guest || !vip) throw new Error("guest seed incomplete");
+  const staff = accounts.find((a) => a.email === "staff@demo.resort");
+  if (!guest || !vip || !staff) throw new Error("guest seed incomplete");
 
   await db.insert(schema.loyaltyWallets).values(
     accounts.map((account) =>
@@ -440,6 +475,70 @@ try {
     sessionLimitMinutes: 90,
     locked: false,
   });
+
+  // A representative audit trail so the property/group Logs screens are not
+  // empty on a pristine demo. Every row carries propertyId/groupId so the
+  // property-scoped query stays honest.
+  const admin = accounts.find((account) => account.role === "GROUP_ADMIN");
+  const actorId = admin?.id ?? guest.id;
+  const event = (
+    minutesAgo: number,
+    aggregateType: "account" | "wallet" | "reservation" | "limit" | "property" | "show",
+    eventType: string,
+    aggregateId: string,
+    propertyId: string | null,
+    payload: Record<string, unknown>,
+  ) => {
+    const id = randomUUID();
+    return {
+      id,
+      aggregateType,
+      aggregateId,
+      eventType,
+      payload: {
+        eventId: id,
+        groupId: group.id,
+        propertyId,
+        actorId,
+        eventType,
+        occurredAt: new Date(now - minutesAgo * 60_000).toISOString(),
+        ...payload,
+      },
+      createdAt: new Date(now - minutesAgo * 60_000),
+    };
+  };
+  await db.insert(schema.outbox).values([
+    event(8, "property", "property.updated", marina.id, marina.id, {
+      displayName: "Group Admin",
+      title: "Marina Bay Resort",
+      occupancyPct: 32,
+    }),
+    event(26, "show", "show.created", marina.id, marina.id, {
+      displayName: "Marina Property Admin",
+      title: "Neon Tide Live",
+    }),
+    event(54, "reservation", "reservation.created", vip.id, riverbend.id, {
+      displayName: "Marcus Vale",
+      title: "River Jazz Sessions",
+      seats: 2,
+    }),
+    event(96, "reservation", "reservation.checked_in", vip.id, marina.id, {
+      displayName: "Marcus Vale",
+      title: "Harbor Table — Chef's Counter",
+      pointsEarned: 825,
+    }),
+    event(140, "account", "account.updated", staff.id, marina.id, {
+      displayName: "Marina Front Desk",
+    }),
+    event(190, "wallet", "wallet.credited", guest.id, summit.id, {
+      displayName: "Ava Chen",
+      points: 900,
+    }),
+    event(240, "property", "property.offer_updated", summit.id, summit.id, {
+      displayName: "Group Admin",
+      title: "Summit Peaks Lodge",
+    }),
+  ]);
 
   console.log(
     `✔ seeded ${properties.length} properties, ${accounts.length} accounts, ${shows.length} venues, 3 perks, 7 ledger rows, 6 reservations`,

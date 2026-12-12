@@ -28,6 +28,7 @@ const moneyFormat = new Intl.NumberFormat("en-US", {
 
 function greeting(): string {
   const hour = new Date().getHours();
+  if (hour < 5) return "Good evening";
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
@@ -115,9 +116,15 @@ export function HomeScreen({
         <>
           <Card>
             <CardContent style={{ display: "grid", gap: 8 }}>
-              <div className="hd-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <p style={typeScale.eyebrow}>Points balance</p>
+              <div
+                className="hd-row hd-home-hero"
+                style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    <p style={typeScale.eyebrow}>Points balance</p>
+                    <Badge variant="default">{summary.wallet.tier}</Badge>
+                  </div>
                   <p className="hd-tabular" style={{ ...typeScale.heroNumber, marginTop: 2 }}>
                     {pointsFormat.format(summary.wallet.points)}
                     <span style={{ fontSize: 15, fontWeight: 600, marginLeft: 5, letterSpacing: 0 }}>
@@ -125,13 +132,10 @@ export function HomeScreen({
                     </span>
                   </p>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Badge variant="default">{summary.wallet.tier}</Badge>
-                  <Button variant="primary" size="sm" onClick={() => onNavigate("wallet")}>
-                    <Icon name="wallet" size={14} />
-                    Open wallet
-                  </Button>
-                </div>
+                <Button variant="primary" size="sm" onClick={() => onNavigate("wallet")}>
+                  <Icon name="wallet" size={14} />
+                  Open wallet
+                </Button>
               </div>
 
               {progress ? (
@@ -231,7 +235,7 @@ export function HomeScreen({
                     onClick={() => onNavigate("book")}
                   >
                     <Icon name={next ? "eye" : "ticket"} size={14} />
-                    {next ? "Show pass" : "Browse tonight"}
+                    {next ? "Show pass" : "Browse"}
                   </Button>
                 </div>
               </CardContent>
@@ -240,7 +244,7 @@ export function HomeScreen({
             <Card>
               <CardHeader style={{ paddingBottom: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                  <CardTitle style={{ fontSize: 15 }}>Play limits</CardTitle>
+                  <CardTitle style={{ fontSize: 15 }}>Limits</CardTitle>
                   <Badge
                     variant={
                       limits?.locked
@@ -284,7 +288,12 @@ export function HomeScreen({
                   </p>
                 ) : null}
                 <div className="hd-actions">
-                  <Button variant="ghost" size="sm" onClick={() => onNavigate("limits")}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onNavigate("limits")}
+                    style={{ width: "100%" }}
+                  >
                     <Icon name="shield" size={14} />
                     Review limits
                   </Button>

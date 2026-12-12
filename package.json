@@ -45,6 +45,7 @@
     "test:all": "bash scripts/test-all.sh",
     "smoke:admin": "node scripts/e2e-admin.mjs",
     "verify:wiring": "node scripts/verify-wiring.mjs",
+    "verify:mobile": "node scripts/verify-mobile.mjs",
     "diagram:arch": "node scripts/gen-architecture-diagram.mjs"
   },
   "dependencies": {

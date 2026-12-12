@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { HTMLAttributes, ReactNode } from "react";
 
 import { cn } from "../../lib/utils.js";
@@ -12,8 +13,10 @@ export interface DialogProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Inline modal/sheet — deliberately NOT a portal so MF2 remotes and the
- * Capacitor WebView render it without extra roots.
+ * Modal/sheet. Rendered through a portal onto `document.body` so a card's
+ * `backdrop-filter`/`transform` can never become the containing block for the
+ * fixed overlay (the limits sheet lives inside a frosted card). Falls back to
+ * an inline render when there is no DOM (SSR/tests).
  */
 export function Dialog({
   open,
@@ -39,7 +42,7 @@ export function Dialog({
 
   if (!open) return null;
 
-  return (
+  const dialog = (
     <div
       className={cn("hd-ui-dialog", placement === "bottom" && "hd-ui-dialog-bottom", className)}
       {...props}
@@ -53,6 +56,8 @@ export function Dialog({
       {children}
     </div>
   );
+
+  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
 
 export const DialogContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(

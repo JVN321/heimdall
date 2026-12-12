@@ -35,8 +35,10 @@ Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 | PWA manifest + service worker + offline shell | ✅ |
 | Observability, security CI, deck/video | ⏳ see PROGRESS |
 
-Demo logins (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts), `staff@demo.resort` (Marina front desk),
-`padmin@demo.resort` (Marina property admin), `admin@demo.resort` (group admin).
+Demo logins (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts), `vip@demo.resort`
+(SILVER, 4,145 pts, seeded bookings), `staff@demo.resort` / `staff.riverbend@` / `staff.summit@`
+(Marina / Riverbend / Summit desks), `padmin@demo.resort` / `padmin.riverbend@` /
+`padmin.summit@` (property admins), `admin@demo.resort` (group admin).
 
 ---
 
@@ -91,7 +93,8 @@ pnpm smoke:features # sign-up → team → venue → top-up → booking → chec
 pnpm test:pass      # QR + signed one-time pass unit tests (18 tests)
 pnpm smoke:pass     # book → QR → staff check-in → replay/tamper proof (16 checks)
 pnpm screens      # phone/desktop captures → docs/screens/
-pnpm verify:wiring # cookie + bearer + CORS + all four demo accounts (14 checks)
+pnpm verify:wiring # cookie + bearer + CORS + all nine demo accounts (19 checks)
+pnpm verify:mobile # 390×844 centring, fit, 9-role quick access, 30-page layout (56 checks)
 pnpm diagram:arch  # regenerate the simplified Excalidraw architecture map
 ```
 
@@ -142,6 +145,7 @@ packages/
 | `RUNBOOK.md` | run, demo, test and troubleshoot |
 | `PROGRESS.md` | state, gaps, test matrix, remaining estimates |
 | `docs/DEMO-CHECKLIST.md` | every UI feature to test + recording run-of-show |
+| `docs/RUBRIC-COVERAGE.md` | feature inventory + rubric audit + points-first gap plan |
 | `ARCHITECTURE.md` | design + §8 as-built (ports, APIs, workers) |
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |

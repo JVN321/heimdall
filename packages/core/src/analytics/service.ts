@@ -297,10 +297,7 @@ export async function getGroupDashboard(
     averageRevenueCents,
     properties: properties.map((p) => ({
       ...p,
-      isLowRevenue:
-        properties.length > 1 &&
-        (p.revenueCents < averageRevenueCents * 0.75 ||
-          (p.occupancyPct !== null && p.occupancyPct < 50)),
+      isLowRevenue: properties.length > 1 && p.revenueCents < averageRevenueCents * 0.5,
     })),
   };
 }

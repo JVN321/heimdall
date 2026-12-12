@@ -1,6 +1,6 @@
 # 17 — Role-Based Workspaces, Grainient & shadcn/ui Redesign
 
-> **Status:** complete. **Updated:** 2026-12-12 IST.
+> **Status:** complete. **Updated:** 2026-12-13 IST.
 > **ADR:** [`docs/adr/0002-shadcn-and-reactbits-ui.md`](./adr/0002-shadcn-and-reactbits-ui.md)
 
 ---
@@ -9,12 +9,13 @@
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| React Bits background | ✅ | `GrainientPattern` in `packages/ui/src/backgrounds/GrainientPattern.tsx` — clean WebGL2 flowing gradient + procedural film-grain shader (`#120f17` → `#2a0f0a` → `#9a3412` → `#f97316` → `#fed7aa`), no grid/dot mesh |
+| React Bits background | ✅ | `GrainientPattern` in `packages/ui/src/backgrounds/GrainientPattern.tsx` — clean WebGL2 flowing gradient + procedural film-grain shader (`#120f17` → `#2a0f0a` → `#9a3412` → `#f97316` → `#fed7aa`), no grid/dot mesh; grain `0.018`, DPR-capped and throttled (30 fps active / 15 fps idle, offscreen pause) |
 | Palette & glass | ✅ | Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass (`var(--hd-glass)` + `backdrop-filter`) across shell, login, and all three MFEs |
 | Typography | ✅ | `Sora` display + `Manrope` body, zero italic styles |
 | shadcn/ui primitives | ✅ | `cn` (`clsx` + `tailwind-merge`), `class-variance-authority`, semantic CSS variables, and standardized components under `packages/ui/src/components/ui/` |
-| Production copy rule | ✅ | Added to `AGENTS.md`: removed filler prototype/nightmode hints while keeping the 4 quick-enter demo accounts (`Guest`, `Staff`, `Property`, `Group`) on `LoginScreen` |
+| Production copy rule | ✅ | Added to `AGENTS.md`: removed filler prototype/nightmode hints. Quick access is a grouped dropdown with 9 seeded accounts across all three properties |
 | Branding & PWA assets | ✅ | Updated `BrandMark`, `apps/web-shell/public/{icon,logo}.svg`, `manifest.webmanifest`, and shell title |
+| Phone fit & spacing | ✅ | Login/sign-up centred vertically with balanced padding; 390×844 primary screens fit; cards carry `min-width: 0`; overlays are centred modals, not bottom sheets; `pnpm verify:mobile` proves it |
 
 ---
 
@@ -49,7 +50,7 @@
 
 | Layer | Deliverable | Status |
 | --- | --- | --- |
-| Schema & Migration | `properties.offerTitle` (`drizzle/migrations/0002_slow_post.sql`), seeded `vip@demo.resort` + differentiated property revenues ($1,510 Marina / $640 Riverbend / $180 Summit) | ✅ |
+| Schema & Migration | `properties.offerTitle` (`drizzle/migrations/0002_slow_post.sql`), seeded `vip@demo.resort`, Riverbend/Summit staff + property admins, differentiated property revenues ($1,510 Marina / $640 Riverbend / $180 Summit) | ✅ |
 | Core Modules | `packages/core/src/property/service.ts`, `packages/core/src/analytics/service.ts`, `deleteTeamMember` in `team/service.ts` | ✅ |
 | `bff-web` GraphQL | Enriched `Property` fields, `propertyEarnings`, `groupDashboard`, `auditLogs`, `propertyReservations`, `deleteTeamMember`, property CRUD + boost mutations, `STAFF` scoped venue mutations | ✅ |
 | `bff-mobile` REST | Updated `/api/v1/properties` rates/offers + `apps/bff-mobile/src/routes/staff.ts` (`/api/v1/staff/reservations`, `/api/v1/staff/events`) | ✅ |

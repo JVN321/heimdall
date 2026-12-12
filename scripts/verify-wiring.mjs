@@ -23,8 +23,13 @@ const REMOTES = [
 
 const DEMO = [
   "guest@demo.resort",
+  "vip@demo.resort",
   "staff@demo.resort",
+  "staff.riverbend@demo.resort",
+  "staff.summit@demo.resort",
   "padmin@demo.resort",
+  "padmin.riverbend@demo.resort",
+  "padmin.summit@demo.resort",
   "admin@demo.resort",
 ];
 const PASSWORD = "demo1234";

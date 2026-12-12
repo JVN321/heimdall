@@ -422,6 +422,7 @@ em, i { font-style: normal; }
 
 .hd-ui-card {
   position: relative;
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background:
@@ -468,6 +469,11 @@ em, i { font-style: normal; }
 .hd-ui-card-desc { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
 .hd-ui-card-content { padding: 18px; }
 .hd-ui-card-footer { display: flex; align-items: center; gap: 10px; padding: 0 18px 18px; }
+.hd-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hd-form-span-2 { grid-column: 1 / -1; min-width: 0; }
+.hd-form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.hd-form-actions > * { min-width: 0; }
+.hd-break { overflow-wrap: anywhere; word-break: break-word; }
 
 .hd-ui-badge {
   display: inline-flex;
@@ -538,6 +544,8 @@ em, i { font-style: normal; }
 .hd-ui-input {
   display: flex;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: 48px;
   border: 1px solid var(--input);
   border-radius: calc(var(--radius) - 2px);
@@ -571,6 +579,8 @@ em, i { font-style: normal; }
   -webkit-appearance: none;
   display: flex;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: 48px;
   border: 1px solid var(--input);
   border-radius: calc(var(--radius) - 2px);
@@ -638,33 +648,37 @@ em, i { font-style: normal; }
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
 }
-.hd-ui-dialog-bottom { align-items: flex-end; }
+.hd-ui-dialog-bottom {
+  align-items: flex-end;
+  padding: 0;
+}
 .hd-ui-dialog-scrim {
   position: absolute;
   inset: 0;
   border: none;
   padding: 0;
   background: var(--hd-scrim);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   cursor: pointer;
 }
 .hd-ui-dialog-content {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 480px;
-  max-height: 88vh;
+  max-width: 460px;
+  max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   box-sizing: border-box;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 20px;
   background: var(--hd-sheet-bg);
   backdrop-filter: blur(40px) saturate(150%);
   -webkit-backdrop-filter: blur(40px) saturate(150%);
-  box-shadow: 0 24px 64px -30px rgba(0, 0, 0, 0.9), 0 2px 14px rgba(0, 0, 0, 0.28);
-  padding: 22px;
+  box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.92), 0 4px 20px rgba(0, 0, 0, 0.36);
+  padding: 18px;
   color: var(--foreground);
   outline: none;
   animation: hd-ui-dialog-in 200ms cubic-bezier(0.2, 0, 0, 1);
@@ -756,6 +770,9 @@ em, i { font-style: normal; }
   border-radius: 999px;
   background: var(--hd-line-soft);
 }
+.hd-logs-list { display: none; list-style: none; margin: 0; padding: 0; gap: 0; }
+.hd-logs-list li { display: block; padding: 10px 0; border-bottom: 1px solid var(--hd-line-soft); }
+.hd-logs-list li:last-child { border-bottom: none; }
 @media (max-width: 640px) {
   :root { --radius: 12px; }
   .hd-ui-card-header { padding: 11px 13px 0; gap: 3px; }
@@ -765,10 +782,19 @@ em, i { font-style: normal; }
   .hd-ui-input, .hd-ui-select { min-height: 40px; padding: 8px 11px; font-size: 13.5px; }
   .hd-ui-btn-size-md { min-height: 40px; padding: 0 14px; font-size: 13.5px; }
   .hd-ui-btn-size-sm { min-height: 36px; padding: 0 11px; font-size: 12.5px; }
+  .hd-ui-btn-size-lg { min-height: 44px; padding: 0 16px; font-size: 14px; }
   .hd-ui-tabs-trigger { min-height: 36px; padding: 0 8px; font-size: 12px; }
   .hd-ui-alert { padding: 10px 12px; }
   .hd-ui-table th { padding: 8px 8px; }
   .hd-ui-table td { padding: 9px 8px; font-size: 13px; }
+  .hd-logs-table { display: none; }
+  .hd-logs-list { display: grid; }
+}
+@media (max-width: 380px) {
+  .hd-grid, .hd-split { gap: 8px; }
+  .hd-ui-card-header { padding: 10px 12px 0; }
+  .hd-ui-card-content { padding: 10px 12px; }
+  .hd-ui-card-footer { padding: 0 12px 10px; }
 }
 `;
 

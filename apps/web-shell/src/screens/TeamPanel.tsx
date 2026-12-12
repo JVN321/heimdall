@@ -301,7 +301,7 @@ export function TeamPanel({
                 placeholder="Front desk lead"
               />
             </div>
-            <div style={{ display: "grid", gap: 4 }}>
+            <div className="hd-form-span-2" style={{ display: "grid", gap: 4 }}>
               <Label htmlFor="team-email">Email</Label>
               <Input
                 id="team-email"
@@ -352,6 +352,7 @@ export function TeamPanel({
               </div>
             ) : null}
             <Button
+              className="hd-form-span-2"
               variant="primary"
               disabled={!canSubmit || createMutation.isPending}
               onClick={submit}

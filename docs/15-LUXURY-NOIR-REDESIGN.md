@@ -126,7 +126,7 @@ after code settles; L7 last, read-only.
 - [x] `pnpm test:pass`
 - [x] `scripts/verify-wiring.mjs` — every transport URL resolves, demo login works on both
       cookie and bearer paths, CORS preflight passes.
-- [x] Independent L7 re-run (read-only subagent) — typecheck/lint/163 tests, 14/14 wiring,
+- [x] Independent L7 re-run (read-only subagent) — typecheck/lint/163 tests, 19/19 wiring,
       11/11 API, 27/27 UI, 18/18 pass crypto, diagram parses, design sweep clean.
 
 ## 4. Gates

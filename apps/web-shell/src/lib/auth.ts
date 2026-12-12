@@ -1,4 +1,4 @@
-import { clearSessionToken, setSessionToken, usesBearerTransport } from "@resort/ui";
+import { clearSessionToken, getSessionToken, setSessionToken, usesBearerTransport } from "@resort/ui";
 
 import { graphqlRequest } from "./graphql.js";
 
@@ -81,6 +81,9 @@ const UPDATE_PROFILE_MUTATION = `mutation UpdateProfile($displayName: String!) {
 }`;
 
 export async function fetchMe(): Promise<Account | null> {
+  if (usesBearerTransport() && !getSessionToken()) {
+    return null;
+  }
   const data = await graphqlRequest<{ me: Account | null }>(ME_QUERY);
   return data.me;
 }
@@ -155,17 +158,77 @@ export async function logout(): Promise<void> {
   }
 }
 
+export type DemoAccountGroup = "Guests" | "Staff" | "Property admins" | "Group";
+
 export type DemoAccount = {
   label: string;
   email: string;
   detail: string;
+  group: DemoAccountGroup;
 };
 
 export const DEMO_PASSWORD = "demo1234";
 
+export const DEMO_GROUPS: readonly DemoAccountGroup[] = [
+  "Guests",
+  "Staff",
+  "Property admins",
+  "Group",
+];
+
 export const demoAccounts: readonly DemoAccount[] = [
-  { label: "Guest", email: "guest@demo.resort", detail: "Ava Chen · Gold member" },
-  { label: "Staff", email: "staff@demo.resort", detail: "Marina Bay front desk" },
-  { label: "Property", email: "padmin@demo.resort", detail: "Marina Bay operations" },
-  { label: "Group", email: "admin@demo.resort", detail: "All properties" },
+  {
+    group: "Guests",
+    label: "Ava Chen",
+    email: "guest@demo.resort",
+    detail: "Gold · 12,400 pts",
+  },
+  {
+    group: "Guests",
+    label: "Marcus Vale",
+    email: "vip@demo.resort",
+    detail: "Silver · 4,145 pts",
+  },
+  {
+    group: "Staff",
+    label: "Marina Front Desk",
+    email: "staff@demo.resort",
+    detail: "Marina Bay",
+  },
+  {
+    group: "Staff",
+    label: "Riverbend Front Desk",
+    email: "staff.riverbend@demo.resort",
+    detail: "Riverbend",
+  },
+  {
+    group: "Staff",
+    label: "Summit Front Desk",
+    email: "staff.summit@demo.resort",
+    detail: "Summit Peaks",
+  },
+  {
+    group: "Property admins",
+    label: "Marina Property Admin",
+    email: "padmin@demo.resort",
+    detail: "Marina Bay",
+  },
+  {
+    group: "Property admins",
+    label: "Riverbend Property Admin",
+    email: "padmin.riverbend@demo.resort",
+    detail: "Riverbend",
+  },
+  {
+    group: "Property admins",
+    label: "Summit Property Admin",
+    email: "padmin.summit@demo.resort",
+    detail: "Summit Peaks",
+  },
+  {
+    group: "Group",
+    label: "Group Admin",
+    email: "admin@demo.resort",
+    detail: "All properties",
+  },
 ];

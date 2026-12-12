@@ -766,3 +766,23 @@ Verified cleanly: `pnpm test` across 13 packages (core 103, bff-web 83, bff-mobi
 - Updated `LoginScreen.tsx` to always render the compact single-row brand header below `800px` with tightened vertical spacing so both Sign-In and Sign-Up fit inside a `390×844` viewport without vertical scroll.
 - Tightened `HomeScreen.tsx` (inline wallet trigger + 2-column `.hd-home-pair` for `Next booking` & `Play limits`) and `shared.tsx` (`PageHeader` + `Kpi`) plus MFE spacing facades (`mfe-loyalty`, `mfe-shows`, `mfe-limits`); fixed `scripts/screens.mjs` to reset hash before each role login capture.
 - Rebuilt web bundles + Android APK (`BUILD SUCCESSFUL`), removed unused import warning in `HomeScreen.tsx` (0 ESLint warnings), refreshed `docs/screens/*.png`, and verified `typecheck`/`lint`/`test`/`build` (13/13), `smoke:ui` (37/37), and `verify:wiring` (14/14).
+
+## 2026-12-13 01:22 IST — Feature + rubric audit (R7 build)
+
+Added `docs/RUBRIC-COVERAGE.md`: current feature inventory by role, the ten 10-point rubric rows
+with evidence, and a points-first gap plan. Key finding: the product surface is strong, but four
+rows are not backed by working artifacts — **#4 caching** (Valkey invalidator only; no cache
+reads), **#7 security CI** (only typecheck/lint/test), **#8 observability** (OTel init only; no
+dashboards/alerts), **#10 legacy** (theory + SOAP simulator/settler, no adapter/MCP). Rows #1
+(no iOS target) and #9 (no measured k6) are partial.
+
+Verified on the live stack: `verify:wiring` 14/14; `smoke:features` 30/30; `smoke:admin` 14/14;
+`smoke:ui` 37/37; `smoke:api` 11/11; `test:pass` 18/18; `pnpm test --force` 229 tests; CDC smoke
+3/3 warm at 657 ms (cold 1149 ms). Seed now has 9 accounts (2 guests incl. `vip`, 3 staff, 3
+property admins, group admin), 6 reservations.
+
+`docs/DEMO-CHECKLIST.md` v3 was stale for R7 navigation. Added the current role workspaces
+(Staff Desk/Events; Property Dashboard/Team/Events/Logs; Group Overview/Properties/Team/Logs),
+R7 delta markers on the old C/D sections, coins/$1 checks, team soft-delete, venue/edit guard
+updates, current smoke counts, and the VIP/per-property demo accounts. Remaining docs gap: the
+pre-R7 C/D detail below the delta is retained for server behaviour, not as current navigation.

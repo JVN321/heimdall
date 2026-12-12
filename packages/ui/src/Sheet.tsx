@@ -11,9 +11,9 @@ import {
 } from "./components/ui/dialog.js";
 
 /**
- * Bottom sheet for detail and forms — now the `Dialog` primitive with a bottom
- * placement. Rendered inline (not a portal) so it works inside Module
- * Federation and the Capacitor WebView without extra roots.
+ * Centered frosted-glass modal for detail and forms — built on `Dialog`.
+ * Rendered inline (not a portal) so it works inside Module Federation and the
+ * Capacitor WebView without extra roots.
  */
 export function Sheet({
   open,
@@ -36,10 +36,9 @@ export function Sheet({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      placement="bottom"
+      placement="center"
     >
       <DialogContent aria-labelledby={titleId}>
-        <div aria-hidden="true" className="hd-ui-sheet-grabber" />
         <DialogHeader>
           <div
             style={{

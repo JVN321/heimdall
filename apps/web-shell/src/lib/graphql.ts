@@ -72,6 +72,12 @@ export async function graphqlRequest<T>(
   };
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(8_000)
+      : undefined);
+
   let response: Response;
   try {
     response = await fetch(apiUrl("/graphql"), {
@@ -79,7 +85,7 @@ export async function graphqlRequest<T>(
       credentials: "include",
       headers,
       body: JSON.stringify(variables ? { query, variables } : { query }),
-      signal: options.signal,
+      signal,
     });
   } catch (error) {
     throw new GraphQLRequestError(

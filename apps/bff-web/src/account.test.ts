@@ -922,6 +922,32 @@ describe("updateTeamMember policy", () => {
     expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
   });
 
+  it("stops a property admin from editing or suspending a peer property admin", async () => {
+    const peer = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: email("peer-property-admin"),
+      password,
+      displayName: "Peer Property Admin",
+      role: "PROPERTY_ADMIN",
+    });
+    accountIds.push(peer.id);
+
+    const edit = await gql(
+      UPDATE_TEAM_MEMBER,
+      { accountId: peer.id, password: "peer-takeover-1" },
+      { cookie: propertyAdminCookie },
+    );
+    expect(edit.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+
+    const suspend = await gql(
+      SET_ACTIVE,
+      { accountId: peer.id, active: false },
+      { cookie: propertyAdminCookie },
+    );
+    expect(suspend.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
   it("refuses GUEST and GROUP_ADMIN targets", async () => {
     for (const accountId of [guestId, secondGroupAdminId]) {
       const { body } = await gql(

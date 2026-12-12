@@ -123,6 +123,7 @@ export const shellCss = `
   position: sticky;
   top: 0;
   z-index: 20;
+  padding-top: env(safe-area-inset-top);
   border-bottom: 1px solid var(--hd-line-soft);
   background: rgba(15, 12, 20, 0.78);
   backdrop-filter: blur(36px) saturate(150%);
@@ -194,6 +195,7 @@ export const shellCss = `
 .hd-rail { display: none; }
 .hd-grid { display: grid; gap: 16px; }
 .hd-split { display: grid; gap: 16px; }
+.hd-grid > *, .hd-split > *, .hd-home-pair > *, .hd-kpi-grid > *, .hd-form-grid > * { min-width: 0; }
 .hd-row { display: flex; align-items: center; gap: 10px; }
 .hd-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hd-kpi-grid {
@@ -210,10 +212,9 @@ export const shellCss = `
 .hd-hide-mobile { display: none; }
 .hd-login-wrap {
   min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px 16px 20px;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3.2dvh, 28px) clamp(14px, 3.2vw, 26px);
   background: transparent;
   color: var(--hd-ink-900);
 }
@@ -224,10 +225,14 @@ export const shellCss = `
   align-items: stretch;
 }
 .hd-login-full { display: none; }
-.hd-login-compact { display: block; }
+.hd-login-compact { display: none; }
+.hd-login-form-brand { display: none; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--hd-line-soft); }
 @media (max-width: 799px) {
-  .hd-login-wrap { align-items: flex-start; padding: 8px 12px 12px; }
+  .hd-login-wrap {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
   .hd-login-grid { gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  .hd-login-form-brand { display: flex; }
 }
 @media (min-width: 800px) {
   .hd-login-full { display: block; }
@@ -247,6 +252,37 @@ export const shellCss = `
   .hd-actions { gap: 8px; }
   .hd-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hd-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 380px) {
+  .hd-shell-main { padding: 6px 10px calc(62px + env(safe-area-inset-bottom)); }
+  .hd-home-pair { gap: 8px; }
+}
+@media (max-width: 899px) {
+  /* App-shell layout: the dock is a layout row, not a fixed overlay, so no
+     button or text can ever sit underneath it. Only the content scrolls. */
+  .hd-shell {
+    height: 100dvh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .hd-appbar { position: static; grid-row: 1; }
+  .hd-shell-main {
+    grid-row: 2;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 16px 16px;
+  }
+  .hd-tabbar {
+    position: static;
+    grid-row: 3;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    margin: 0 10px calc(8px + env(safe-area-inset-bottom));
+  }
 }
 @media (min-width: 900px) {
   .hd-shell {

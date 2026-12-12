@@ -1228,7 +1228,7 @@ builder.mutationType({
     setTeamMemberActive: t.field({
       type: TeamMemberType,
       description:
-        "Suspend or reactivate a STAFF/PROPERTY_ADMIN account. Never self, never GROUP_ADMIN, never across properties.",
+        "Suspend or reactivate a STAFF account. A PROPERTY_ADMIN manages STAFF at its own property only; a GROUP_ADMIN manages either role. Never self, never GROUP_ADMIN.",
       args: {
         accountId: t.arg.id({ required: true }),
         active: t.arg.boolean({ required: true }),
@@ -1249,8 +1249,13 @@ builder.mutationType({
           if (target.role !== "STAFF" && target.role !== "PROPERTY_ADMIN") {
             throw apiError("forbidden", "Only staff and property admins can be suspended here");
           }
-          if (account.role === "PROPERTY_ADMIN" && target.propertyId !== account.propertyId) {
-            throw apiError("forbidden", "Property admins may only manage their own property");
+          if (account.role === "PROPERTY_ADMIN") {
+            if (target.role !== "STAFF") {
+              throw apiError("forbidden", "Property admins may only manage staff accounts");
+            }
+            if (target.propertyId !== account.propertyId) {
+              throw apiError("forbidden", "Property admins may only manage their own property");
+            }
           }
 
           return setTeamMemberActive(context.db, {
@@ -1266,7 +1271,7 @@ builder.mutationType({
       type: TeamMemberType,
       nullable: false,
       description:
-        "Edit a STAFF/PROPERTY_ADMIN display name, role or password. GROUP_ADMIN may assign either managed role anywhere in the group; PROPERTY_ADMIN may only edit name/password for its own property and can never assign roles.",
+        "Edit a STAFF/PROPERTY_ADMIN display name, role or password. GROUP_ADMIN may assign either managed role anywhere in the group; PROPERTY_ADMIN may only edit STAFF name/password at its own property and can never assign roles or touch a peer admin.",
       args: {
         accountId: t.arg.id({ required: true }),
         displayName: t.arg.string({ required: false }),
@@ -1290,6 +1295,9 @@ builder.mutationType({
             throw apiError("forbidden", "Only STAFF and PROPERTY_ADMIN roles can be assigned");
           }
           if (account.role === "PROPERTY_ADMIN") {
+            if (target.role !== "STAFF") {
+              throw apiError("forbidden", "Property admins may only edit staff accounts");
+            }
             if (target.propertyId !== account.propertyId) {
               throw apiError("forbidden", "Property admins may only manage their own property");
             }

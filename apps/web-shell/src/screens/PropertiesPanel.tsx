@@ -456,6 +456,7 @@ export function PropertiesPanel() {
               />
             </div>
             <Button
+              className="hd-form-span-2"
               variant="primary"
               disabled={!valid || createMutation.isPending}
               onClick={submit}

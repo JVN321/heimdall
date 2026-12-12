@@ -52,6 +52,9 @@ Open **http://localhost:3000**. Logins (password `demo1234`):
 | `padmin@demo.resort` | PROPERTY_ADMIN | marina-bay only, `Dashboard` (earnings/revenue + occupancy), `Team` (add/edit/suspend/delete), `Events`, `Logs` |
 | `admin@demo.resort` | GROUP_ADMIN | all properties, `Overview` (group revenue, low-revenue badge + 1-click boost), `Properties` CRUD + `coins / $1` config, `Team`, `Logs` |
 
+Also seeded (same password): `vip@demo.resort` (Marcus Vale, 4,145 pts, 6 bookings),
+`staff.riverbend@` / `staff.summit@`, `padmin.riverbend@` / `padmin.summit@`.
+
 Stop the apps (keeps containers and data): `pnpm stack:down`.
 Stop everything: `bash scripts/stack.sh down --all`.
 Status: `pnpm stack:status`. Keep data on next boot: `NO_RESET=1 pnpm stack:up`.
@@ -106,7 +109,8 @@ pnpm build          # every package; emits shell + 3 remoteEntry.js
 | Feature E2E | sign-up → team → scoped admin → venue → booking → check-in | `pnpm smoke:features` (needs stack) |
 | Pass crypto + QR | token round-trip, tamper/expiry/replay, QR shape, payload parsing | `pnpm test:pass` |
 | Pass end-to-end | book → `hd1:` QR → staff check-in → replay/tamper/cross-property | `pnpm smoke:pass` (needs stack) |
-| Screens | phone 390×844 + desktop 1440×900, light + dark | `pnpm screens` (needs stack) |
+| Mobile viewport | 390×844 + 360×800 login/sign-up centring + fit, 9-role quick access, role nav, 30-page overflow/overlap scan, centred modal | `pnpm verify:mobile` (needs stack) |
+| Screens | phone 390×844 + desktop 1440×900, dark + light | `pnpm screens` (needs stack) |
 
 There is **no visual-regression suite** and no cross-browser matrix; the E2E suite is a
 functional smoke on the same Chromium the demo uses.
@@ -161,6 +165,7 @@ pnpm --filter @resort/mfe-limits dev
 | GraphQL `PERSISTED_QUERY_NOT_FOUND` | only when `PERSISTED_QUERIES=strict`; leave it unset for the demo. |
 | Seed data looks mutated | `pnpm db:reset && pnpm db:seed` (tests and smoke bookings mutate the demo DB). |
 | APK build fails on JDK/SDK | export `JAVA_HOME=/home/jvn/.jdks/jdk-21` and `ANDROID_HOME=/home/jvn/Android/Sdk`; `android/local.properties` must point at the SDK. |
+| APK cannot reach the host BFF | the bundled build uses `androidScheme: "http"` + `network_security_config.xml` and `10.0.2.2:4001`; keep `usesCleartextTraffic` and the network-security config, and check `curl localhost:4001/healthz` on the host. |
 | Bundled APK shows "Cannot reach the resort server" | the host stack is not reachable from the emulator. Check `curl localhost:4001/healthz`, then Account → Connection → `http://10.0.2.2:4001` → Test connection. A physical device needs the host's LAN address. |
 | APK signs in but every query is unauthorized | the stored bearer token belongs to another origin/base. Account → Connection → Apply & reload clears it and forces a fresh `loginWithToken`. |
 | Browser GraphQL works but APK gets a CORS error | restart `bff-web` after pulling; CORS reflects the caller origin and allows `authorization` + `idempotency-key`. `node scripts/verify-wiring.mjs` proves the preflight. |
@@ -171,7 +176,7 @@ Logs: `.run/logs/*.log` (apps), `docker compose logs <service>` (infra).
 
 ## 7. Android emulator (optional)
 
-Two modes were verified on the `Medium_Phone` AVD (Android 17, x86_64).
+Two modes were verified on the `Medium_Phone` AVD (Android 17, x86_64). The AVD has **no screen-lock PIN** — swipe up if a lock screen appears.
 
 **A. Bundled APK with a real transport (default).** The APK ships the shell + three remotes and
 now talks to the host BFF directly: the runtime resolver defaults to `http://10.0.2.2:4001`
@@ -209,8 +214,7 @@ Rebuild without `CAP_SERVER_URL` to restore the bundled APK. On this machine the
 visible in the T3 Device panel and driven with `agent-device`; `adb` is only used for install,
 reverse ports and logs.
 
-**Verified in emulator (redesign, 2026-12-12):** light login poster, guest Home 12,400/GOLD,
-×3 boost, bottom tabs, Wallet/Book/Limits, staff Desk, live SSE `Live`, device back navigation.
+**Verified in emulator (2026-12-13):** centred obsidian login with the 9-account quick-access dropdown, guest Home 12,400/GOLD, ×3 boost, floating tab dock, Wallet/Book/Limits, staff Desk/Events, property dashboard, group overview, live SSE `Live`, device back navigation.
 After adding `android.permission.CAMERA` to the manifest, **Scan pass** opens the live camera
 preview inside the WebView; a manual reservation id checked in (`Checked in · +825 pts`) and a
 second tap correctly showed **Already checked in**. Screenshot:
@@ -236,6 +240,7 @@ Feature-by-feature UI test and recording script: [`docs/DEMO-CHECKLIST.md`](./do
 
 ```bash
 pnpm cdc:smoke                     # 3-hop event spine proof
+pnpm verify:mobile                 # 390×844 centring, fit, 9-role quick access, 30-page layout (56 checks)
 pnpm --filter @resort/bff-web start
 pnpm --filter @resort/mobile run build:android
 curl -s localhost:4001/healthz

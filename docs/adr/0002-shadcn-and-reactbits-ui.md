@@ -12,9 +12,9 @@ Heimdall serves four distinct user roles (`GUEST`, `STAFF`, `PROPERTY_ADMIN`, `G
 3. **Ad-hoc inline styles per MFE** — zero new deps, but causes visual drift between shell and remotes.
 
 ## Decision
-We will adopt **Option 2**: standardize all UI primitives in `packages/ui` around shadcn/ui's `cn()` + `cva()` variant contracts and semantic CSS tokens, paired with a zero-dependency WebGL2 `GrainientPattern` shader background (`#120f17`, `#2a0f0a`, `#9a3412`, `#f97316`, `#fed7aa`) with CSS radial fallback and no grid mesh overlay.
+We will adopt **Option 2**: standardize all UI primitives in `packages/ui` around shadcn/ui's `cn()` + `cva()` variant contracts and semantic CSS tokens, paired with a zero-dependency WebGL2 `GrainientPattern` shader background (`#120f17`, `#2a0f0a`, `#9a3412`, `#f97316`, `#fed7aa`) with CSS radial fallback and no grid mesh overlay. Grain is intentionally restrained (`0.018`, slow, low-amplitude) so it never competes with copy.
 
 ## Consequences
-- **Positive:** One consistent shadcn/ui API across `web-shell` and all three MFEs; zero PostCSS/MF2 build clashes; full dark obsidian + white/orange frosted glass aesthetic with minimal bundle overhead.
+- **Positive:** One consistent shadcn/ui API across `web-shell` and all three MFEs; zero PostCSS/MF2 build clashes; full dark obsidian + white/orange frosted glass aesthetic with minimal bundle overhead; centred modals and viewport-filling mobile layouts are part of the contract.
 - **Negative:** `packages/ui` owns the CSS class rules for shadcn primitives instead of scanning utility classes with Tailwind CLI.
 - **Revisit when:** All MFEs move to a unified Vite/Tailwind build pipeline or a design-system package split is required.

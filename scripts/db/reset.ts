@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { MongoClient } from "mongodb";
 import postgres from "postgres";
 
 import { DEFAULT_DATABASE_URL } from "../../packages/core/src/db/client.js";
@@ -29,6 +30,22 @@ try {
       END IF;
     END $$;
   `);
+
+  // Mongo is a projection, not the source of truth. Clear it too so a reset
+  // cannot replay audit rows from an earlier demo into the current log.
+  const mongoUrl =
+    process.env.MONGO_URL ?? "mongodb://localhost:27017/resort?replicaSet=rs0";
+  const mongoDb = process.env.MONGO_DB ?? "resort";
+  const client = new MongoClient(mongoUrl, { serverSelectionTimeoutMS: 1500 });
+  try {
+    await client.connect();
+    await client.db(mongoDb).collection("resort_event_logs").deleteMany({});
+    console.log("› cleared Mongo event log");
+  } catch {
+    console.log("› Mongo unavailable; event log left as-is");
+  } finally {
+    await client.close().catch(() => undefined);
+  }
 
   console.log("✔ database reset and migrated");
 } finally {

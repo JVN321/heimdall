@@ -181,7 +181,7 @@ function EventForm({
           </Select>
         </div>
 
-        <div style={{ display: "grid", gap: 4 }}>
+        <div style={{ display: "grid", gap: 4, gridColumn: "1 / -1" }}>
           <Label htmlFor={`${formId}-starts`}>Starts</Label>
           <Input
             id={`${formId}-starts`}

@@ -48,7 +48,8 @@ pnpm gate:0 / gate:p1 / gate:p4      # phase gates
 pnpm stack:up / stack:down           # local stack (logs in .run/logs)
 pnpm smoke:api / smoke:ui            # API + headless-Chrome E2E
 pnpm test:all                        # gates + unit + stack + API + UI
-pnpm verify:wiring                   # cookie + bearer + CORS + remotes (14 checks)
+pnpm verify:wiring                   # cookie + bearer + CORS + remotes (19 checks)
+pnpm verify:mobile                   # 390x844 centring, fit, 9-role quick access, 30-page layout (56 checks)
 pnpm diagram:arch                    # regenerate the Excalidraw architecture map
 
 ```
@@ -123,6 +124,10 @@ lane, and never during a gate run.
 - Tests colocated as `*.test.ts`. Every bug fix gets a regression test.
 - Comments explain *why*, never *what*.
 - **Production-ready UI copy only:** Do not add extra explanations for basic features (such as night/light mode descriptions, theme toggle hints, or "demo prototype" / "Judge demo tools" disclaimers). Treat Heimdall as a production-ready platform with crisp, direct labels and zero unnecessary tutorial or filler text.
+- **Viewport-filling layout:** Use the full viewport deliberately. Center primary content vertically and horizontally, balance vertical and horizontal breathing room, and never leave unexplained dead space. On a 390×844 phone the primary view (login, home, dashboard, admin panel) must fit above the fold without scrolling; scrolling is only for lists, history and secondary detail.
+- **Overlays are centered modals:** Profile, account, property picker, dialogs and forms open as centered frosted-glass modals on phone and desktop. Do not dock them to the bottom edge.
+- **shadcn primitives first:** Build UI from `packages/ui` (`Button`, `Card`, `Badge`, `Input`, `Label`, `Select`, `Tabs`, `Dialog`/`Sheet`, `Progress`, `Separator`, `Alert`, `Table`) before reaching for a bespoke control.
+- **Background restraint:** The React Bits Grainient shader is the only ambient background. Keep grain subtle (≤0.02) and slow; no grid, dot or wave meshes competing with content.
 
 ## Do not
 

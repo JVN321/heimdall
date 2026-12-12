@@ -7,22 +7,20 @@ import {
   BrandMark,
   Card,
   CardContent,
-  Icon,
   Input,
   Label,
+  Select,
   Separator,
   ShadcnButton as Button,
   ThemeToggle,
   Wordmark,
-  border,
   color,
   font,
   radius,
-  shadow,
 } from "@resort/ui";
-import type { IconName } from "@resort/ui";
 
 import {
+  DEMO_GROUPS,
   DEMO_PASSWORD,
   demoAccounts,
   login,
@@ -42,13 +40,6 @@ type FieldErrors = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const DEMO_ICON: Record<string, IconName> = {
-  Guest: "user",
-  Staff: "scan",
-  Property: "sliders",
-  Group: "shield",
-};
 
 function EmberGlow() {
   return (
@@ -241,7 +232,6 @@ export function LoginScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [hoveredDemo, setHoveredDemo] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
 
@@ -332,10 +322,6 @@ export function LoginScreen() {
           <div className="hd-login-full">
             <Poster compact={isSignup} />
           </div>
-          <div className="hd-login-compact">
-            <Poster compact />
-          </div>
-
           <Card aria-labelledby="login-form-title">
             <CardContent
               style={{
@@ -345,6 +331,23 @@ export function LoginScreen() {
                 gap: isSignup ? 7 : 9,
               }}
             >
+              <div className="hd-login-form-brand">
+                <BrandMark size={26} />
+                <Wordmark size={16} />
+                <span
+                  style={{
+                    marginLeft: "auto",
+                    fontSize: 9.5,
+                    fontWeight: 700,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    color: color.ink400,
+                  }}
+                >
+                  Aurelia Resorts
+                </span>
+              </div>
+
               <div
                 style={{
                   display: "flex",
@@ -383,9 +386,10 @@ export function LoginScreen() {
                 <ThemeToggle compact />
               </div>
 
-              <div role="group" aria-label="Accounts" style={{ display: "grid", gap: 5 }}>
+              <div role="group" aria-label="Quick access" style={{ display: "grid", gap: 5 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <span
+                  <label
+                    htmlFor="quick-access"
                     style={{
                       fontSize: 10,
                       fontWeight: 700,
@@ -395,62 +399,36 @@ export function LoginScreen() {
                     }}
                   >
                     Quick access
-                  </span>
+                  </label>
                   <Badge variant="secondary">{DEMO_PASSWORD}</Badge>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
-                  {demoAccounts.map((account) => {
-                    const hovered = hoveredDemo === account.email;
-                    return (
-                      <button
-                        key={account.email}
-                        type="button"
-                        onClick={() => useDemoAccount(account.email)}
-                        onMouseEnter={() => setHoveredDemo(account.email)}
-                        onMouseLeave={() => setHoveredDemo(null)}
-                        disabled={pending}
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-start",
-                          justifyContent: "center",
-                          gap: 1,
-                          minHeight: 40,
-                          padding: "5px 9px",
-                          border: hovered ? border.structural : border.glass,
-                          borderRadius: radius.soft,
-                          background: hovered ? "var(--hd-glass-strong)" : "var(--hd-glass)",
-                          color: color.ink900,
-                          fontFamily: font.body,
-                          textAlign: "left",
-                          cursor: "pointer",
-                          boxShadow: hovered ? shadow.pressed : shadow.none,
-                          transition:
-                            "border-color 160ms ease-out, background 160ms ease-out, box-shadow 160ms ease-out",
-                          minWidth: 0,
-                        }}
-                      >
-                        <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
-                          <Icon name={DEMO_ICON[account.label] ?? "user"} size={14} />
-                          <span style={{ fontWeight: 700, fontSize: 12.5 }}>{account.label}</span>
-                        </span>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            lineHeight: 1.25,
-                            color: color.ink600,
-                            maxWidth: "100%",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {account.detail}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <Select
+                  id="quick-access"
+                  aria-label="Sign in as a demo account"
+                  value=""
+                  disabled={pending}
+                  onChange={(event) => {
+                    const email = event.target.value;
+                    event.currentTarget.value = "";
+                    if (email.length > 0) useDemoAccount(email);
+                  }}
+                  style={{ width: "100%", minHeight: 42 }}
+                >
+                  <option value="" disabled>
+                    Select an account…
+                  </option>
+                  {DEMO_GROUPS.map((group) => (
+                    <optgroup key={group} label={group}>
+                      {demoAccounts
+                        .filter((account) => account.group === group)
+                        .map((account) => (
+                          <option key={account.email} value={account.email}>
+                            {account.label} — {account.detail}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </Select>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

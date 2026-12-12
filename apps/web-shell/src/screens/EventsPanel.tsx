@@ -193,7 +193,7 @@ function VenueRow({
                 ))}
               </Select>
             </div>
-            <div style={{ display: "grid", gap: 4 }}>
+            <div className="hd-form-span-2" style={{ display: "grid", gap: 4 }}>
               <Label htmlFor={`venue-edit-starts-${venue.id}`}>Starts</Label>
               <Input
                 id={`venue-edit-starts-${venue.id}`}
@@ -492,7 +492,7 @@ export function EventsPanel({ property }: { property: Property | null }) {
                     ))}
                   </Select>
                 </div>
-                <div style={{ display: "grid", gap: 4 }}>
+                <div className="hd-form-span-2" style={{ display: "grid", gap: 4 }}>
                   <Label htmlFor="venue-starts">Starts</Label>
                   <Input
                     id="venue-starts"
@@ -523,6 +523,7 @@ export function EventsPanel({ property }: { property: Property | null }) {
                   />
                 </div>
                 <Button
+                  className="hd-form-span-2"
                   variant="primary"
                   disabled={!valid || createMutation.isPending}
                   onClick={submit}
