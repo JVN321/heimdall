@@ -22,6 +22,9 @@ If it is not here, it does not exist.
 - [x] P5 T5: limits cap/timer/simulation/lock, 125,759 B artifact (2026-12-12)
 - [x] P6 T8: APK 12.5 MB, www remotes verified, typecheck/lint/build pass (2026-12-12)
 - [x] P5 T6a: SSE live, accountId filter, typed scope, offline drawer (2026-12-12)
+- [x] P5 T4: shows/booking/QR/check-in, live smoke, 125,749 B artifact (2026-12-12)
+- [x] Core venue category fix + regression (DINING quotes 375) (2026-12-12)
+- [x] Workspace gate: typecheck/lint/test/build 13/13 (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress
@@ -29,7 +32,7 @@ If it is not here, it does not exist.
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| P5 | L4 | 1 worker | 16:40 | T3/T5/T6a/T8 **green** · T4 shows in flight |
+| P5 | L4 | 1 worker | 16:56 | T3/T4/T5/T6a/T8 **green** · T7 PWA+smoke in flight |
 
 ## Broken / red
 _none_

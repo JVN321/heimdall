@@ -51,6 +51,9 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 15:26 | P5 | L4 | worker | deepseek | 29 | 9 | 2 | pass | T1: 4 builds, 4 remoteEntry artifacts, headless mount |
 | 2026-12-12 15:55 | P5 | L4 | worker | deepseek | 24 | 8 | 1 | pass | T2: auth, roles, switcher, remote mount |
 | 2026-12-12 16:05 | P5 | L4 | 3 workers | deepseek | — | — | — | pending | T3/T4/T5 dispatched in parallel |
+| 2026-12-12 16:48 | P5 | L4 | worker | deepseek | 40 | 12 | 2 | pass | T4 shows + live headless smoke |
+| 2026-12-12 16:52 | P5 | L1 | manager | deepseek | 8 | 3 | 1 | pass | venue category fix + regression |
+| 2026-12-12 16:56 | P5 | L4 | worker | deepseek | — | — | — | pending | T7 PWA + smoke |
 | 2026-12-12 16:32 | P5 | L4 | worker | deepseek | 27 | 8 | 1 | pass | T5 limits |
 | 2026-12-12 16:33 | P6 | L5 | worker | deepseek | 41 | 12 | 2 | pass | T8 Capacitor APK 12.5 MB |
 | 2026-12-12 16:15 | P5 | L4 | worker | deepseek | 33 | 9 | 2 | pass | T6a SSE, accountId filter, typed scope, offline drawer |

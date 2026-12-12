@@ -402,3 +402,25 @@ because they are distinct eventIds; the 5-toast cap bounds the noise. Accepted f
 **Remaining:** T4 (shows) only. Then workspace-wide typecheck/lint/test, T7 PWA + smoke, final APK.
 
 ---
+
+## 2026-12-12 16:56 IST — T4 green, venue-category fix, workspace gate green
+
+**T4 (mfe-shows)** — venue cards, per-venue `earnPreview`, itemised breakdown, xN badge,
+idempotent `bookShow`, cancel restoring inventory, deterministic 21x21 SVG pass persisted to
+`resort.offlinePasses.v1`, staff check-in with optional BarcodeDetector camera. Live smoke
+(headless Chrome): 3 marina venues, 3x badge, preview 220+55+550=825, booking writes a pass,
+cancel restores. Gate: typecheck/lint/build 0; artifact 125,749 B. Commit `T4`.
+
+**Correctness fix (manager, L1):** `createReservation` always quoted category `SHOW`, so a
+dining or table venue previewed at one rate and committed at another. It now maps venue kind
+to `DINING`/`TABLE`/`SHOW` and check-in uses the matched ledger source. Regression test: a
+$100 DINING booking quotes 375, not the SHOW-rate 225. Core suite 33/33.
+
+**Full workspace gate:** typecheck 13/13, lint 13/13, test 13/13, build 13/13.
+
+**Dispatch:** T7 (PWA manifest + service worker + CopyRspackPlugin + 8-step smoke) to
+`ses_d964fe4d…`. DB reset + seeded pristine before the run.
+
+**Next:** T7 gate, final APK rebuild, tag P5/P6.
+
+---
