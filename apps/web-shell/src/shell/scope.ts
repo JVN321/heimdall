@@ -14,4 +14,6 @@ export type ShellScope = {
   propertyId?: string;
   propertySlug?: string;
   propertyName?: string;
+  /** Which destination is hosting the remote; mfe-shows uses it for Desk. */
+  tab?: "book" | "desk";
 };

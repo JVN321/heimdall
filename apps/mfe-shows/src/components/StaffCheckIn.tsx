@@ -1,18 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@resort/ui";
+import { Button, Card, Pill, border, color, font, radius, shadow, space } from "@resort/ui";
 
-import { checkInReservation, queryKeys } from "../lib/api.js";
-import { describeError, isUnauthorizedError } from "../lib/graphql.js";
+import { checkInReservation, queryKeys, type CheckInResult } from "../lib/api.js";
+import { GraphQLRequestError, describeError, isUnauthorizedError } from "../lib/graphql.js";
 import { formatDateTime, formatPoints, shortId } from "../lib/format.js";
-import {
-  cardStyle,
-  eyebrowStyle,
-  inputStyle,
-  mutedTextStyle,
-  sectionHeadingStyle,
-  theme,
-} from "../lib/theme.js";
+import { decodeQrFromDataUrl, parsePassPayload } from "../lib/qr.js";
 
 type BarcodeDetectorLike = {
   detect(source: CanvasImageSource): Promise<unknown>;
@@ -23,6 +16,13 @@ type BarcodeDetectorFactory = new (options?: { formats?: readonly string[] }) =>
 type MediaDevicesWithCamera = {
   getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
 };
+
+type NativeScanOptions = { quality?: number; targetWidth?: number };
+
+type NativeScanQr = (options?: NativeScanOptions) => Promise<string | null>;
+
+/** Which fallback the panel is currently offering. */
+type ScanPanel = "closed" | "live" | "capture";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -49,8 +49,26 @@ function cameraApi(): MediaDevicesWithCamera | null {
   return media;
 }
 
-function cameraCheckInSupported(): boolean {
+function liveScannerSupported(): boolean {
   return resolveBarcodeDetectorFactory() !== null && cameraApi() !== null;
+}
+
+/**
+ * The Capacitor wrapper may install `window.HeimdallNative` (see
+ * `apps/mobile-capacitor/src/native/bridge.ts`). It is optional: a plain browser
+ * has no bridge, and the component then falls back to live detection or a still
+ * capture, so a missing bridge must never be an error path.
+ */
+function nativeScanQr(): NativeScanQr | null {
+  if (typeof window === "undefined") return null;
+  const candidate: unknown = Reflect.get(window, "HeimdallNative");
+  if (!isRecord(candidate)) return null;
+  const scanQr = candidate.scanQr;
+  if (typeof scanQr !== "function") return null;
+  return async (options) => {
+    const result: unknown = await (scanQr as NativeScanQr).call(candidate, options);
+    return typeof result === "string" && result.length > 0 ? result : null;
+  };
 }
 
 function firstBarcodeValue(result: unknown): string | null {
@@ -63,6 +81,18 @@ function firstBarcodeValue(result: unknown): string | null {
     }
   }
   return null;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("The captured photo was empty"));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read the captured photo"));
+    reader.readAsDataURL(file);
+  });
 }
 
 function CameraScanner({
@@ -99,9 +129,7 @@ function CameraScanner({
       const factory = resolveBarcodeDetectorFactory();
       const media = cameraApi();
       if (!factory || !media) {
-        setError(
-          "Camera barcode scanning is not available in this browser. Type the reservation id instead.",
-        );
+        setError("Live scanning is not available here. Capture a photo or type the reservation id.");
         return;
       }
       try {
@@ -143,9 +171,11 @@ function CameraScanner({
               busy = false;
             });
         }, 350);
-      } catch (caught) {
+      } catch {
+        // A denied permission is a normal outcome: show the manual fallback,
+        // never re-throw into the render tree.
         if (!cancelled) {
-          setError(caught instanceof Error ? caught.message : "Camera unavailable.");
+          setError("Camera permission was denied. Capture a photo or type the reservation id.");
         }
       }
     })();
@@ -159,13 +189,13 @@ function CameraScanner({
   return (
     <div
       style={{
-        marginTop: 10,
+        marginTop: space.md,
         display: "grid",
-        gap: 8,
-        padding: 10,
-        borderRadius: 10,
-        border: `1px solid ${theme.borderStrong}`,
-        background: theme.bg,
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radius.card,
+        border: border.structural,
+        background: color.paper1,
       }}
     >
       <video
@@ -173,38 +203,103 @@ function CameraScanner({
         autoPlay
         muted
         playsInline
-        aria-label="Camera preview for QR check-in"
-        style={{ width: "100%", maxHeight: 220, borderRadius: 8, background: "#000", objectFit: "cover" }}
+        aria-label="Camera preview for pass check-in"
+        style={{
+          width: "100%",
+          maxHeight: 260,
+          borderRadius: radius.card,
+          background: "#000000",
+          objectFit: "cover",
+        }}
       />
       {error ? (
-        <p style={{ ...mutedTextStyle, color: theme.danger }} role="alert">
+        <p role="alert" style={{ margin: 0, fontSize: 12, color: color.red }}>
           {error}
         </p>
       ) : (
-        <p style={mutedTextStyle}>Point the camera at a QR code carrying the reservation id.</p>
+        <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
+          Hold the guest&apos;s QR pass inside the frame. The verdict appears here.
+        </p>
       )}
       <div>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onClose}
-          style={{ padding: "5px 10px", fontSize: 12, borderColor: theme.borderStrong }}
-        >
-          Stop camera
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          Close camera
         </Button>
       </div>
     </div>
   );
 }
 
+function VerdictCard({ result, onNext }: { result: CheckInResult; onNext: () => void }) {
+  const already = result.alreadyCheckedIn;
+  return (
+    <Card
+      tone={already ? "yellow" : "green"}
+      raised={false}
+      padding={space.md}
+      role="status"
+      aria-live="polite"
+      style={{ marginTop: space.md, display: "grid", gap: 6 }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
+        <strong style={{ fontFamily: font.display, fontSize: 17, color: color.ink900 }}>
+          {already ? "Already checked in" : `Checked in · +${formatPoints(result.credited)} pts`}
+        </strong>
+        <Pill tone={already ? "yellow" : "green"}>{already ? "No new credit" : "Credited"}</Pill>
+      </div>
+      <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
+        {shortId(result.reservation.id)} · {result.reservation.status.toLowerCase()}
+        {result.reservation.checkedInAt
+          ? ` · ${formatDateTime(result.reservation.checkedInAt)}`
+          : ""}
+      </p>
+      <div>
+        <Button type="button" variant="ghost" size="sm" onClick={onNext}>
+          Scan next guest
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function errorVerdict(error: unknown): { title: string; detail: string } {
+  if (error instanceof GraphQLRequestError) {
+    if (error.code === "pass_invalid") {
+      return {
+        title: "Pass rejected",
+        detail: "This pass is not valid for this reservation. Ask the guest to reopen the pass in Bookings.",
+      };
+    }
+    if (error.code === "pass_expired") {
+      return {
+        title: "Pass expired",
+        detail: "Passes last 24 hours. Ask the guest to refresh the pass in Bookings, then scan again.",
+      };
+    }
+  }
+  if (isUnauthorizedError(error)) {
+    return {
+      title: "Session expired",
+      detail: "Sign in again through the resort shell, then scan the pass.",
+    };
+  }
+  return { title: "Check-in failed", detail: describeError(error) };
+}
+
 export function StaffCheckIn({ propertyName }: { propertyName: string | null }) {
   const queryClient = useQueryClient();
   const [reservationId, setReservationId] = useState("");
-  const [scanning, setScanning] = useState(false);
-  const [scanSupported] = useState<boolean>(() => cameraCheckInSupported());
+  const [passToken, setPassToken] = useState<string | null>(null);
+  const [panel, setPanel] = useState<ScanPanel>("closed");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [liveSupported] = useState<boolean>(() => liveScannerSupported());
+  const [nativeSupported] = useState<boolean>(() => nativeScanQr() !== null);
 
   const checkIn = useMutation({
-    mutationFn: (id: string) => checkInReservation(id),
+    mutationFn: (input: { id: string; passToken: string | null }) =>
+      checkInReservation(input.id, input.passToken ?? undefined),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.reservations });
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
@@ -216,101 +311,285 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (trimmedId.length === 0 || checkIn.isPending) return;
-    checkIn.mutate(trimmedId);
+    checkIn.mutate({ id: trimmedId, passToken });
   };
 
+  const usePayload = (raw: string): void => {
+    const parsed = parsePassPayload(raw);
+    if (!parsed) {
+      setNotice("That code is not a Heimdall pass. Frame the whole QR code, or type the reservation id.");
+      return;
+    }
+    setNotice(null);
+    setPanel("closed");
+    setReservationId(parsed.reservationId);
+    setPassToken(parsed.passToken);
+    checkIn.mutate({ id: parsed.reservationId, passToken: parsed.passToken });
+  };
+
+  const decodeStill = async (dataUrl: string): Promise<void> => {
+    try {
+      const value = await decodeQrFromDataUrl(dataUrl);
+      if (!value) {
+        setNotice("No QR code found in that photo. Move closer, keep the pass flat, and try again.");
+        return;
+      }
+      usePayload(value);
+    } catch {
+      setNotice("That photo could not be read. Try again, or type the reservation id.");
+    }
+  };
+
+  const scanWithBridge = async (scanQr: NativeScanQr): Promise<void> => {
+    setNotice(null);
+    setBusy(true);
+    try {
+      const dataUrl = await scanQr();
+      if (!dataUrl) {
+        // Cancelled or camera unavailable: keep the desk moving with capture.
+        setNotice("The camera closed without a photo. Capture a still, or type the reservation id.");
+        setPanel("capture");
+        return;
+      }
+      await decodeStill(dataUrl);
+    } catch {
+      setNotice("The native camera could not open. Capture a still, or type the reservation id.");
+      setPanel("capture");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startScan = (): void => {
+    if (busy || checkIn.isPending) return;
+    setNotice(null);
+    const scanQr = nativeScanQr();
+    if (scanQr) {
+      void scanWithBridge(scanQr);
+      return;
+    }
+    setPanel(liveSupported ? "live" : "capture");
+  };
+
+  const captureStill = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setNotice(null);
+    setBusy(true);
+    try {
+      await decodeStill(await readFileAsDataUrl(file));
+    } catch {
+      setNotice("That photo could not be read. Try again, or type the reservation id.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetForNextGuest = (): void => {
+    checkIn.reset();
+    setReservationId("");
+    setPassToken(null);
+    setNotice(null);
+    setPanel("closed");
+  };
+
+  const verdictError = checkIn.isError ? errorVerdict(checkIn.error) : null;
+
   return (
-    <section aria-labelledby="staff-check-in" style={cardStyle}>
-      <p style={eyebrowStyle}>Staff · {propertyName ?? "Assigned property"}</p>
-      <h2 id="staff-check-in" style={sectionHeadingStyle}>
-        Reservation check-in
+    <section
+      aria-labelledby="staff-check-in"
+      style={{
+        border: border.structural,
+        borderRadius: radius.card,
+        background: color.paper2,
+        boxShadow: shadow.raised,
+        padding: space.xl,
+      }}
+    >
+      <p
+        style={{
+          margin: 0,
+          fontSize: 10,
+          fontWeight: 700,
+          letterSpacing: "0.14em",
+          textTransform: "uppercase",
+          color: color.ink400,
+        }}
+      >
+        Desk · {propertyName ?? "Assigned property"}
+      </p>
+      <h2
+        id="staff-check-in"
+        style={{
+          margin: `${space.xs}px 0 0`,
+          fontFamily: font.display,
+          fontSize: 22,
+          letterSpacing: "-0.01em",
+          color: color.ink900,
+        }}
+      >
+        Scan a pass
       </h2>
-      <p style={{ ...mutedTextStyle, marginTop: 6 }}>
-        Validate a pass and credit the frozen quote. Check-in is limited to your property.
+      <p style={{ margin: `${space.xs}px 0 0`, fontSize: 13, color: color.ink600 }}>
+        Validate the guest&apos;s signed QR pass and credit the frozen quote. Check-in is limited to
+        your property.
       </p>
 
-      {scanSupported ? (
-        <div style={{ marginTop: 12 }}>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setScanning((current) => !current)}
-            style={{ borderColor: theme.borderStrong, fontSize: 13 }}
-          >
-            {scanning ? "Hide camera" : "Scan QR pass"}
-          </Button>
-          {scanning ? (
-            <CameraScanner
-              onDetect={(value) => {
-                setReservationId(value);
-                setScanning(false);
-              }}
-              onClose={() => setScanning(false)}
-            />
-          ) : null}
-        </div>
-      ) : null}
-
-      <form
-        onSubmit={submit}
-        style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}
+      <Button
+        type="button"
+        onClick={startScan}
+        disabled={busy || checkIn.isPending}
+        style={{ width: "100%", minHeight: 56, fontSize: 16, marginTop: space.lg }}
       >
-        <label
-          htmlFor="check-in-reservation"
-          style={{ display: "grid", gap: 5, flex: "1 1 220px", fontSize: 11, color: theme.faint }}
-        >
-          Reservation ID
-          <input
-            id="check-in-reservation"
-            value={reservationId}
-            onChange={(event) => setReservationId(event.target.value)}
-            placeholder="Paste or scan the reservation id"
-            autoComplete="off"
-            spellCheck={false}
-            style={inputStyle}
-          />
-        </label>
-        <Button type="submit" disabled={trimmedId.length === 0 || checkIn.isPending}>
-          {checkIn.isPending ? "Checking in…" : "Check in"}
-        </Button>
-      </form>
+        {busy ? "Reading pass…" : "Scan pass"}
+      </Button>
+      <p style={{ margin: `${space.xs}px 0 0`, fontSize: 11, color: color.ink400, textAlign: "center" }}>
+        {nativeSupported
+          ? "Opens the device camera."
+          : liveSupported
+            ? "Opens the live camera, or capture a still."
+            : "Capture a photo of the pass, or type the id below."}
+      </p>
 
-      {checkIn.isError ? (
-        <p role="alert" style={{ margin: "10px 0 0", color: theme.danger, fontSize: 13 }}>
-          {isUnauthorizedError(checkIn.error)
-            ? "Your session expired — sign in again through the resort shell."
-            : describeError(checkIn.error)}
-        </p>
-      ) : null}
-
-      {checkIn.data ? (
-        <div
+      {notice ? (
+        <p
           role="status"
           aria-live="polite"
           style={{
-            marginTop: 12,
-            padding: "10px 12px",
-            borderRadius: 10,
-            border: `1px solid ${checkIn.data.alreadyCheckedIn ? theme.borderStrong : "rgba(127, 191, 154, 0.4)"}`,
-            background: checkIn.data.alreadyCheckedIn ? "transparent" : theme.successWash,
-            display: "grid",
-            gap: 4,
-            fontSize: 13,
+            margin: `${space.sm}px 0 0`,
+            padding: `${space.sm}px ${space.md}px`,
+            borderLeft: `2px solid ${color.yellow}`,
+            background: color.yellowWash,
+            fontSize: 12,
+            color: color.ink900,
           }}
         >
-          <strong>
-            {checkIn.data.alreadyCheckedIn
-              ? "Already checked in"
-              : `Checked in · +${formatPoints(checkIn.data.credited)} pts credited`}
-          </strong>
-          <span style={{ color: theme.muted }}>
-            {shortId(checkIn.data.reservation.id)} · {checkIn.data.reservation.status.toLowerCase()}
-            {checkIn.data.reservation.checkedInAt
-              ? ` · ${formatDateTime(checkIn.data.reservation.checkedInAt)}`
-              : ""}
-          </span>
+          {notice}
+        </p>
+      ) : null}
+
+      {panel === "live" ? (
+        <CameraScanner
+          onDetect={(value) => {
+            setPanel("closed");
+            usePayload(value);
+          }}
+          onClose={() => setPanel("closed")}
+        />
+      ) : null}
+
+      {panel === "capture" ? (
+        <div
+          style={{
+            marginTop: space.md,
+            display: "grid",
+            gap: space.sm,
+            padding: space.md,
+            borderRadius: radius.card,
+            border: border.hairline,
+            background: color.paper1,
+          }}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(event) => {
+              void captureStill(event);
+            }}
+            aria-label="Capture a photo of the QR pass"
+            style={{ display: "none" }}
+          />
+          <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
+            The device camera opens as a photo, then the QR is decoded on this screen.
+          </p>
+          <div style={{ display: "flex", gap: space.sm, flexWrap: "wrap" }}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy}
+            >
+              Capture photo
+            </Button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => setPanel("closed")}>
+              Cancel
+            </Button>
+          </div>
         </div>
       ) : null}
+
+      {verdictError ? (
+        <Card
+          tone="red"
+          raised={false}
+          padding={space.md}
+          role="alert"
+          style={{ marginTop: space.md, borderLeft: `2px solid ${color.red}`, display: "grid", gap: 4 }}
+        >
+          <strong style={{ fontFamily: font.display, fontSize: 16, color: color.ink900 }}>
+            {verdictError.title}
+          </strong>
+          <span style={{ fontSize: 12, color: color.ink600 }}>{verdictError.detail}</span>
+        </Card>
+      ) : null}
+
+      {checkIn.data ? <VerdictCard result={checkIn.data} onNext={resetForNextGuest} /> : null}
+
+      <details style={{ marginTop: space.lg }}>
+        <summary
+          style={{
+            cursor: "pointer",
+            fontSize: 12,
+            fontWeight: 700,
+            color: color.ink600,
+            minHeight: 44,
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          Enter the reservation id by hand
+        </summary>
+        <form
+          onSubmit={submit}
+          style={{ marginTop: space.sm, display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "end" }}
+        >
+          <label
+            htmlFor="check-in-reservation"
+            style={{ display: "grid", gap: 4, flex: "1 1 220px", fontSize: 11, color: color.ink400 }}
+          >
+            Reservation ID
+            <input
+              id="check-in-reservation"
+              value={reservationId}
+              onChange={(event) => {
+                setReservationId(event.target.value);
+                // A hand-typed id carries no signed token; never reuse a stale one.
+                setPassToken(null);
+              }}
+              placeholder="Paste the reservation id"
+              autoComplete="off"
+              spellCheck={false}
+              style={{
+                minHeight: 48,
+                padding: `0 ${space.md}px`,
+                border: border.structural,
+                borderRadius: radius.card,
+                background: color.paper2,
+                color: color.ink900,
+                fontFamily: font.mono,
+                fontSize: 13,
+              }}
+            />
+          </label>
+          <Button type="submit" variant="ghost" disabled={trimmedId.length === 0 || checkIn.isPending}>
+            {checkIn.isPending ? "Checking in…" : "Check in"}
+          </Button>
+        </form>
+      </details>
     </section>
   );
 }

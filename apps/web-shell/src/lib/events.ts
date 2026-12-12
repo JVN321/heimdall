@@ -41,6 +41,7 @@ const INVALIDATED_ROOTS: ReadonlySet<string> = new Set([
   "earn_preview",
   "properties",
   "shell",
+  "team",
 ]);
 
 /** Prefixes whose payload carries the owning account; everything else is global. */
@@ -55,6 +56,15 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "limit.updated": "Play limits updated",
   "limit.locked": "Play limit locked",
   "property.occupancy_changed": "Occupancy updated",
+  "show.created": "New venue added",
+  "show.updated": "Venue updated",
+  "show.deleted": "Venue removed",
+  "wallet.topup": "Wallet topped up",
+  "account.created": "New member joined",
+  "account.updated": "Team member updated",
+  "account.status_changed": "Team access changed",
+  "account.password_changed": "Password changed",
+  "account.profile_updated": "Profile updated",
 };
 
 declare global {

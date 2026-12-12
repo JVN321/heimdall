@@ -41,6 +41,66 @@ export type Property = {
   occupancyPct: number | null;
 };
 
+/** Mirrors `AccountRole` / `AccountStatus` / `VenueKind` in the BFF schema. */
+export type TeamRole = "GUEST" | "STAFF" | "PROPERTY_ADMIN" | "GROUP_ADMIN";
+export type TeamMemberStatus = "ACTIVE" | "SUSPENDED" | "DELETED";
+export type CreatableTeamRole = "STAFF" | "PROPERTY_ADMIN";
+export type VenueKind = "SHOW" | "DINING" | "CABANA" | "TABLE";
+
+export type TeamMember = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: TeamRole;
+  propertyId: string | null;
+  status: TeamMemberStatus;
+  createdAt: string;
+};
+
+export type Show = {
+  id: string;
+  title: string;
+  kind: VenueKind;
+  startsAt: string;
+  capacity: number;
+  remaining: number;
+  priceCents: number;
+};
+
+export type CreateTeamMemberInput = {
+  email: string;
+  password: string;
+  displayName: string;
+  role: CreatableTeamRole;
+  propertyId: string;
+};
+
+export type CreateVenueInput = {
+  propertyId: string;
+  title: string;
+  kind: VenueKind;
+  startsAt: string;
+  capacity: number;
+  priceCents: number;
+};
+
+/** Omitted fields keep their stored value; a blank password is never sent. */
+export type UpdateTeamMemberInput = {
+  accountId: string;
+  displayName?: string;
+  role?: CreatableTeamRole;
+  password?: string;
+};
+
+export type UpdateVenueInput = {
+  venueId: string;
+  title?: string;
+  kind?: VenueKind;
+  startsAt?: string;
+  capacity?: number;
+  priceCents?: number;
+};
+
 export type EarnQuote = {
   basePoints: number;
   tierBonusPoints: number;
@@ -65,6 +125,8 @@ export const loyaltyQueryKeys = {
   ledger: ["ledger"] as const,
   perks: (propertyId: string | null | undefined) => ["perks", propertyId ?? "all"] as const,
   properties: ["properties"] as const,
+  team: (propertyId: string | null | undefined) => ["team", propertyId ?? "all"] as const,
+  shows: (propertyId: string | null | undefined) => ["shows", propertyId ?? "all"] as const,
 };
 
 export const LEDGER_LIMIT = 10;
@@ -132,6 +194,141 @@ const EARN_PREVIEW_QUERY = `query EarnPreview($propertyId: ID!, $category: EarnC
   }
 }`;
 
+const TEAM_QUERY = `query Team($propertyId: ID) {
+  team(propertyId: $propertyId) {
+    id
+    email
+    displayName
+    role
+    propertyId
+    status
+    createdAt
+  }
+}`;
+
+const SHOWS_QUERY = `query Shows($propertyId: ID!) {
+  shows(propertyId: $propertyId) {
+    id
+    title
+    kind
+    startsAt
+    capacity
+    remaining
+    priceCents
+  }
+}`;
+
+const CREATE_TEAM_MEMBER_MUTATION = `mutation CreateTeamMember(
+  $email: String!
+  $password: String!
+  $displayName: String!
+  $role: AccountRole!
+  $propertyId: ID
+) {
+  createTeamMember(
+    email: $email
+    password: $password
+    displayName: $displayName
+    role: $role
+    propertyId: $propertyId
+  ) {
+    id
+    email
+    displayName
+    role
+    propertyId
+    status
+    createdAt
+  }
+}`;
+
+const SET_TEAM_MEMBER_ACTIVE_MUTATION = `mutation SetTeamMemberActive($accountId: ID!, $active: Boolean!) {
+  setTeamMemberActive(accountId: $accountId, active: $active) {
+    id
+    status
+  }
+}`;
+
+const CREATE_VENUE_MUTATION = `mutation CreateVenue(
+  $propertyId: ID!
+  $title: String!
+  $kind: VenueKind!
+  $startsAt: DateTime!
+  $capacity: Int!
+  $priceCents: Int!
+) {
+  createVenue(
+    propertyId: $propertyId
+    title: $title
+    kind: $kind
+    startsAt: $startsAt
+    capacity: $capacity
+    priceCents: $priceCents
+  ) {
+    id
+    title
+    kind
+    startsAt
+    capacity
+    remaining
+    priceCents
+    propertyId
+  }
+}`;
+
+const UPDATE_TEAM_MEMBER_MUTATION = `mutation UpdateTeamMember(
+  $accountId: ID!
+  $displayName: String
+  $role: AccountRole
+  $password: String
+) {
+  updateTeamMember(
+    accountId: $accountId
+    displayName: $displayName
+    role: $role
+    password: $password
+  ) {
+    id
+    email
+    displayName
+    role
+    propertyId
+    status
+    createdAt
+  }
+}`;
+
+const UPDATE_VENUE_MUTATION = `mutation UpdateVenue(
+  $venueId: ID!
+  $title: String
+  $kind: VenueKind
+  $startsAt: DateTime
+  $capacity: Int
+  $priceCents: Int
+) {
+  updateVenue(
+    venueId: $venueId
+    title: $title
+    kind: $kind
+    startsAt: $startsAt
+    capacity: $capacity
+    priceCents: $priceCents
+  ) {
+    id
+    title
+    kind
+    startsAt
+    capacity
+    remaining
+    priceCents
+    propertyId
+  }
+}`;
+
+const DELETE_VENUE_MUTATION = `mutation DeleteVenue($venueId: ID!) {
+  deleteVenue(venueId: $venueId)
+}`;
+
 export async function fetchWallet(signal?: AbortSignal): Promise<Wallet> {
   const data = await graphqlRequest<{ wallet: Wallet }>(WALLET_QUERY, undefined, { signal });
   return data.wallet;
@@ -194,4 +391,104 @@ export async function fetchEarnPreview(
     { signal },
   );
   return data.earnPreview;
+}
+
+/**
+ * Team scope is server-enforced: a PROPERTY_ADMIN always receives its own
+ * property regardless of the argument; GROUP_ADMIN uses the picker value.
+ */
+export async function fetchTeam(
+  propertyId: string | null | undefined,
+  signal?: AbortSignal,
+): Promise<TeamMember[]> {
+  const data = await graphqlRequest<{ team: TeamMember[] }>(
+    TEAM_QUERY,
+    { propertyId: propertyId ?? null },
+    { signal },
+  );
+  return data.team;
+}
+
+export async function createTeamMember(
+  input: CreateTeamMemberInput,
+  idempotencyKey?: string,
+): Promise<TeamMember> {
+  const data = await graphqlRequest<{ createTeamMember: TeamMember }>(
+    CREATE_TEAM_MEMBER_MUTATION,
+    {
+      email: input.email,
+      password: input.password,
+      displayName: input.displayName,
+      role: input.role,
+      propertyId: input.propertyId,
+    },
+    { idempotencyKey },
+  );
+  return data.createTeamMember;
+}
+
+export async function setTeamMemberActive(
+  accountId: string,
+  active: boolean,
+): Promise<{ id: string; status: TeamMemberStatus }> {
+  const data = await graphqlRequest<{
+    setTeamMemberActive: { id: string; status: TeamMemberStatus };
+  }>(SET_TEAM_MEMBER_ACTIVE_MUTATION, { accountId, active });
+  return data.setTeamMemberActive;
+}
+
+export async function updateTeamMember(
+  input: UpdateTeamMemberInput,
+  idempotencyKey?: string,
+): Promise<TeamMember> {
+  const data = await graphqlRequest<{ updateTeamMember: TeamMember }>(
+    UPDATE_TEAM_MEMBER_MUTATION,
+    {
+      accountId: input.accountId,
+      displayName: input.displayName,
+      role: input.role,
+      password: input.password && input.password.length > 0 ? input.password : undefined,
+    },
+    { idempotencyKey },
+  );
+  return data.updateTeamMember;
+}
+
+export async function fetchShows(propertyId: string, signal?: AbortSignal): Promise<Show[]> {
+  const data = await graphqlRequest<{ shows: Show[] }>(
+    SHOWS_QUERY,
+    { propertyId },
+    { signal },
+  );
+  return data.shows;
+}
+
+export async function createVenue(input: CreateVenueInput): Promise<Show> {
+  const data = await graphqlRequest<{ createVenue: Show }>(CREATE_VENUE_MUTATION, {
+    propertyId: input.propertyId,
+    title: input.title,
+    kind: input.kind,
+    startsAt: input.startsAt,
+    capacity: input.capacity,
+    priceCents: input.priceCents,
+  });
+  return data.createVenue;
+}
+
+export async function updateVenue(input: UpdateVenueInput): Promise<Show> {
+  const data = await graphqlRequest<{ updateVenue: Show }>(UPDATE_VENUE_MUTATION, {
+    venueId: input.venueId,
+    title: input.title,
+    kind: input.kind,
+    startsAt: input.startsAt,
+    capacity: input.capacity,
+    priceCents: input.priceCents,
+  });
+  return data.updateVenue;
+}
+
+/** Resolves false when the server declined without an error envelope. */
+export async function deleteVenue(venueId: string): Promise<boolean> {
+  const data = await graphqlRequest<{ deleteVenue: boolean }>(DELETE_VENUE_MUTATION, { venueId });
+  return data.deleteVenue;
 }

@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
+import { color, font } from "@resort/ui";
+
 export type RemoteErrorBoundaryProps = {
   /** Remote name (`mfe_loyalty`, …) shown in the fallback and console diagnostics. */
   remote: string;
@@ -45,9 +47,13 @@ export class RemoteErrorBoundary extends Component<
         this.props.fallback?.(error, this.reset) ?? (
           <section
             role="alert"
-            style={{ border: "1px solid #b3261e", borderRadius: 12, padding: 16 }}
+            style={{
+              border: `2px solid ${color.red}`,
+              background: color.redWash,
+              padding: 16,
+            }}
           >
-            <p style={{ margin: 0, fontSize: 12, letterSpacing: 2, color: "#e0b64a" }}>
+            <p style={{ margin: 0, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: color.red }}>
               REMOTE OFFLINE · {this.props.remote}
             </p>
             <h2 style={{ margin: "0.25rem 0" }}>This section is unavailable.</h2>
@@ -58,12 +64,15 @@ export class RemoteErrorBoundary extends Component<
               type="button"
               onClick={() => window.location.reload()}
               style={{
-                background: "transparent",
-                border: "1px solid #b3261e",
-                borderRadius: 8,
-                color: "inherit",
+                background: color.paper2,
+                border: `2px solid ${color.line}`,
+                borderRadius: 2,
+                color: color.ink900,
+                fontFamily: font.body,
+                fontWeight: 700,
                 cursor: "pointer",
-                padding: "8px 12px",
+                minHeight: 44,
+                padding: "0 12px",
               }}
             >
               Reload page
@@ -81,7 +90,7 @@ export function RemoteLoading({ remote }: { remote: string }): ReactNode {
   return (
     <section
       aria-busy="true"
-      style={{ border: "1px solid #2b2b2b", borderRadius: 12, padding: 16, opacity: 0.6 }}
+      style={{ border: `2px solid ${color.lineSoft}`, background: color.paper1, padding: 16 }}
     >
       Loading {remote}…
     </section>

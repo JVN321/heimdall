@@ -51,9 +51,16 @@ export function parseEvent(topic: string, message: KafkaMessage): DomainEvent | 
     null;
   if (!eventId) return null;
 
+  // Debezium's EventRouter emits the row with snake_case columns; older
+  // fixtures use camelCase. Normalise both so the UI can label the event.
+  const eventType =
+    (typeof parsed.eventType === "string" && parsed.eventType) ||
+    (typeof parsed.event_type === "string" && parsed.event_type) ||
+    `${topic}.unknown`;
+
   return {
     eventId,
-    type: typeof parsed.eventType === "string" ? parsed.eventType : `${topic}.unknown`,
+    type: eventType,
     topic,
     key: message.key?.toString("utf8") ?? null,
     payload: parsed,

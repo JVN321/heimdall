@@ -1,16 +1,20 @@
-import { lazy, Suspense, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Button } from "@resort/ui";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Icon, ThemeToggle, Wordmark, color, font } from "@resort/ui";
 
-import { fetchProperties, shellQueryKeys, type Account, type AccountRole } from "../lib/auth.js";
+import { fetchProperties, logout, shellQueryKeys, type Account } from "../lib/auth.js";
 import { useLiveEvents } from "../lib/events.js";
 import { describeError } from "../lib/graphql.js";
-import { LiveActivityStrip, LiveConnectionDot } from "../components/LiveActivity.js";
+import { AppBar } from "../components/AppBar.js";
+import { AccountSheet } from "../components/AccountSheet.js";
+import { LiveActivityStrip } from "../components/LiveActivity.js";
 import { RemoteErrorBoundary, RemoteLoading } from "../components/RemoteErrorBoundary.js";
-import { ShellHeader } from "../components/ShellHeader.js";
+import { TabBar } from "../components/TabBar.js";
+import { HomeScreen } from "../screens/HomeScreen.js";
 import { ShellProvider, useShell } from "./context.js";
+import { tabsForRole, useHashTab, type TabId } from "./nav.js";
 import type { ShellScope } from "./scope.js";
-import { cardStyle, eyebrowStyle, theme } from "./theme.js";
+import { theme } from "./theme.js";
 
 // Remotes publish named exports; React.lazy insists on a default export.
 const LoyaltyWidget = lazy(() =>
@@ -23,17 +27,25 @@ const LimitsWidget = lazy(() =>
   import("mfe_limits/Widget").then((module) => ({ default: module.LimitsWidget })),
 );
 
-function LoyaltyPanel({ scope }: { scope: ShellScope }) {
-  return (
-    <RemoteErrorBoundary remote="mfe-loyalty">
-      <Suspense fallback={<RemoteLoading remote="mfe-loyalty" />}>
-        <LoyaltyWidget {...scope} />
-      </Suspense>
-    </RemoteErrorBoundary>
-  );
-}
-
-function ShowsPanel({ scope }: { scope: ShellScope }) {
+function RemotePanel({ tab, scope }: { tab: TabId; scope: ShellScope }) {
+  if (tab === "wallet") {
+    return (
+      <RemoteErrorBoundary remote="mfe-loyalty">
+        <Suspense fallback={<RemoteLoading remote="mfe-loyalty" />}>
+          <LoyaltyWidget {...scope} />
+        </Suspense>
+      </RemoteErrorBoundary>
+    );
+  }
+  if (tab === "limits") {
+    return (
+      <RemoteErrorBoundary remote="mfe-limits">
+        <Suspense fallback={<RemoteLoading remote="mfe-limits" />}>
+          <LimitsWidget {...scope} />
+        </Suspense>
+      </RemoteErrorBoundary>
+    );
+  }
   return (
     <RemoteErrorBoundary remote="mfe-shows">
       <Suspense fallback={<RemoteLoading remote="mfe-shows" />}>
@@ -43,36 +55,63 @@ function ShowsPanel({ scope }: { scope: ShellScope }) {
   );
 }
 
-function LimitsPanel({ scope }: { scope: ShellScope }) {
+function RailNav({
+  tabs,
+  active,
+  onSelect,
+  onOpenAccount,
+}: {
+  tabs: ReturnType<typeof tabsForRole>;
+  active: TabId;
+  onSelect: (tab: TabId) => void;
+  onOpenAccount: () => void;
+}) {
   return (
-    <RemoteErrorBoundary remote="mfe-limits">
-      <Suspense fallback={<RemoteLoading remote="mfe-limits" />}>
-        <LimitsWidget {...scope} />
-      </Suspense>
-    </RemoteErrorBoundary>
+    <aside className="hd-rail" aria-label="Main">
+      <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "0 6px 18px" }}>
+        <Wordmark size={19} />
+      </div>
+      <nav style={{ display: "grid", gap: 6 }}>
+        {tabs.map((tab) => {
+          const activeTab = tab.id === active;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onSelect(tab.id)}
+              aria-current={activeTab ? "page" : undefined}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                minHeight: 46,
+                padding: "0 12px",
+                border: `2px solid ${activeTab ? color.line : "transparent"}`,
+                background: activeTab ? color.ink900 : "transparent",
+                color: activeTab ? color.paper0 : color.ink900,
+                fontFamily: font.body,
+                fontSize: 14,
+                fontWeight: activeTab ? 700 : 500,
+                textAlign: "left",
+                cursor: "pointer",
+              }}
+            >
+              <Icon name={tab.icon} size={19} />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+      <div style={{ flex: 1 }} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <ThemeToggle compact />
+        <Button variant="ghost" size="sm" onClick={onOpenAccount} style={{ flex: 1 }}>
+          <Icon name="user" size={16} />
+          Account
+        </Button>
+      </div>
+    </aside>
   );
-}
-
-function greetingForNow(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-function roleSubtitle(role: AccountRole, propertyName: string | null): string {
-  switch (role) {
-    case "STAFF":
-      return `Front-desk check-in for ${propertyName ?? "your property"}.`;
-    case "PROPERTY_ADMIN":
-      return `Property operations and occupancy controls for ${propertyName ?? "your property"}.`;
-    case "GROUP_ADMIN":
-      return "Group operations across every property, with live occupancy control.";
-    case "GUEST":
-      return "Your points, bookings and group-wide play limits — live.";
-    default:
-      return "Your resort account, live.";
-  }
 }
 
 type ShellFrameProps = {
@@ -82,11 +121,29 @@ type ShellFrameProps = {
 };
 
 function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: ShellFrameProps) {
-  const { account, role, selectedProperty, selectedPropertyId } = useShell();
+  const {
+    account,
+    role,
+    properties,
+    selectedProperty,
+    selectedPropertyId,
+    setSelectedPropertyId,
+    canSwitchProperties,
+  } = useShell();
   const { connection, messages } = useLiveEvents(account.id);
-  const isStaff = role === "STAFF";
-  const firstName = account.displayName.split(" ")[0] ?? account.displayName;
-  const propertyName = selectedProperty?.name ?? null;
+  const queryClient = useQueryClient();
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  const tabs = useMemo(() => tabsForRole(role), [role]);
+  const { tab, setTab } = useHashTab(tabs);
+
+  const logoutMutation = useMutation({
+    mutationFn: logout,
+    onSuccess: () => {
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "shell" });
+      queryClient.setQueryData<Account | null>(shellQueryKeys.me, null);
+    },
+  });
 
   // Pinned optional prop bag for every remote; `undefined` never `null`, so a
   // remote's `propertyId?` stays absent until the shell has a real id.
@@ -97,165 +154,86 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
       propertyId: selectedPropertyId ?? undefined,
       propertySlug: selectedProperty?.slug,
       propertyName: selectedProperty?.name,
+      tab: tab === "desk" ? "desk" : "book",
     }),
-    [account.id, account.role, selectedProperty, selectedPropertyId],
+    [account.id, account.role, selectedProperty, selectedPropertyId, tab],
   );
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        background: theme.bg,
-        color: theme.text,
-      }}
-    >
-      <ShellHeader />
+    <div className="hd-shell">
+      <RailNav
+        tabs={tabs}
+        active={tab}
+        onSelect={setTab}
+        onOpenAccount={() => setAccountOpen(true)}
+      />
 
-      <main
-        style={{
-          flex: 1,
-          width: "100%",
-          maxWidth: 1440,
-          margin: "0 auto",
-          padding: "30px 24px 52px",
-          boxSizing: "border-box",
-        }}
-      >
-        <section
-          aria-labelledby="dashboard-heading"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "flex-end",
-            justifyContent: "space-between",
-            gap: 14,
-            marginBottom: 24,
-          }}
-        >
-          <div>
-            <p style={eyebrowStyle}>
-              {propertyName ? propertyName : "All properties"}
-              {role === "GUEST" ? " · member view" : ""}
-            </p>
-            <h1
-              id="dashboard-heading"
-              style={{ margin: "8px 0 0", fontSize: 32, letterSpacing: -0.7, lineHeight: 1.1 }}
-            >
-              {greetingForNow()}, {firstName}.
-            </h1>
-            <p style={{ margin: "8px 0 0", maxWidth: 660, color: theme.muted, lineHeight: 1.55 }}>
-              {roleSubtitle(role, propertyName)}
-            </p>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
-            <LiveConnectionDot connection={connection} />
-            <p style={{ margin: 0, fontSize: 12, color: theme.faint }}>
-              Signed in as {account.email}
-            </p>
-          </div>
-        </section>
+      <AppBar
+        account={account}
+        property={selectedProperty}
+        connection={connection}
+        title={tabs.find((entry) => entry.id === tab)?.title}
+        onOpenAccount={() => setAccountOpen(true)}
+        onOpenProperty={() => setAccountOpen(true)}
+      />
 
-        {isStaff ? (
-          <section
-            role="note"
-            style={{
-              ...cardStyle,
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 8,
-              alignItems: "baseline",
-              padding: "12px 16px",
-              marginBottom: 20,
-              borderColor: "rgba(184, 134, 11, 0.35)",
-              background: theme.goldWash,
-              fontSize: 13.5,
-            }}
-          >
-            <strong style={{ color: theme.goldBright }}>Property scoped.</strong>
-            <span style={{ color: theme.muted }}>
-              This session only covers {propertyName ?? "your assigned property"}. Check-in is
-              limited to reservations at that property.
-            </span>
-          </section>
-        ) : null}
-
+      <main className="hd-shell-main">
         {propertiesError ? (
-          <section
+          <div
             role="alert"
             style={{
-              ...cardStyle,
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: 12,
-              padding: "12px 16px",
-              marginBottom: 20,
-              borderColor: "rgba(224, 122, 106, 0.5)",
+              gap: 10,
+              marginBottom: 14,
+              padding: "10px 12px",
+              border: `2px solid ${theme.danger}`,
               background: theme.dangerWash,
-              fontSize: 13.5,
+              fontSize: 13,
+              color: theme.text,
             }}
           >
             <span>
               <strong>Property list unavailable.</strong> {propertiesError}
             </span>
             <Button
-              type="button"
               variant="ghost"
+              size="sm"
               onClick={onRetryProperties}
               disabled={propertiesRetrying}
-              style={{ padding: "6px 12px", fontSize: 12, borderColor: theme.borderStrong }}
             >
               {propertiesRetrying ? "Retrying…" : "Retry"}
             </Button>
-          </section>
+          </div>
         ) : null}
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
-            gap: 20,
-            alignItems: "start",
-          }}
-        >
-          {isStaff ? null : <LoyaltyPanel scope={scope} />}
-          <ShowsPanel scope={scope} />
-          {isStaff ? null : <LimitsPanel scope={scope} />}
-        </div>
+        {tab === "home" ? (
+          <HomeScreen account={account} property={selectedProperty} onNavigate={setTab} />
+        ) : (
+          <RemotePanel tab={tab} scope={scope} />
+        )}
       </main>
 
       <LiveActivityStrip messages={messages} />
+      <TabBar tabs={tabs} active={tab} onSelect={setTab} />
 
-      <footer
-        style={{
-          borderTop: `1px solid ${theme.border}`,
-          padding: "16px 24px",
-          color: theme.faint,
-          fontSize: 12,
+      <AccountSheet
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        account={account}
+        properties={properties}
+        selectedPropertyId={selectedPropertyId}
+        canSwitchProperties={canSwitchProperties}
+        onSelectProperty={(id) => {
+          setSelectedPropertyId(id);
+          setAccountOpen(false);
         }}
-      >
-        <div
-          style={{
-            maxWidth: 1440,
-            margin: "0 auto",
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            gap: 8,
-          }}
-        >
-          <span>Heimdall · demo prototype</span>
-          <span>
-            {propertyName ?? "Property pending"}
-            {selectedProperty?.occupancyPct != null
-              ? ` · ${selectedProperty.occupancyPct}% occupancy`
-              : ""}
-          </span>
-        </div>
-      </footer>
+        signingOut={logoutMutation.isPending}
+        signOutError={logoutMutation.isError ? describeError(logoutMutation.error) : null}
+        onSignOut={() => logoutMutation.mutate()}
+      />
     </div>
   );
 }

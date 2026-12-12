@@ -10,13 +10,19 @@ void (async () => {
     { StrictMode, createElement },
     { createRoot },
     { QueryClient, QueryClientProvider },
+    { DesignStyles, bootstrapTheme },
     { LoyaltyWidget },
   ] = await Promise.all([
     import("react"),
     import("react-dom/client"),
     import("@tanstack/react-query"),
+    import("@resort/ui"),
     import("./index.js"),
   ]);
+
+  // Inside the shell, R1 owns the token CSS and the data-theme attribute. This
+  // standalone entry has to inject both so the remote is usable on its own port.
+  bootstrapTheme();
 
   // Standalone dev only. Inside the shell the host owns the QueryClient; the
   // widget never creates one, it just consumes the provider.
@@ -26,6 +32,7 @@ void (async () => {
     createElement(
       StrictMode,
       null,
+      createElement(DesignStyles),
       createElement(QueryClientProvider, { client: queryClient }, createElement(LoyaltyWidget)),
     ),
   );

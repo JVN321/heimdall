@@ -38,4 +38,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Camera.takePhoto for the Desk QR scanner; optional so tablets without a
+         camera still install the app (the UI falls back to manual entry). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- BiometricBridge step-up: BiometricPrompt with device-credential fallback. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

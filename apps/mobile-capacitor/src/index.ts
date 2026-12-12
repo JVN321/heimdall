@@ -13,6 +13,12 @@ export {
   type QrCaptureOptions,
 } from "./native/qr";
 export {
+  hasNativeBridge,
+  installNativeBridge,
+  NATIVE_BRIDGE_VERSION,
+  type HeimdallNativeBridge,
+} from "./native/bridge";
+export {
   clearOfflinePasses,
   OFFLINE_PASSES_KEY,
   readOfflinePasses,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@resort/ui";
+import { Button, Pill, color, font, type PillTone } from "@resort/ui";
 
 import type { Reservation, ReservationStatus } from "../lib/api.js";
 import {
@@ -8,16 +8,8 @@ import {
   formatMultiplier,
   formatPoints,
   formatSeats,
-  shortId,
 } from "../lib/format.js";
-import {
-  badgeStyle,
-  cardStyle,
-  eyebrowStyle,
-  mutedTextStyle,
-  sectionHeadingStyle,
-  theme,
-} from "../lib/theme.js";
+import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle } from "../lib/theme.js";
 
 type ReservationsPanelProps = {
   reservations: readonly Reservation[];
@@ -30,34 +22,11 @@ type ReservationsPanelProps = {
   titleFor: (reservation: Reservation) => string;
 };
 
-const STATUS_META: Record<
-  ReservationStatus,
-  { label: string; color: string; border: string; background: string }
-> = {
-  HELD: {
-    label: "Held",
-    color: theme.muted,
-    border: theme.borderStrong,
-    background: "transparent",
-  },
-  CONFIRMED: {
-    label: "Confirmed",
-    color: theme.goldBright,
-    border: "rgba(184, 134, 11, 0.45)",
-    background: theme.goldWash,
-  },
-  CHECKED_IN: {
-    label: "Checked in",
-    color: theme.success,
-    border: "rgba(127, 191, 154, 0.4)",
-    background: theme.successWash,
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    color: theme.faint,
-    border: theme.border,
-    background: "transparent",
-  },
+const STATUS_META: Record<ReservationStatus, { label: string; tone: PillTone }> = {
+  HELD: { label: "Held", tone: "yellow" },
+  CONFIRMED: { label: "Confirmed", tone: "green" },
+  CHECKED_IN: { label: "Checked in", tone: "green" },
+  CANCELLED: { label: "Cancelled", tone: "quiet" },
 };
 
 function ReservationRow({
@@ -73,6 +42,7 @@ function ReservationRow({
 }) {
   const [confirming, setConfirming] = useState(false);
   const status = STATUS_META[reservation.status];
+  const cancelled = reservation.status === "CANCELLED";
   const cancellable = reservation.status === "HELD" || reservation.status === "CONFIRMED";
   const points = reservation.pointsEarned ?? reservation.pointsQuoted;
 
@@ -80,47 +50,44 @@ function ReservationRow({
     <li
       style={{
         listStyle: "none",
-        border: `1px solid ${theme.border}`,
-        borderRadius: 12,
-        background: theme.bg,
-        padding: 12,
         display: "grid",
-        gap: 8,
-        opacity: reservation.status === "CANCELLED" ? 0.65 : 1,
+        gap: 3,
+        padding: "12px 0",
+        borderBottom: `1px solid ${color.lineSoft}`,
+        opacity: cancelled ? 0.6 : 1,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-        <div>
-          <p style={{ ...eyebrowStyle, letterSpacing: 1.1 }}>
-            {formatDateTime(reservation.createdAt)} · {shortId(reservation.id)}
-          </p>
-          <p style={{ margin: "4px 0 0", fontWeight: 600, fontSize: 14.5 }}>{title}</p>
-        </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <Pill tone={status.tone}>{status.label}</Pill>
         <span
-          style={{
-            alignSelf: "flex-start",
-            padding: "2px 8px",
-            borderRadius: 999,
-            border: `1px solid ${status.border}`,
-            background: status.background,
-            color: status.color,
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: 0.4,
-            textTransform: "uppercase",
-            whiteSpace: "nowrap",
-          }}
+          className="hd-tabular"
+          style={{ marginLeft: "auto", fontSize: 11.5, color: color.ink400 }}
         >
-          {status.label}
+          {formatDateTime(reservation.createdAt)}
         </span>
       </div>
 
-      <p style={{ margin: 0, fontSize: 13, color: theme.muted }}>
+      <p
+        style={{
+          margin: "2px 0 0",
+          fontFamily: font.body,
+          fontSize: 15,
+          fontWeight: 600,
+          lineHeight: 1.3,
+        }}
+      >
+        {title}
+      </p>
+
+      <p style={{ ...mutedTextStyle }}>
         {formatSeats(reservation.seats)} · {formatMoney(reservation.amountCents)}
         {points != null ? (
           <>
             {" · "}
-            <span style={{ color: reservation.status === "CHECKED_IN" ? theme.success : theme.text }}>
+            <span
+              className="hd-tabular"
+              style={{ color: reservation.status === "CHECKED_IN" ? color.green : color.ink600 }}
+            >
               {reservation.status === "CHECKED_IN" ? "earned" : "quoted"}{" "}
               {formatPoints(points)} pts
             </span>
@@ -129,7 +96,20 @@ function ReservationRow({
         {reservation.earnMultiplierBps > 10_000 ? (
           <>
             {" "}
-            <span style={{ ...badgeStyle, padding: "1px 7px", fontSize: 10 }}>
+            <span
+              className="hd-tabular"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "1px 6px",
+                borderRadius: 999,
+                border: `1px solid ${color.line}`,
+                background: color.yellow,
+                color: color.ink900,
+                fontSize: 10,
+                fontWeight: 700,
+              }}
+            >
               ×{formatMultiplier(reservation.earnMultiplierBps)}
             </span>
           </>
@@ -137,40 +117,36 @@ function ReservationRow({
       </p>
 
       {reservation.checkedInAt ? (
-        <p style={{ margin: 0, fontSize: 12, color: theme.faint }}>
+        <p style={{ margin: 0, fontSize: 11.5, color: color.ink400 }}>
           Checked in {formatDateTime(reservation.checkedInAt)}
         </p>
       ) : null}
 
       {cancellable ? (
         confirming ? (
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 12, color: theme.danger }}>Cancel this booking?</span>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingTop: 4 }}>
+            <span style={{ fontSize: 12, color: color.red }}>Cancel this booking?</span>
             <Button
               type="button"
               variant="danger"
+              size="sm"
               onClick={() => onCancel(reservation.id)}
               disabled={cancelling}
-              style={{ padding: "5px 10px", fontSize: 12 }}
             >
               {cancelling ? "Cancelling…" : "Confirm cancel"}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setConfirming(false)}
-              style={{ padding: "5px 10px", fontSize: 12, borderColor: theme.borderStrong }}
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
               Keep booking
             </Button>
           </div>
         ) : (
-          <div>
+          <div style={{ display: "flex", paddingTop: 2 }}>
             <Button
               type="button"
               variant="ghost"
+              size="sm"
               onClick={() => setConfirming(true)}
-              style={{ padding: "5px 10px", fontSize: 12, borderColor: theme.borderStrong }}
+              style={{ marginLeft: "auto" }}
             >
               Cancel booking
             </Button>
@@ -191,17 +167,21 @@ export function ReservationsPanel({
   onCancel,
   titleFor,
 }: ReservationsPanelProps) {
+  const activeCount = reservations.filter(
+    (reservation) => reservation.status !== "CANCELLED",
+  ).length;
+
   return (
-    <section aria-labelledby="my-reservations" style={cardStyle}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+    <section aria-labelledby="my-reservations" style={{ display: "grid", gap: 4 }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <div>
           <p style={eyebrowStyle}>Member</p>
           <h2 id="my-reservations" style={sectionHeadingStyle}>
-            My reservations
+            Your bookings
           </h2>
         </div>
-        <span style={{ fontSize: 12, color: theme.faint }}>
-          {reservations.filter((reservation) => reservation.status !== "CANCELLED").length} active
+        <span className="hd-tabular" style={{ fontSize: 12, color: color.ink400 }}>
+          {activeCount} active
         </span>
       </div>
 
@@ -209,11 +189,10 @@ export function ReservationsPanel({
         <div
           role="alert"
           style={{
-            marginTop: 12,
-            padding: "10px 12px",
-            borderRadius: 10,
-            border: `1px solid rgba(224, 122, 106, 0.5)`,
-            background: theme.dangerWash,
+            marginTop: 8,
+            borderLeft: `4px solid ${color.red}`,
+            background: color.redWash,
+            padding: "8px 12px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -221,35 +200,21 @@ export function ReservationsPanel({
             flexWrap: "wrap",
           }}
         >
-          <span style={{ fontSize: 13 }}>{errorMessage}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onRetry}
-            disabled={isRetrying}
-            style={{ padding: "5px 10px", fontSize: 12, borderColor: theme.borderStrong }}
-          >
+          <span style={{ fontSize: 12.5, lineHeight: 1.4 }}>{errorMessage}</span>
+          <Button type="button" variant="ghost" size="sm" onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? "Retrying…" : "Retry"}
           </Button>
         </div>
       ) : null}
 
       {isLoading ? (
-        <p style={{ ...mutedTextStyle, marginTop: 12 }}>Loading your bookings…</p>
+        <p style={{ ...mutedTextStyle, marginTop: 8 }}>Loading your bookings…</p>
       ) : reservations.length === 0 ? (
-        <p style={{ ...mutedTextStyle, marginTop: 12 }}>
-          No bookings yet. Reserve a seat above — points are quoted at checkout and credited at
-          check-in.
+        <p style={{ ...mutedTextStyle, marginTop: 8 }}>
+          No bookings yet. Book a seat above and the pass lands here.
         </p>
       ) : (
-        <ul
-          style={{
-            margin: "12px 0 0",
-            padding: 0,
-            display: "grid",
-            gap: 10,
-          }}
-        >
+        <ul style={{ margin: "6px 0 0", padding: 0 }}>
           {reservations.map((reservation) => (
             <ReservationRow
               key={reservation.id}

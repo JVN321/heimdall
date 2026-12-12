@@ -11,7 +11,14 @@ export type Db = PostgresJsDatabase<typeof schema>;
 export type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type OutboxEvent = {
-  aggregateType: "account" | "wallet" | "reservation" | "limit" | "property" | "cage";
+  aggregateType:
+    | "account"
+    | "wallet"
+    | "reservation"
+    | "limit"
+    | "property"
+    | "cage"
+    | "show";
   aggregateId: string;
   eventType: string;
   payload: Record<string, unknown>;

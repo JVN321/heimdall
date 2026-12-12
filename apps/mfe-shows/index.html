@@ -1,12 +1,152 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b0b0b" />
-    <title>Heimdall · Shows</title>
+    <meta name="theme-color" content="#FBF8F2" />
+    <title>Heimdall · Book</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <!-- Token CSS mirrored from packages/ui/src/tokens.ts `themeCss` so the
+         remote renders correctly standalone in dev, outside the shell. -->
+    <style>
+      :root,
+      [data-theme="light"] {
+        color-scheme: light;
+        --hd-paper-0: #fbf8f2;
+        --hd-paper-1: #f3ede1;
+        --hd-paper-2: #ffffff;
+        --hd-ink-900: #14110d;
+        --hd-ink-600: #5a5247;
+        --hd-ink-400: #8c8377;
+        --hd-line: #14110d;
+        --hd-line-soft: #dfd7c8;
+        --hd-red: #d02020;
+        --hd-red-wash: #fbe7e4;
+        --hd-blue: #1040c0;
+        --hd-blue-wash: #e7edfb;
+        --hd-yellow: #f0c020;
+        --hd-yellow-wash: #fcf2d4;
+        --hd-green: #1c7a5a;
+        --hd-green-wash: #e3f2ec;
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --hd-paper-0: #14110d;
+        --hd-paper-1: #1c1813;
+        --hd-paper-2: #221d17;
+        --hd-ink-900: #fbf8f2;
+        --hd-ink-600: #c9c0b1;
+        --hd-ink-400: #948a7c;
+        --hd-line: #fbf8f2;
+        --hd-line-soft: #3a332a;
+        --hd-red: #f06a5a;
+        --hd-red-wash: #3a1d19;
+        --hd-blue: #7a9bff;
+        --hd-blue-wash: #1b2440;
+        --hd-yellow: #f5d45c;
+        --hd-yellow-wash: #3a3018;
+        --hd-green: #5be0b0;
+        --hd-green-wash: #14302a;
+      }
+      html,
+      body {
+        background: var(--hd-paper-0);
+        color: var(--hd-ink-900);
+      }
+      body {
+        margin: 0;
+        font-family: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      :focus-visible {
+        outline: 2px solid var(--hd-blue);
+        outline-offset: 2px;
+      }
+      ::selection {
+        background: var(--hd-yellow);
+        color: var(--hd-ink-900);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      p {
+        font-family: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      .hd-eyebrow {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--hd-ink-400);
+        font-family: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+      }
+      .hd-display {
+        font-family: "Space Grotesk", "Inter", "Helvetica Neue", Arial, sans-serif;
+        letter-spacing: -0.02em;
+      }
+      .hd-card {
+        border: 2px solid var(--hd-line);
+        border-radius: 2px;
+        background: var(--hd-paper-2);
+        box-shadow: 4px 4px 0 var(--hd-line);
+      }
+      .hd-hairline {
+        border: 1px solid var(--hd-line-soft);
+      }
+      .hd-tabular {
+        font-variant-numeric: tabular-nums;
+      }
+      .hd-no-scrollbar {
+        scrollbar-width: none;
+      }
+      .hd-no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .hd-sheet-enter {
+        animation: hd-sheet-in 180ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      @keyframes hd-sheet-in {
+        from {
+          transform: translateY(16px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
-  <body style="margin: 0; background: #0b0b0b; color: #f4f1ea">
+  <body>
     <div id="root"></div>
   </body>
 </html>

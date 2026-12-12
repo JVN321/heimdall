@@ -1,13 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { stepUp } from "@resort/domain";
 import { useState } from "react";
 
-import { Button } from "@resort/ui";
+import { Button, Card, Icon, Pill } from "@resort/ui";
 
 import { loyaltyQueryKeys, redeemPerk } from "../lib/api.js";
 import type { Perk } from "../lib/api.js";
 import { formatPoints } from "../lib/format.js";
 import { createIdempotencyKey, describeError } from "../lib/graphql.js";
-import { badgeStyle, cardStyle, mutedStyle, sectionTitleStyle, theme } from "../theme.js";
+import { color, font, space, type } from "../theme.js";
+import { Notice } from "./Notice.js";
 
 export type PerksPanelProps = {
   perks: Perk[];
@@ -18,6 +20,11 @@ export type PerksPanelProps = {
 
 type Feedback = { kind: "success" | "error"; message: string };
 
+/**
+ * Horizontal perk scroller: three tiles visible at 390 px, the rest one swipe
+ * away. Each tile is the whole affordance — name, price, state — so there is no
+ * second level to open before redeeming.
+ */
 export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksPanelProps) {
   const queryClient = useQueryClient();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -29,7 +36,7 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
     onSuccess: (result) => {
       setFeedback({
         kind: "success",
-        message: `${result.perk.name} redeemed for ${formatPoints(result.pointsSpent)} pts · balance ${formatPoints(result.wallet.points)} pts.`,
+        message: `${result.perk.name} redeemed · ${formatPoints(result.pointsSpent)} pts · balance ${formatPoints(result.wallet.points)} pts.`,
       });
       void queryClient.invalidateQueries({ queryKey: loyaltyQueryKeys.wallet });
       void queryClient.invalidateQueries({ queryKey: loyaltyQueryKeys.ledger });
@@ -38,95 +45,141 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
     onError: (error) => setFeedback({ kind: "error", message: describeError(error) }),
   });
 
+  const confirmAndRedeem = async (perk: Perk): Promise<void> => {
+    setFeedback(null);
+    const proof = await stepUp("Confirm your perk redemption");
+    if (!proof.ok && proof.method !== "unsupported") {
+      setFeedback({
+        kind: "error",
+        message:
+          proof.method === "cancelled"
+            ? "Device check cancelled — nothing was redeemed."
+            : `Device check failed: ${proof.reason ?? proof.method}. Nothing was redeemed.`,
+      });
+      return;
+    }
+    redeem.mutate(perk);
+  };
+
   return (
-    <section style={cardStyle} aria-labelledby="loyalty-perks-title">
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <h2 id="loyalty-perks-title" style={sectionTitleStyle}>
+    <section
+      aria-labelledby="loyalty-perks-title"
+      style={{ display: "grid", gap: space.md, minWidth: 0 }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: space.sm,
+        }}
+      >
+        <h2 id="loyalty-perks-title" style={type.sectionTitle}>
           Perks
         </h2>
-        <span style={{ ...mutedStyle, fontSize: 11, alignSelf: "center" }}>
-          Balance {formatPoints(walletPoints)} pts
-        </span>
+        {perks.length > 0 ? (
+          <span className="hd-tabular" style={type.meta}>
+            {perks.length} available
+          </span>
+        ) : null}
       </div>
 
       {feedback ? (
-        <p
-          role="status"
-          aria-live="polite"
-          style={{
-            margin: 0,
-            fontSize: 13,
-            padding: "8px 10px",
-            borderRadius: 8,
-            border: `1px solid ${feedback.kind === "success" ? theme.gold : theme.danger}`,
-            color: feedback.kind === "success" ? theme.goldBright : theme.danger,
-            background: theme.bg,
-          }}
-        >
+        <Notice tone={feedback.kind} live>
           {feedback.message}
+        </Notice>
+      ) : null}
+      {isLoading ? <p style={type.meta}>Loading perks…</p> : null}
+      {errorText ? (
+        <p style={{ ...type.meta, color: color.red }} role="alert">
+          {errorText}
         </p>
       ) : null}
-
-      {isLoading ? <p style={mutedStyle}>Loading perks…</p> : null}
-      {errorText ? <p style={{ ...mutedStyle, color: theme.danger }}>{errorText}</p> : null}
       {!isLoading && !errorText && perks.length === 0 ? (
-        <p style={mutedStyle}>No perks are available for this property yet.</p>
+        <p style={type.meta}>No perks at this property yet.</p>
       ) : null}
 
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
-        {perks.map((perk) => {
-          const short = walletPoints < perk.pointCost;
-          const pending = redeem.isPending && redeem.variables?.id === perk.id;
-          return (
-            <li
-              key={perk.id}
-              style={{
-                display: "flex",
-                gap: 12,
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                background: theme.surfaceAlt,
-                border: `1px solid ${theme.border}`,
-                borderRadius: 10,
-                padding: "10px 12px",
-              }}
-            >
-              <div style={{ display: "grid", gap: 3, minWidth: 0, flex: "1 1 180px" }}>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <strong style={{ fontSize: 14 }}>{perk.name}</strong>
-                  <span style={{ ...badgeStyle, borderColor: theme.border, color: theme.textMuted }}>
-                    {perk.category}
-                  </span>
-                  {perk.propertyId === null ? (
-                    <span style={{ ...mutedStyle, fontSize: 11 }}>Group-wide</span>
-                  ) : null}
-                </div>
-                <p style={{ ...mutedStyle, fontSize: 12 }}>{perk.description}</p>
-              </div>
-              <div style={{ display: "grid", gap: 4, justifyItems: "end" }}>
-                <span style={{ fontWeight: 700, color: theme.goldBright, fontSize: 14 }}>
-                  {formatPoints(perk.pointCost)} pts
-                </span>
-                <Button
-                  type="button"
-                  variant="primary"
-                  disabled={short || redeem.isPending}
-                  onClick={() => redeem.mutate(perk)}
-                  style={{ fontSize: 12, padding: "0.4rem 0.8rem" }}
+      {perks.length > 0 ? (
+        <ul
+          className="hd-no-scrollbar"
+          aria-label="Perks — scroll for more"
+          tabIndex={0}
+          style={{
+            listStyle: "none",
+            margin: 0,
+            padding: "2px 4px 10px",
+            display: "flex",
+            gap: space.md,
+            overflowX: "auto",
+            scrollSnapType: "x mandatory",
+            WebkitOverflowScrolling: "touch",
+          }}
+        >
+          {perks.map((perk) => {
+            const short = walletPoints < perk.pointCost;
+            const pending = redeem.isPending && redeem.variables?.id === perk.id;
+            return (
+              <li
+                key={perk.id}
+                style={{
+                  flex: "0 0 calc((100% - 36px) / 3)",
+                  minWidth: 92,
+                  display: "flex",
+                  scrollSnapAlign: "start",
+                }}
+              >
+                <Card
+                  padding={space.md}
+                  title={perk.description}
+                  style={{
+                    display: "grid",
+                    gap: space.sm,
+                    alignContent: "start",
+                    width: "100%",
+                    height: "100%",
+                  }}
                 >
-                  {pending ? "Redeeming…" : "Redeem"}
-                </Button>
-                {short ? (
-                  <span style={{ ...mutedStyle, fontSize: 11 }}>
-                    {formatPoints(perk.pointCost - walletPoints)} pts short
-                  </span>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  <Icon name="spark" size={18} color={short ? color.ink400 : color.ink900} />
+                  <strong
+                    style={{
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                      minHeight: 33,
+                      fontFamily: font.body,
+                      fontSize: 13,
+                      lineHeight: 1.25,
+                      fontWeight: 600,
+                      color: color.ink900,
+                    }}
+                  >
+                    {perk.name}
+                  </strong>
+                  <Pill style={{ alignSelf: "start", maxWidth: "100%", letterSpacing: "0.04em" }}>
+                    {formatPoints(perk.pointCost)} pts
+                  </Pill>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={short || redeem.isPending}
+                    onClick={() => void confirmAndRedeem(perk)}
+                    style={{ width: "100%", minHeight: 48, padding: 0, fontSize: 12.5 }}
+                  >
+                    {pending ? "Redeeming…" : "Redeem"}
+                  </Button>
+                  {short ? (
+                    <span style={{ ...type.meta, fontSize: 10.5 }}>
+                      {formatPoints(perk.pointCost - walletPoints)} short
+                    </span>
+                  ) : null}
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </section>
   );
 }

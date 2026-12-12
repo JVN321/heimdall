@@ -6,13 +6,10 @@ import type { LimitsInput, PlayLimits } from "../lib/limits.js";
 import {
   errorTextStyle,
   hintStyle,
-  innerCardStyle,
   inputStyle,
   labelStyle,
   palette,
-  sectionLabelStyle,
   subtitleStyle,
-  titleStyle,
 } from "../theme.js";
 
 type CapParse = { cents: number | null; error: string | null };
@@ -51,9 +48,11 @@ type LimitsFormProps = {
   limits: PlayLimits;
   saving: boolean;
   onSave: (input: LimitsInput) => void;
+  onCancel?: () => void;
 };
 
-export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
+/** The form lives inside the "Adjust limit" sheet, never on the landing view. */
+export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps) {
   const [capInput, setCapInput] = useState(() => centsToDollarInput(limits.dailyCapCents));
   const [minutesInput, setMinutesInput] = useState(() =>
     limits.sessionLimitMinutes === null ? "" : String(limits.sessionLimitMinutes),
@@ -83,7 +82,7 @@ export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
 
   return (
     <form
-      style={innerCardStyle}
+      style={{ display: "grid", gap: 14, margin: 0 }}
       onSubmit={(event) => {
         event.preventDefault();
         setAttempted(true);
@@ -94,20 +93,30 @@ export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
       }}
       aria-labelledby="limits-form-heading"
     >
-      <p style={sectionLabelStyle}>Self-set limits</p>
-      <h3 id="limits-form-heading" style={{ ...titleStyle, fontSize: 18 }}>
-        Edit your group-wide limits
-      </h3>
-      <p style={{ ...subtitleStyle, marginTop: 6, fontSize: 12.5 }}>
-        Stricter or looser — both fields are optional. Blank clears that control.
-      </p>
+      <div>
+        <h3
+          id="limits-form-heading"
+          style={{
+            margin: 0,
+            fontFamily: "inherit",
+            fontSize: 16,
+            lineHeight: 1.3,
+            fontWeight: 600,
+            color: palette.ink,
+          }}
+        >
+          Your group-wide limits
+        </h3>
+        <p style={{ ...subtitleStyle, marginTop: 4, fontSize: 13 }}>
+          Both fields are optional; blank clears that control.
+        </p>
+      </div>
 
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
           gap: 12,
-          marginTop: 14,
         }}
       >
         <div>
@@ -128,11 +137,11 @@ export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
             aria-describedby="limits-daily-cap-hint limits-daily-cap-error"
             style={{
               ...inputStyle,
-              borderColor: showCapError ? palette.danger : palette.borderStrong,
+              borderColor: showCapError ? palette.red : palette.line,
             }}
           />
-          <p id="limits-daily-cap-hint" style={hintStyle}>
-            Blank = no daily cap. A $0 cap blocks top-ups immediately. Group-wide, every property.
+          <p id="limits-daily-cap-hint" style={{ ...hintStyle, marginTop: 6 }}>
+            Blank clears the cap. A $0 cap blocks top-ups immediately.
           </p>
           {showCapError ? (
             <p id="limits-daily-cap-error" style={errorTextStyle} role="alert">
@@ -159,11 +168,11 @@ export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
             aria-describedby="limits-session-minutes-hint limits-session-minutes-error"
             style={{
               ...inputStyle,
-              borderColor: showMinutesError ? palette.danger : palette.borderStrong,
+              borderColor: showMinutesError ? palette.red : palette.line,
             }}
           />
-          <p id="limits-session-minutes-hint" style={hintStyle}>
-            Blank = no timer. Whole minutes up to 1,440; the warning starts when this card loads.
+          <p id="limits-session-minutes-hint" style={{ ...hintStyle, marginTop: 6 }}>
+            Blank turns the timer off. Up to 1,440 minutes.
           </p>
           {showMinutesError ? (
             <p id="limits-session-minutes-error" style={errorTextStyle} role="alert">
@@ -175,7 +184,6 @@ export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
 
       <div
         style={{
-          marginTop: 14,
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -183,17 +191,22 @@ export function LimitsForm({ limits, saving, onSave }: LimitsFormProps) {
         }}
       >
         <Button type="submit" variant="primary" disabled={!canSave}>
-          {saving ? "Saving…" : dirty ? "Save limits" : "Saved"}
+          {saving ? "Saving…" : "Save changes"}
         </Button>
-        <span style={{ fontSize: 11.5, color: palette.faint }}>
-          Saved to the server in one transaction with an idempotency key.
+        {onCancel ? (
+          <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
+            Cancel
+          </Button>
+        ) : null}
+        <span style={{ ...hintStyle, flex: "1 1 100%" }}>
+          Changes apply at every property once saved.
         </span>
       </div>
 
       {limits.locked ? (
-        <p style={{ ...hintStyle, color: palette.amber }}>
-          This account is locked server-side. Raising the cap updates the limit but does not clear
-          the <code>locked</code> flag; top-ups stay blocked until support resets it.
+        <p style={{ ...hintStyle, color: palette.ink }}>
+          The account is locked server-side. Raising the cap updates the limit but does not clear
+          the lock; top-ups stay blocked until support resets it.
         </p>
       ) : null}
     </form>

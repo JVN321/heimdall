@@ -1,18 +1,81 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b0b0b" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Resort loyalty, show booking and play limits" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FBF8F2" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Heimdall — resort loyalty, show booking and group-wide play limits."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>Heimdall</title>
+    <script>
+      // Resolve the theme before first paint so the paper never flashes dark.
+      (function () {
+        try {
+          var stored = localStorage.getItem("heimdall.theme");
+          var theme =
+            stored === "light" || stored === "dark"
+              ? stored
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", theme === "dark" ? "#14110D" : "#FBF8F2");
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
     <style>
       :root {
+        color-scheme: light;
+        --hd-paper-0: #fbf8f2;
+        --hd-paper-1: #f3ede1;
+        --hd-paper-2: #ffffff;
+        --hd-ink-900: #14110d;
+        --hd-ink-600: #5a5247;
+        --hd-ink-400: #8c8377;
+        --hd-line: #14110d;
+        --hd-line-soft: #dfd7c8;
+        --hd-red: #d02020;
+        --hd-red-wash: #fbe7e4;
+        --hd-blue: #1040c0;
+        --hd-blue-wash: #e7edfb;
+        --hd-yellow: #f0c020;
+        --hd-yellow-wash: #fcf2d4;
+        --hd-green: #1c7a5a;
+        --hd-green-wash: #e3f2ec;
+      }
+      [data-theme="dark"] {
         color-scheme: dark;
+        --hd-paper-0: #14110d;
+        --hd-paper-1: #1c1813;
+        --hd-paper-2: #221d17;
+        --hd-ink-900: #fbf8f2;
+        --hd-ink-600: #c9c0b1;
+        --hd-ink-400: #948a7c;
+        --hd-line: #fbf8f2;
+        --hd-line-soft: #3a332a;
+        --hd-red: #f06a5a;
+        --hd-red-wash: #3a1d19;
+        --hd-blue: #7a9bff;
+        --hd-blue-wash: #1b2440;
+        --hd-yellow: #f5d45c;
+        --hd-yellow-wash: #3a3018;
+        --hd-green: #5be0b0;
+        --hd-green-wash: #14302a;
       }
       *,
       *::before,
@@ -25,21 +88,27 @@
       }
       body {
         margin: 0;
-        background: #0b0b0b;
-        color: #f4f1ea;
-        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: var(--hd-paper-0);
+        color: var(--hd-ink-900);
+        font-family: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
       :focus-visible {
-        outline: 2px solid #b8860b;
+        outline: 2px solid var(--hd-blue);
         outline-offset: 2px;
       }
       ::selection {
-        background: rgba(184, 134, 11, 0.35);
+        background: var(--hd-yellow);
+        color: var(--hd-ink-900);
+      }
+      #root {
+        min-height: 100%;
       }
     </style>
   </head>
-  <body style="margin:0;background:#0b0b0b;color:#f4f1ea">
+  <body>
     <div id="root"></div>
+    <script src="/native-bridge.js" defer></script>
   </body>
 </html>

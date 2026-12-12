@@ -235,6 +235,8 @@ flowchart LR
 * **Capabilities:**
   * **Fingerprint / Biometric Auth:** WebAuthn Passkeys (`navigator.credentials`) on Web/PWA; native Capacitor Biometric plugin on Mobile.
   * **Camera QR Scanning:** `getUserMedia` + `jsQR` / `@zxing/browser` on Web; native Capacitor Barcode Scanner plugin on Mobile.
+  * **QR encode:** `qrcode-generator` (MIT, byte-mode model-2 symbol, EC level M) renders the signed `hd1:` pass.
+  * **QR decode:** `jsqr` (MIT) reads a captured still in the browser, the Capacitor WebView and the pass tests.
   * **Offline Resilience:** Service Worker + TanStack Query persistence / Capacitor local storage keeps issued Digital QR Passes accessible in dead-zone casino basements.
 * **Why:** Lets us build **Web-first** cleanly, then wrap the exact same MF2 build into a real installable Android app in ~45 minutes with zero UI rewrite.
 
@@ -245,6 +247,7 @@ flowchart LR
   * `apps/mfe-shows` (`:3002`): Shows, dining & cabanas, booking **with earn preview + boost badge**, offline QR pass + Staff QR Camera Check-In (`role === 'STAFF' | 'ADMIN'`).
   * `apps/mfe-limits` (`:3003`): Daily spend cap, session timer, wallet top-up, self-lock + Admin compliance force-lock.
   * **Strict rules:** Remotes never import each other (enforced by `dependency-cruiser`); `react`, `react-dom`, and `@tanstack/react-query` are MF2 singletons. For offline Capacitor APKs, remote `dist/` bundles copy cleanly under `web-shell/dist/remotes/*`.
+  * **Surface layer (2026-12-12):** light-first Bauhaus design language in `docs/12-DESIGN-LANGUAGE.md`; semantic CSS custom properties + primitives live in `packages/ui` (`tokens.ts`, `theme.tsx`, `Icon.tsx`, `BrandMark.tsx`). Two frontend deps only: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView); both MIT, no native plugins.
 * **BFF Tier (`Hono 4` on Node 26):**
   * **Two thin client-tailored BFFs** over one shared domain package (`packages/core`) so zero business logic is duplicated:
     * `apps/bff-web` (`:4001`): Cookie (`HttpOnly; SameSite=Lax`) + CSRF auth, GraphQL aggregation, SSE `/events`.
@@ -272,7 +275,7 @@ Three coordinated tiers:
 
 ### #5 Polyglot Persistence
 * **PostgreSQL 18 (`wal_level=logical`, Drizzle ORM):** System of record for strict ACID invariants and concurrency locks (`SELECT ... FOR UPDATE`, `CHECK >= 0`):
-  * `accounts`, `passkeys`, `loyalty_wallets`, `loyalty_ledger`, `perks`, `shows`, `reservations`, `play_limits`, `idempotency_keys`, `outbox`, `processed_events`.
+  * `accounts`, `passkeys`, `loyalty_wallets`, `loyalty_ledger`, `perks`, `shows`, `reservations`, `play_limits`, `wallet_topups`, `idempotency_keys`, `outbox`, `processed_events`.
   * Multi-property & earning: `resort_groups`, `properties`, `property_metrics`, `earn_rules`, `earn_thresholds`, `boost_bands` (see §5).
 * **MongoDB 8 (Local Docker `--replSet rs0`):** Flexible document store & projected timelines:
   * `guest_preferences` (variable dining/cabana/spa/VIP notes read at Staff check-in)
@@ -580,11 +583,11 @@ any schema, API, port or worker change.
 | 8090 | `legacy-soap` | JDK HttpServer SOAP stub (JAX-WS in P7) |
 | 3005 · 4317/4318 | Grafana · OTLP | `otel-lgtm`, profile `observe` |
 
-### 8.2 Data model (Postgres, 17 tables)
+### 8.2 Data model (Postgres, 18 tables)
 
 `resort_groups`, `properties`, `property_metrics`, `accounts`, `passkeys`, `loyalty_wallets`,
 `loyalty_ledger`, `earn_rules`, `boost_bands`, `earn_thresholds`, `shows`, `perks`,
-`reservations`, `play_limits`, `idempotency_keys`, `outbox`, `processed_events`.
+`reservations`, `play_limits`, `wallet_topups`, `idempotency_keys`, `outbox`, `processed_events`.
 
 Invariants enforced in the database and/or services:
 
@@ -598,11 +601,43 @@ Invariants enforced in the database and/or services:
 ### 8.3 API surface
 
 **GraphQL (`bff-web`)** — queries: `me`, `wallet`, `ledger(limit)`, `properties`, `shows(propertyId)`,
-`perks(propertyId)`, `earnPreview(propertyId, category, amountCents)`, `reservations`, `limits`.
-Mutations: `login`, `logout`, `bookShow`, `cancelReservation`, `checkInReservation`, `redeemPerk`,
-`setLimits`, `simulateSpend`, `setOccupancy`. Errors carry `extensions.code`
-(`sold_out`, `insufficient_points`, `not_found`, `invalid_state`, `unauthorized`, `forbidden`).
-Persisted queries: 4 registered operations; strict mode off by default.
+`perks(propertyId)`, `earnPreview(propertyId, category, amountCents)`, `reservations`, `limits`,
+`team(propertyId?)`.
+Mutations: `login`, `logout`, `signUp(email, password, displayName)`, `bookShow`, `cancelReservation`,
+`checkInReservation(id, passToken?)`, `redeemPerk`, `setLimits`, `simulateSpend`, `setOccupancy`,
+`createTeamMember(email, password, displayName, role, propertyId)`,
+`setTeamMemberActive(accountId, active)`, `createVenue(propertyId, title, kind, startsAt, capacity, priceCents)`.
+Errors carry `extensions.code` (`sold_out`, `insufficient_points`, `not_found`, `invalid_state`,
+`unauthorized`, `forbidden`, `pass_invalid`, `pass_expired`). Persisted queries: 4 registered
+operations; strict mode off by default.
+
+`signUp` always creates a `GUEST` in the demo group with an empty wallet and an `account.created`
+outbox row. `team` is admin-only and property-scoped for `PROPERTY_ADMIN`; `createTeamMember`
+allows `STAFF`/`PROPERTY_ADMIN` only and `setTeamMemberActive` cannot target self or a
+`GROUP_ADMIN`. `createVenue` is admin-only, scoped to the actor's property, and writes
+`show.created` in the same transaction.
+
+Account administration lives on the same BFF: `signUp(email,password,displayName)` (public GUEST,
+wallet + `account.created` in one transaction, session cookie), `team(propertyId)` (STAFF/
+PROPERTY_ADMIN/GROUP_ADMIN only; property-scoped for a `PROPERTY_ADMIN`), `createTeamMember`
+(STAFF/PROPERTY_ADMIN only; property admin is limited to STAFF at its own property),
+`setTeamMemberActive` (no self-lockout, no GROUP_ADMIN target) and `createVenue(propertyId,title,
+kind,startsAt,capacity,priceCents)` (`remaining = capacity`, unique slug, outbox `show.created`).
+`TeamMember` carries `status` and `createdAt`. Errors stay `forbidden` / `invalid_state`.
+
+Admin editing and stored value: `updateTeamMember` (name/role/password; property admin cannot assign roles),
+`changePassword` / `updateProfile` (self), `updateVenue` / `deleteVenue` (sold-seat guard; delete refused while a
+reservation references the venue), and `topUp(amountCents)` → `wallet_topups` + `loyalty_wallets.cash_balance_cents`
+with the group-wide lock/cap checked in the same transaction (`wallet.topup` outbox). `Show` now exposes `capacity`;
+`Wallet` exposes `cashBalanceCents`. `Reservation.expiredPassToken` is a genuinely expired signed token used only to
+preview the expired UI state (the server rejects it with `pass_expired`).
+
+`Reservation` also exposes `passToken` and `passExpiresAt` while the status is `HELD`/`CONFIRMED`.
+The payload is `hd1:<reservationId>:<expEpoch>:<hexMac>`, HMAC-SHA256 over
+`reservationId|accountId|propertyId|expEpoch` (secret: `PASS_TOKEN_SECRET`, falling back to
+`QR_SIGNING_SECRET`), TTL 24 h, computed in `apps/bff-web/src/graphql/pass-token.ts`. The token is
+stateless; replay protection is the atomic `CHECKED_IN` transition. `checkInReservation` verifies a
+presented token before touching state.
 
 **REST (`bff-mobile`)** — `/api/v1/auth/login`, `/me`, `/wallet`, `/ledger`, `/properties`,
 `/properties/{slug}/earn-rates`, `/shows`, `/earn/quote`, `/limits`, `/reservations`
@@ -612,7 +647,8 @@ OpenAPI at `/openapi.json`, Scalar at `/docs`.
 ### 8.4 Event spine
 
 `outbox` → Debezium 3 (`pgoutput`, EventRouter) → `domain.<aggregate>.v1`:
-`account`, `wallet`, `reservation`, `limit`, `cage`, `property`, plus `dlq`.
+`account`, `wallet`, `reservation`, `limit`, `cage`, `property` are consumed by the four workers;
+`show.created` routes to `domain.show.v1` (written for audit, no consumer yet), plus `dlq`.
 Each payload carries `eventId`, `eventType`, `aggregateType`, `occurredAt`.
 
 | Consumer | Group | Effect |
@@ -653,6 +689,12 @@ PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/
     The web demo is unaffected; the APK is built and brand-correct.
 11. Product brand is **Heimdall**; internal scope `@resort/*`, DB `resort`, app id
     `com.resort.rewards` are retained deliberately (cosmetic rename deferred).
+12. Accounts can be created (public sign-up + admin team creation) but there is no password-reset
+    or profile-edit flow, and venues/team rows are create + suspend only (no edit/delete UI).
+13. The APK's native bridge is served by the shell and injected into `www`, so live and bundled
+    modes both expose `window.HeimdallNative`. The bundled APK still has no BFF of its own; use
+    `CAP_SERVER_URL` or `HEIMDALL_APK_LIVE=1` for a functional API. The API-base field is a probe,
+    not a transport override.
 
 ### 8.7 Commands that reproduce the demo
 
@@ -668,3 +710,19 @@ pnpm --filter @resort/mfe-limits dev
 ```
 
 Demo users (password `demo1234`): `guest@demo.resort`, `staff@demo.resort`, `admin@demo.resort`.
+
+### 8.8 Design system as built (R-ladder)
+
+| Concern | Where | Notes |
+| --- | --- | --- |
+| Tokens | `packages/ui/src/tokens.ts` | 5 neutrals + 4 primaries; CSS vars for light/dark; `typeScale`, `space`, `radius`, `border`, `shadow` |
+| Theme | `packages/ui/src/theme.tsx` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; `data-theme` on `<html>`; persisted at `heimdall.theme`; OS fallback |
+| Mark | `packages/ui/src/BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | "The Gate": two uprights + lintel + red eye |
+| Sketch icons | `packages/ui/src/Icon.tsx` | 24px grid, 1.75px stroke, 20 names |
+| Primitives | `packages/ui/src/{Button,Card,ProgressBar,Segmented,Sheet}.tsx` | 2px borders, 0–2px radii, hard shadows, 48px targets |
+| Shell | `apps/web-shell/src/shell/{Shell,nav}.tsx`, `components/{AppBar,TabBar,AccountSheet}.tsx`, `screens/HomeScreen.tsx` | 5-tab mobile nav (role-aware), desktop rail, summary Home, account/property sheet, theme toggle |
+| MFE surfaces | `apps/mfe-*/` | Wallet / Book / Limits re-cut for above-the-fold action; design doc §10.2 |
+| Pass | `apps/mfe-shows/src/lib/qr.ts`, `components/PassMatrix.tsx`, `StaffCheckIn.tsx` | real QR + signed one-time token + scan (BarcodeDetector → still-frame jsQR → manual) |
+
+The design contract is `docs/12-DESIGN-LANGUAGE.md`; the execution packets are
+`docs/13-REDESIGN-PLAN.md`.

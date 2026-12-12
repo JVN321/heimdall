@@ -115,16 +115,26 @@ try {
         passwordHash,
         role: "STAFF" as const,
       },
+      {
+        groupId: group.id,
+        propertyId: marina.id,
+        email: "padmin@demo.resort",
+        displayName: "Marina Property Admin",
+        passwordHash,
+        role: "PROPERTY_ADMIN" as const,
+      },
     ])
     .returning();
   const guest = accounts.find((a) => a.email === "guest@demo.resort");
   if (!guest) throw new Error("guest seed incomplete");
 
-  await db.insert(schema.loyaltyWallets).values([
-    { accountId: guest.id, points: 12_400, tierCredits: 62_000, tier: "GOLD" as const },
-    { accountId: accounts[1]!.id, points: 0, tierCredits: 0 },
-    { accountId: accounts[2]!.id, points: 0, tierCredits: 0 },
-  ]);
+  await db.insert(schema.loyaltyWallets).values(
+    accounts.map((account) =>
+      account.id === guest.id
+        ? { accountId: account.id, points: 12_400, tierCredits: 62_000, tier: "GOLD" as const }
+        : { accountId: account.id, points: 0, tierCredits: 0 },
+    ),
+  );
 
   // Ledger must sum to the wallet: 10,000 + 2,400 points, 50,000 + 12,000 credits.
   await db.insert(schema.loyaltyLedger).values([

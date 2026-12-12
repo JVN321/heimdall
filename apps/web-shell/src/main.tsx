@@ -2,8 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@resort/domain";
+import { bootstrapTheme } from "@resort/ui";
 
 import { App } from "./App.js";
+import { registerResume } from "./lib/resume.js";
+import { globalCss } from "./shell/theme.js";
 
 declare global {
   interface Window {
@@ -28,6 +31,10 @@ function registerServiceWorker(): void {
   }
 }
 
+// Resolve light/dark before the first paint; index.html has already applied it
+// inline, this keeps the DOM and the meta theme-color in sync if they drifted.
+bootstrapTheme();
+
 const container = document.getElementById("root");
 if (!container) throw new Error("Missing #root element");
 
@@ -37,6 +44,7 @@ const queryClient = createQueryClient();
 
 createRoot(container).render(
   <StrictMode>
+    <style data-heimdall-shell="">{globalCss}</style>
     <QueryClientProvider client={queryClient}>
       <App />
     </QueryClientProvider>
@@ -44,3 +52,8 @@ createRoot(container).render(
 );
 
 registerServiceWorker();
+
+// Returning to the app (APK resume event, or a browser tab becoming visible)
+// makes every cached read suspect: reload it instead of showing stale balances
+// or a pass that was already redeemed elsewhere.
+registerResume(() => queryClient.invalidateQueries());

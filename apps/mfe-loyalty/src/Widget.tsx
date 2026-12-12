@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { Button } from "@resort/ui";
+import { Button, Card, Icon, Sheet } from "@resort/ui";
+import type { IconName } from "@resort/ui";
 
-import { AdminPanel } from "./components/AdminPanel.js";
 import { LedgerList } from "./components/LedgerList.js";
+import { ManageSheet } from "./components/ManageSheet.js";
+import { Notice } from "./components/Notice.js";
 import { PerksPanel } from "./components/PerksPanel.js";
 import { WalletCard } from "./components/WalletCard.js";
 import {
@@ -16,7 +18,7 @@ import {
   loyaltyQueryKeys,
 } from "./lib/api.js";
 import { describeError, isUnauthorized } from "./lib/graphql.js";
-import { eyebrowStyle, mutedStyle, rootStyle, theme } from "./theme.js";
+import { color, font, rootStyle, space, type } from "./theme.js";
 
 export type ShellRole = "GUEST" | "STAFF" | "PROPERTY_ADMIN" | "GROUP_ADMIN";
 
@@ -34,38 +36,92 @@ export type LoyaltyWidgetProps = ShellScope;
 
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <section style={rootStyle} aria-label="Heimdall loyalty">
+    <section style={rootStyle} aria-label="Heimdall wallet">
       {children}
     </section>
+  );
+}
+
+function ScreenHeading({ propertyLabel }: { propertyLabel?: string }) {
+  return (
+    <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+      <p style={type.eyebrow}>{propertyLabel ?? "Resort group"}</p>
+      <h2 style={type.screenTitle}>Wallet</h2>
+    </div>
   );
 }
 
 function SignInCard({ propertyLabel }: { propertyLabel?: string }) {
   return (
     <Frame>
-      <p style={eyebrowStyle}>{propertyLabel ?? "Heimdall"}</p>
-      <h2 style={{ margin: 0, fontSize: "1.35rem" }}>Sign in to view your wallet</h2>
-      <p style={{ ...mutedStyle, fontSize: 14, maxWidth: 520 }}>
-        Points, tier progress, property perks and the demand-boost ledger appear here once you are
-        signed in. Use the sign-in panel in the shell header — the session is a secure cookie, so no
-        points are stored in this browser.
-      </p>
-      <div
-        style={{
-          border: `1px dashed ${theme.border}`,
-          borderRadius: 10,
-          padding: 12,
-          color: theme.goldBright,
-          fontSize: 13,
-        }}
-      >
-        Demo members can sign in from the shell as guest, staff or admin.
-      </div>
+      <ScreenHeading propertyLabel={propertyLabel} />
+      <Card padding={space.lg} style={{ display: "grid", gap: space.md }}>
+        <div style={{ display: "flex", alignItems: "center", gap: space.sm }}>
+          <Icon name="lock" size={20} />
+          <h3 style={{ margin: 0, fontFamily: font.body, fontSize: 16, fontWeight: 600 }}>
+            Sign in to view your wallet
+          </h3>
+        </div>
+        <p style={{ ...type.body, fontSize: 14 }}>
+          Points, tier progress and perks appear here once you sign in from the shell header.
+        </p>
+      </Card>
     </Frame>
   );
 }
 
+function InfoRow({
+  icon,
+  title,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div style={{ display: "flex", gap: space.md, alignItems: "flex-start" }}>
+      <Icon name={icon} size={20} style={{ marginTop: 1 }} />
+      <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+        <strong style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600 }}>{title}</strong>
+        <p style={{ ...type.meta, fontSize: 13, color: color.ink600 }}>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Explainer lives in a sheet: docs/12 §10.2 keeps body copy off the landing view. */
+function HowPointsWork({
+  open,
+  onClose,
+  walletVersion,
+}: {
+  open: boolean;
+  onClose: () => void;
+  walletVersion: number;
+}) {
+  return (
+    <Sheet open={open} title="How points work" onClose={onClose}>
+      <InfoRow icon="wallet" title="Points">
+        Earned on stays, dining, shows, table play and spa. Spend them on perks at any property.
+      </InfoRow>
+      <InfoRow icon="clock" title="Tier credits">
+        Rolling 12 months. More credits hold a higher tier, and every tier earns a bonus.
+      </InfoRow>
+      <InfoRow icon="spark" title="Demand boost">
+        A quiet property pays more on ROOM, DINING, SHOW, TABLE and SPA. Gaming is never boosted.
+      </InfoRow>
+      <InfoRow icon="check" title="One ledger">
+        Every change is written once, in order. This wallet is version {walletVersion}.
+      </InfoRow>
+    </Sheet>
+  );
+}
+
 export function LoyaltyWidget(props: ShellScope = {}) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+
   const adminRole =
     props.role === "PROPERTY_ADMIN" || props.role === "GROUP_ADMIN" ? props.role : undefined;
   const isAdmin = adminRole !== undefined;
@@ -119,16 +175,17 @@ export function LoyaltyWidget(props: ShellScope = {}) {
     if (isUnauthorized(walletQuery.error)) return <SignInCard propertyLabel={propertyLabel} />;
     return (
       <Frame>
-        <p style={eyebrowStyle}>{propertyLabel ?? "Heimdall"}</p>
-        <h2 style={{ margin: 0, fontSize: "1.35rem" }}>Wallet unavailable</h2>
-        <p style={{ ...mutedStyle, fontSize: 14, color: theme.danger }}>
-          {describeError(walletQuery.error)}
-        </p>
-        <div>
-          <Button type="button" variant="ghost" onClick={() => void walletQuery.refetch()}>
-            Retry
-          </Button>
-        </div>
+        <ScreenHeading propertyLabel={propertyLabel} />
+        <Card padding={space.lg} style={{ display: "grid", gap: space.md }}>
+          <Notice tone="error" live>
+            {describeError(walletQuery.error)}
+          </Notice>
+          <div>
+            <Button type="button" variant="ghost" onClick={() => void walletQuery.refetch()}>
+              Retry
+            </Button>
+          </div>
+        </Card>
       </Frame>
     );
   }
@@ -136,50 +193,87 @@ export function LoyaltyWidget(props: ShellScope = {}) {
   if (!wallet) {
     return (
       <Frame>
-        <p style={eyebrowStyle}>{propertyLabel ?? "Heimdall"}</p>
-        <p role="status" style={{ ...mutedStyle, fontSize: 14 }}>
-          Loading your wallet…
-        </p>
+        <ScreenHeading propertyLabel={propertyLabel} />
+        <Card padding={space.lg} style={{ display: "grid", gap: space.md }}>
+          <p
+            role="status"
+            style={{
+              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              gap: space.sm,
+              fontFamily: font.body,
+              fontSize: 14,
+              color: color.ink600,
+            }}
+          >
+            <Icon name="clock" size={18} color={color.ink400} />
+            Loading your wallet…
+          </p>
+          <div aria-hidden="true" style={{ display: "grid", gap: space.sm }}>
+            <div style={{ height: 8, background: color.paper1, border: `1px solid ${color.lineSoft}` }} />
+            <div
+              style={{
+                height: 8,
+                width: "58%",
+                background: color.paper1,
+                border: `1px solid ${color.lineSoft}`,
+              }}
+            />
+          </div>
+        </Card>
       </Frame>
     );
   }
 
   return (
-    <section style={rootStyle} aria-label="Heimdall loyalty">
+    <Frame>
       <header
         style={{
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "space-between",
-          gap: 12,
+          gap: space.md,
           flexWrap: "wrap",
         }}
       >
-        <div>
-          <p style={eyebrowStyle}>Heimdall</p>
-          <h2 style={{ margin: 0, fontSize: "clamp(1.35rem, 3vw, 1.9rem)" }}>Wallet &amp; perks</h2>
+        <ScreenHeading propertyLabel={propertyLabel} />
+        <div style={{ display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
+          {adminRole ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setManageOpen(true)}
+              aria-haspopup="dialog"
+              style={{ minHeight: 48 }}
+            >
+              <Icon name="sliders" size={16} />
+              Manage
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setInfoOpen(true)}
+            aria-haspopup="dialog"
+            style={{ minHeight: 48 }}
+          >
+            <Icon name="wallet" size={16} />
+            How points work
+          </Button>
         </div>
-        <p style={{ ...mutedStyle, fontSize: 12, margin: 0 }}>
-          {propertyLabel ?? "Group-wide"} · live from the loyalty ledger
-        </p>
       </header>
 
-      <div
-        style={{
-          display: "grid",
-          gap: 16,
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-          alignItems: "start",
-        }}
-      >
-        <WalletCard wallet={wallet} propertyName={propertyLabel} />
-        <PerksPanel
-          perks={perksQuery.data ?? []}
-          walletPoints={wallet.points}
-          isLoading={perksQuery.isPending}
-          errorText={perksQuery.isError ? describeError(perksQuery.error) : null}
-        />
-      </div>
+      <WalletCard wallet={wallet} propertyName={propertyLabel} />
+
+      <PerksPanel
+        perks={perksQuery.data ?? []}
+        walletPoints={wallet.points}
+        isLoading={perksQuery.isPending}
+        errorText={perksQuery.isError ? describeError(perksQuery.error) : null}
+      />
 
       <LedgerList
         entries={ledgerQuery.data ?? []}
@@ -188,8 +282,22 @@ export function LoyaltyWidget(props: ShellScope = {}) {
       />
 
       {adminRole ? (
-        <AdminPanel propertyId={propertyId} property={scopedProperty} role={adminRole} />
+        <ManageSheet
+          open={manageOpen}
+          onClose={() => setManageOpen(false)}
+          role={adminRole}
+          propertyId={propertyId}
+          property={scopedProperty}
+          properties={propertiesQuery.data ?? []}
+          accountId={props.accountId}
+        />
       ) : null}
-    </section>
+
+      <HowPointsWork
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        walletVersion={wallet.version}
+      />
+    </Frame>
   );
 }

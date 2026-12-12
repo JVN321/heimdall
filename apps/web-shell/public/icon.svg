@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0b0b0b"/>
-  <circle cx="256" cy="196" r="78" fill="none" stroke="#b8860b" stroke-width="14"/>
-  <path d="M96 356c40-44 82-44 122 0s82 44 122 0 56-37 76-18" fill="none" stroke="#e0b64a" stroke-width="16" stroke-linecap="round"/>
-  <path d="M96 404c40-44 82-44 122 0s82 44 122 0 56-37 76-18" fill="none" stroke="#b8860b" stroke-width="10" stroke-linecap="round" opacity="0.7"/>
-  <path d="M256 118l14 30 32 4-24 22 6 32-28-16-28 16 6-32-24-22 32-4z" fill="#e0b64a"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Heimdall">
+  <title>Heimdall</title>
+  <rect width="512" height="512" fill="#FBF8F2"/>
+  <!-- Mark kept inside the 80% maskable safe zone. -->
+  <g transform="translate(102 102) scale(4.8)">
+    <rect x="8" y="12" width="11" height="40" fill="#1040C0"/>
+    <rect x="45" y="12" width="11" height="40" fill="#14110D"/>
+    <rect x="19" y="27" width="26" height="11" fill="#14110D"/>
+    <circle cx="38" cy="17" r="6" fill="#D02020"/>
+  </g>
 </svg>

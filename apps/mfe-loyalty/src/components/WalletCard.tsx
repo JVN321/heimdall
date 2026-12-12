@@ -1,68 +1,78 @@
-import { formatPoints } from "../lib/format.js";
-import { tierProgress } from "../lib/tier.js";
+import { Card, Icon, Pill, ProgressBar } from "@resort/ui";
+
 import type { Wallet } from "../lib/api.js";
-import { badgeStyle, cardStyle, eyebrowStyle, mutedStyle, theme } from "../theme.js";
+import { formatPoints, formatTier } from "../lib/format.js";
+import { tierProgress } from "../lib/tier.js";
+import { color, font, space, type } from "../theme.js";
 
 export type WalletCardProps = {
   wallet: Wallet;
   propertyName?: string;
 };
 
+/**
+ * Hero block: the balance is the largest thing on the screen and the tier bar
+ * carries the one forward-looking fact. No wallet version, no prose — that
+ * detail lives in the "how points work" sheet.
+ */
 export function WalletCard({ wallet, propertyName }: WalletCardProps) {
   const progress = tierProgress(wallet.tierCredits);
-  const goalLabel = progress.nextThreshold
-    ? `${formatPoints(progress.nextThreshold)} tier credits`
-    : "top tier reached";
+  const nextTier = progress.nextTier;
 
   return (
-    <section style={cardStyle} aria-labelledby="loyalty-wallet-title">
-      <p style={eyebrowStyle}>{propertyName ?? "Resort group"}</p>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <h2 id="loyalty-wallet-title" style={{ margin: 0, fontSize: "1.2rem" }}>
-          Loyalty wallet
-        </h2>
-        <span style={badgeStyle}>{wallet.tier}</span>
+    <Card
+      role="group"
+      aria-label={`${propertyName ?? "Resort group"} points balance`}
+      padding={space.lg}
+      style={{ display: "grid", gap: space.md, minWidth: 0 }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: space.sm,
+        }}
+      >
+        <p style={{ ...type.eyebrow, display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Icon name="wallet" size={16} />
+          Points balance
+        </p>
+        <Pill tone="ink">{formatTier(wallet.tier)}</Pill>
       </div>
 
-      <p style={{ margin: 0, fontSize: "clamp(2rem, 5vw, 2.75rem)", fontWeight: 700, color: theme.text }}>
+      <p style={{ ...type.heroNumber, display: "flex", alignItems: "baseline", gap: 8 }}>
         {formatPoints(wallet.points)}
-        <span style={{ fontSize: "1rem", fontWeight: 500, color: theme.textMuted, marginLeft: 6 }}>
+        <span
+          style={{
+            fontFamily: font.display,
+            fontSize: 16,
+            fontWeight: 600,
+            letterSpacing: 0,
+            color: color.ink600,
+          }}
+        >
           pts
         </span>
       </p>
 
-      <div
-        role="progressbar"
-        aria-label={`Progress to ${progress.nextTier ?? "top tier"}`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress.progressPct}
-        style={{ height: 8, background: theme.surfaceAlt, borderRadius: 999, overflow: "hidden" }}
-      >
-        <div
-          style={{
-            width: `${progress.progressPct}%`,
-            height: "100%",
-            background: `linear-gradient(90deg, ${theme.gold}, ${theme.goldBright})`,
-            borderRadius: 999,
-          }}
-        />
-      </div>
+      <ProgressBar
+        value={progress.progressPct / 100}
+        tone={nextTier ? "blue" : "green"}
+        label="Tier progress"
+        valueText={`${progress.progressPct}%`}
+      />
 
-      <p style={mutedStyle}>
-        {progress.nextTier ? (
+      <p style={{ ...type.meta, color: color.ink600 }}>
+        {nextTier && progress.nextThreshold !== null ? (
           <>
-            {formatPoints(wallet.tierCredits)} / {goalLabel} ·{" "}
-            <strong style={{ color: theme.text }}>{formatPoints(progress.remainingToNext)}</strong> to{" "}
-            {progress.nextTier}
+            {formatPoints(wallet.tierCredits)} of {formatPoints(progress.nextThreshold)} tier credits
+            to {formatTier(nextTier)}.
           </>
         ) : (
-          <>Chairman tier · {formatPoints(wallet.tierCredits)} rolling tier credits</>
+          <>{formatTier(progress.tier)} tier · top tier reached.</>
         )}
       </p>
-      <p style={{ ...mutedStyle, fontSize: 11 }}>
-        {progress.progressPct}% through the {progress.tier} band · wallet v{wallet.version}
-      </p>
-    </section>
+    </Card>
   );
 }

@@ -58,6 +58,11 @@ export type Reservation = {
   earnMultiplierBps: number;
   createdAt: string;
   checkedInAt: string | null;
+  /** Signed one-time QR payload; null after check-in or cancellation. */
+  passToken: string | null;
+  passExpiresAt: string | null;
+  /** Dev/demo preview: a genuinely expired signed token, rejected by the server. */
+  expiredPassToken: string | null;
 };
 
 export type BookingResult = {
@@ -98,6 +103,9 @@ const RESERVATION_FIELDS = `
   earnMultiplierBps
   createdAt
   checkedInAt
+  passToken
+  passExpiresAt
+  expiredPassToken
 `;
 
 const PROPERTIES_QUERY = `query Properties {
@@ -141,8 +149,8 @@ const CANCEL_RESERVATION_MUTATION = `mutation CancelReservation($id: ID!) {
   cancelReservation(id: $id) { ${RESERVATION_FIELDS} }
 }`;
 
-const CHECK_IN_MUTATION = `mutation CheckInReservation($id: ID!) {
-  checkInReservation(id: $id) {
+const CHECK_IN_MUTATION = `mutation CheckInReservation($id: ID!, $passToken: String) {
+  checkInReservation(id: $id, passToken: $passToken) {
     reservation { ${RESERVATION_FIELDS} }
     credited
     alreadyCheckedIn
@@ -215,10 +223,13 @@ export async function cancelReservation(id: string): Promise<Reservation> {
   return data.cancelReservation;
 }
 
-export async function checkInReservation(id: string): Promise<CheckInResult> {
+export async function checkInReservation(
+  id: string,
+  passToken?: string,
+): Promise<CheckInResult> {
   const data = await graphqlRequest<{ checkInReservation: CheckInResult }>(
     CHECK_IN_MUTATION,
-    { id },
+    { id, passToken: passToken ?? null },
   );
   return data.checkInReservation;
 }

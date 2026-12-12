@@ -1,7 +1,15 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@resort/ui";
 
 import { formatCents } from "../lib/format.js";
-import { isCapReached, topUpBlockReason, type PlayLimits } from "../lib/limits.js";
+import { createIdempotencyKey, describeError } from "../lib/graphql.js";
+import {
+  isCapReached,
+  topUp,
+  topUpBlockReason,
+  type PlayLimits,
+} from "../lib/limits.js";
 import {
   hintStyle,
   innerCardStyle,
@@ -18,46 +26,92 @@ type TopUpPanelProps = {
 };
 
 /**
- * The contract has no top-up mutation, so this guard is honest about being a
- * local mirror of `topUpCheck`: the button disables on the same conditions and
- * the copy states that no wallet was credited.
+ * Real stored-value top-up. The server checks the group-wide lock/cap inside
+ * the same transaction that writes the top-up and the outbox row, so this panel
+ * mirrors the rule without ever being the source of truth.
  */
 export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
   const blockedReason = topUpBlockReason(limits);
   const blocked = limits.locked || isCapReached(limits);
+  const [dollars, setDollars] = useState("25");
+  const [cashBalanceCents, setCashBalanceCents] = useState<number | null>(null);
+
+  const topUpMutation = useMutation({
+    mutationFn: (amountCents: number) => topUp(amountCents, createIdempotencyKey()),
+    onSuccess: (result) => {
+      setCashBalanceCents(result.cashBalanceCents);
+      onNotice(
+        "success",
+        `Added ${formatCents(result.amountCents)}. Cash balance ${formatCents(result.cashBalanceCents)}.`,
+      );
+    },
+    onError: (error) => {
+      onNotice("danger", `Top-up rejected: ${describeError(error)}`);
+    },
+  });
+
+  const parsedDollars = Number.parseFloat(dollars);
+  const amountCents = Number.isFinite(parsedDollars)
+    ? Math.round(parsedDollars * 100)
+    : 0;
+  const validAmount = amountCents >= 100 && amountCents <= 500_000;
 
   return (
     <section style={innerCardStyle} aria-labelledby="limits-topup-heading">
-      <p style={sectionLabelStyle}>Wallet top-up</p>
-      <h3 id="limits-topup-heading" style={{ ...titleStyle, fontSize: 18 }}>
-        Top up gaming wallet
+      <p style={sectionLabelStyle}>Stored value</p>
+      <h3 id="limits-topup-heading" style={{ ...titleStyle, fontSize: 18, marginTop: 4 }}>
+        Wallet top-up
       </h3>
-      <p style={{ ...subtitleStyle, marginTop: 6, fontSize: 12.5 }}>
-        Blocked when the server lock is set or today's spend has reached the cap. Current spend:{" "}
-        <strong style={{ color: palette.text }}>{formatCents(limits.spentTodayCents)}</strong>
+      <p style={{ ...subtitleStyle, marginTop: 4, fontSize: 13 }}>
+        Adds cash to your resort wallet. The server blocks it while your group-wide limit is
+        locked or at the cap. Spend today:{" "}
+        <strong style={{ color: palette.ink }}>{formatCents(limits.spentTodayCents)}</strong>
         {limits.dailyCapCents === null
           ? " with no cap configured."
           : ` of ${formatCents(limits.dailyCapCents)}.`}
       </p>
 
-      <div style={{ marginTop: 12 }}>
+      <label
+        htmlFor="top-up-amount"
+        style={{ display: "grid", gap: 5, marginTop: 12, fontSize: 11, color: palette.inkSoft }}
+      >
+        Amount (USD)
+        <input
+          id="top-up-amount"
+          inputMode="decimal"
+          value={dollars}
+          onChange={(event) => setDollars(event.target.value)}
+          disabled={blocked || topUpMutation.isPending}
+          style={{
+            minHeight: 48,
+            padding: "8px 12px",
+            border: `2px solid ${palette.line}`,
+            background: palette.paper2,
+            color: palette.ink,
+            fontSize: 15,
+          }}
+        />
+      </label>
+
+      <div style={{ marginTop: 10 }}>
         <Button
           type="button"
-          variant="primary"
-          disabled={blocked}
+          variant="ghost"
+          disabled={blocked || !validAmount || topUpMutation.isPending}
           onClick={() => {
             if (blockedReason !== null) {
-              onNotice("danger", `Top-up blocked by the local demo guard. ${blockedReason}`);
+              onNotice("danger", `Top-up blocked. ${blockedReason}`);
               return;
             }
-            onNotice(
-              "info",
-              "Demo guard passed: under the cap and not locked, so a real top-up would be allowed. The contract exposes no top-up mutation, so no wallet was credited — this is where the prototype stops.",
-            );
+            topUpMutation.mutate(amountCents);
           }}
           style={{ width: "100%" }}
         >
-          Top up wallet
+          {topUpMutation.isPending
+            ? "Adding…"
+            : blocked
+              ? "Top-up blocked"
+              : `Add ${formatCents(validAmount ? amountCents : 0)}`}
         </Button>
       </div>
 
@@ -67,16 +121,21 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
           margin: "10px 0 0",
           fontSize: 12.5,
           lineHeight: 1.5,
-          color: blocked ? palette.danger : palette.green,
+          color: blocked ? palette.red : palette.green,
         }}
       >
-        {blockedReason ?? "Guard: top-ups allowed — under the cap and no server lock is set."}
+        <strong>{blocked ? "Blocked. " : "Allowed. "}</strong>
+        {blockedReason ?? "Under the cap and no server lock is set."}
       </p>
 
-      <p style={hintStyle}>
-        Demo guard only. The real top-up mutation would re-run this check inside Postgres before
-        touching the wallet; <code>locked</code> and <code>spentTodayCents</code> above are
-        server-authoritative.
+      {cashBalanceCents !== null ? (
+        <p style={{ ...hintStyle, marginTop: 8, color: palette.ink }}>
+          Cash balance: <strong>{formatCents(cashBalanceCents)}</strong>
+        </p>
+      ) : null}
+
+      <p style={{ ...hintStyle, marginTop: 8 }}>
+        One transaction: top-up row, cash balance, `wallet.topup` outbox. Idempotency-Key enforced.
       </p>
     </section>
   );

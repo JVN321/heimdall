@@ -8,6 +8,13 @@
       "when": 1797066056431,
       "tag": "0000_stale_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797082738208,
+      "tag": "0001_breezy_george_stacy",
+      "breakpoints": true
     }
   ]
 }

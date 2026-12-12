@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
+import { Icon } from "@resort/ui";
 
 import { formatClock } from "../lib/format.js";
-import { innerCardStyle, palette, sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
+import { hintStyle, innerCardStyle, palette, sectionLabelStyle, titleStyle } from "../theme.js";
+
+const RING_SIZE = 68;
+const RING_RADIUS = 26;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 /**
- * Client-side reminder that starts when this card mounts. The server stores
- * the limit but has no clock of its own for the session, so the copy says
- * "since this card loaded" instead of implying enforcement it cannot prove.
+ * Compact local reminder that starts when this card mounts. The server stores
+ * the session limit but has no clock for it, so the copy says "reminder" and
+ * never implies the timer is an enforced lock.
  */
 export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) {
   const [startedAt] = useState(() => Date.now());
@@ -18,7 +23,22 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
     return () => window.clearInterval(interval);
   }, [limitMinutes]);
 
-  if (limitMinutes === null) return null;
+  if (limitMinutes === null) {
+    return (
+      <section style={innerCardStyle} aria-labelledby="limits-no-timer">
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Icon name="clock" size={26} color={palette.inkFaint} />
+          <div style={{ display: "grid", gap: 3 }}>
+            <p style={sectionLabelStyle}>Session timer</p>
+            <h3 id="limits-no-timer" style={{ ...titleStyle, fontSize: 20 }}>
+              No timer
+            </h3>
+            <p style={hintStyle}>Set minutes in Adjust limit.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const limitSeconds = limitMinutes * 60;
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1_000));
@@ -26,64 +46,74 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
   const exceeded = remaining <= 0;
   const nearlyDone = !exceeded && remaining <= 5 * 60;
   const progress = limitSeconds <= 0 ? 100 : Math.min(100, (elapsed / limitSeconds) * 100);
-  const color = exceeded ? palette.danger : nearlyDone ? palette.amber : palette.goldBright;
+  const overSeconds = Math.max(0, elapsed - limitSeconds);
+  const ringColor = exceeded ? palette.red : nearlyDone ? palette.yellow : palette.blue;
+  const label = exceeded ? "Time is up" : formatClock(remaining);
 
   return (
     <section style={innerCardStyle} aria-labelledby="limits-timer-heading">
-      <p style={sectionLabelStyle}>Session timer</p>
-      <h3 id="limits-timer-heading" style={{ ...titleStyle, fontSize: 18 }}>
-        {exceeded ? "Session limit exceeded" : `${formatClock(remaining)} remaining`}
-      </h3>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+        <div style={{ position: "relative", width: RING_SIZE, height: RING_SIZE, flexShrink: 0 }}>
+          <svg
+            width={RING_SIZE}
+            height={RING_SIZE}
+            viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+            role="img"
+            aria-label={
+              exceeded
+                ? "Session reminder: time is up"
+                : `Session reminder: ${formatClock(remaining)} remaining`
+            }
+          >
+            <circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              stroke={palette.lineSoft}
+              strokeWidth={6}
+            />
+            <circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              stroke={ringColor}
+              strokeWidth={6}
+              strokeLinecap="round"
+              strokeDasharray={`${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`}
+              strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress / 100)}
+              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+            />
+          </svg>
+          <span
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name="clock" size={22} color={ringColor} />
+          </span>
+        </div>
 
-      <p style={{ ...subtitleStyle, marginTop: 8, fontSize: 13 }}>
-        Limit {formatClock(limitSeconds)} · elapsed {formatClock(elapsed)} · since this card loaded
-      </p>
-
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress)}
-        aria-label="Session time against the self-set session limit"
-        style={{
-          marginTop: 10,
-          height: 8,
-          borderRadius: 999,
-          background: "#222",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            width: `${progress}%`,
-            height: "100%",
-            borderRadius: 999,
-            background: color,
-            transition: "width 1s linear, background 320ms ease",
-          }}
-        />
+        <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
+          <p style={sectionLabelStyle}>Session timer</p>
+          <h3 id="limits-timer-heading" style={{ ...titleStyle, fontSize: 24 }}>
+            {label}
+          </h3>
+          <p style={hintStyle}>
+            {exceeded
+              ? `${overSeconds > 0 ? `${formatClock(overSeconds)} over · ` : ""}take a break`
+              : nearlyDone
+                ? `Nearly up · of ${formatClock(limitSeconds)}`
+                : `Reminder only · of ${formatClock(limitSeconds)}`}
+          </p>
+        </div>
       </div>
-
-      {exceeded ? (
-        <p
-          role="alert"
-          style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.5, color: palette.danger }}
-        >
-          <strong>
-            Session limit reached — take a break ({formatClock(elapsed - limitSeconds)} over).
-          </strong>{" "}
-          This reminder runs locally and resets when the widget remounts; the daily cap and the
-          server lock remain the enforced controls.
-        </p>
-      ) : nearlyDone ? (
-        <p style={{ margin: "10px 0 0", fontSize: 12.5, color: palette.amber }}>
-          Five minutes or less left on your session reminder.
-        </p>
-      ) : (
-        <p style={{ margin: "10px 0 0", fontSize: 11.5, color: palette.faint }}>
-          A self-set reminder, not a lock. The cap below is the control the server enforces.
-        </p>
-      )}
     </section>
   );
 }

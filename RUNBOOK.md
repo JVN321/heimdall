@@ -49,7 +49,8 @@ Open **http://localhost:3000**. Logins (password `demo1234`):
 | --- | --- | --- |
 | `guest@demo.resort` | GUEST | 12,400 pts, GOLD, marina-bay 32% / ×3, booking + limits |
 | `staff@demo.resort` | STAFF | marina-bay only, staff check-in panel |
-| `admin@demo.resort` | GROUP_ADMIN | all properties, occupancy override |
+| `padmin@demo.resort` | PROPERTY_ADMIN | marina-bay only, team + venues + occupancy |
+| `admin@demo.resort` | GROUP_ADMIN | all properties, team across the group, occupancy override |
 
 Stop the apps (keeps containers and data): `pnpm stack:down`.
 Stop everything: `bash scripts/stack.sh down --all`.
@@ -59,18 +60,31 @@ Status: `pnpm stack:status`. Keep data on next boot: `NO_RESET=1 pnpm stack:up`.
 
 ## 3. Five-minute demo script
 
-1. **Guest login** (`guest@demo.resort`) → wallet shows **GOLD · 12,400 pts**, Marina Bay selected.
-2. **Boost**: header shows **32% occupancy · ×3 points**. Open *Shows* → *Neon Tide Live* → the
-   card itemises base + tier + boost + threshold.
-3. **Book** → confirmation + QR-style pass. The pass is saved to `localStorage`
-   (`resort.offlinePasses.v1`); open **Passes** in the header to see it.
-4. **Limits**: *Play Limits* → set a cap of \$500 → *Simulate spend* \$250 twice → server locks
-   top-ups; the meter turns red and the top-up button disables.
-5. **Staff check-in**: sign out → `staff@demo.resort` → *Shows* → check-in with the reservation id
-   from step 3 → toast shows the credited points.
-6. **Admin boost flip**: sign in as `admin@demo.resort` → *Loyalty* admin panel → set Marina Bay
-   occupancy to 80% → the guest's ×3 badge disappears live via SSE (no reload).
-7. **CDC proof**: `pnpm cdc:smoke` → Debezium → Redpanda → Mongo + Valkey, 3/3 hops.
+1. **Guest login** (`guest@demo.resort`) → **Home** shows **GOLD · 12,400 pts**, the next booking and
+   a limits strip; the app bar shows Marina Bay and the light/dark toggle.
+2. **Boost**: Home shows **32% occupancy · ×3**. Open **Book** → *Neon Tide Live* → the sheet
+   itemises base + tier + boost + threshold before the blue **Book seats** button.
+3. **Pass** → confirmation renders a **real QR** with a signed `hd1:` payload, valid once for 24 h.
+   It is saved to `localStorage` (`resort.offlinePasses.v1`); the **Passes** segment shows it offline.
+4. **Limits**: **Limits** tab → confirm the seeded **$500** cap → *Judge demo tools* → simulate
+   \$250 twice (\$685 > \$500) → the server locks top-ups; the bar turns red and the honest lock
+   banner replaces the action. (Adjusting the cap is optional; the form only saves a change.)
+5. **Staff check-in**: sign out → `staff@demo.resort` → **Desk** → **Scan pass** with the camera
+   (or **Capture photo**, or type the reservation id under *Enter the reservation id by hand*).
+   Do **not** paste the `hd1:` payload into the id field — a signed token only travels through
+   the QR scan. The verdict shows the credited points. Repeat the scan: the second attempt says
+   *already checked in* and credits nothing.
+6. **Admin boost flip**: sign in as `admin@demo.resort` → **Wallet** → **Manage** → **Occupancy**
+   → set Marina Bay occupancy to 80% → the guest's ×3 badge disappears live via SSE (no reload).
+7. **Stored value**: **Limits** → **Wallet top-up** → add \$25 → cash balance updates; simulate spend to
+   the cap → the top-up button disables with the server reason.
+8. **Admin edits**: `padmin@demo.resort` → **Manage** → Team `Edit member` (name/password;
+   role is group-admin only) and Venues `Edit` / `Delete`; `admin@demo.resort` can edit across
+   properties and assign STAFF ↔ PROPERTY_ADMIN. **Account → Profile & security** changes the
+   display name and password (current password required).
+9. **Expired pass**: **Book → Passes → Preview expired** shows the genuinely expired signed token;
+   scanning it is rejected with `pass_expired` (also covered by `pnpm smoke:pass`).
+10. **CDC proof**: `pnpm cdc:smoke` → Debezium → Redpanda → Mongo + Valkey, 3/3 hops.
 
 Reset before a clean run: `pnpm db:reset && pnpm db:seed`.
 
@@ -93,7 +107,12 @@ pnpm build          # every package; emits shell + 3 remoteEntry.js
 | --- | --- | --- |
 | Unit | wallet/tier/boost math, limits guards, offline pass parsing, pass matrix, assemble-www | `pnpm --filter @resort/web-shell test` · `pnpm --filter @resort/mfe-loyalty test` · `pnpm --filter @resort/mfe-shows test` · `pnpm --filter @resort/mfe-limits test` · `pnpm --filter @resort/mobile test` |
 | API | login cookie, wallet 12,400/GOLD, properties, mobile bearer, PWA assets, SSE | `pnpm smoke:api` (needs stack) |
-| UI end-to-end | headless Chrome via CDP: title, login, wallet, venues, limits, PWA, SSE Live, offline drawer | `pnpm smoke:ui` (needs stack) |
+| UI end-to-end | headless Chrome via CDP: Home, wallet, venues, limits, PWA, SSE Live, passes, sign-up, Manage console | `pnpm smoke:ui` (needs stack) |
+| Admin UI E2E | creates/edits/deletes a venue, creates/edits a staff member, saves the profile and changes the password | `pnpm smoke:admin` (needs stack) |
+| Feature E2E | sign-up → team → scoped admin → venue → booking → check-in | `pnpm smoke:features` (needs stack) |
+| Pass crypto + QR | token round-trip, tamper/expiry/replay, QR shape, payload parsing | `pnpm test:pass` |
+| Pass end-to-end | book → `hd1:` QR → staff check-in → replay/tamper/cross-property | `pnpm smoke:pass` (needs stack) |
+| Screens | phone 390×844 + desktop 1440×900, light + dark | `pnpm screens` (needs stack) |
 
 There is **no visual-regression suite** and no cross-browser matrix; the E2E suite is a
 functional smoke on the same Chromium the demo uses.
@@ -188,10 +207,27 @@ Rebuild without `CAP_SERVER_URL` to restore the bundled APK. On this machine the
 visible in the T3 Device panel and driven with `agent-device`; `adb` is only used for install,
 reverse ports and logs.
 
-**Verified in emulator:** app launch, login (`guest@demo.resort`), wallet GOLD 12,400, ledger,
-perks, Marina Bay 32%, venue list with ×3 badge, SSE `Live`, device back navigation.
-**Not wired yet:** native camera capture and biometric prompts (adapters exist in
-`apps/mobile-capacitor/src/native/`, no shell import).
+**Verified in emulator (redesign, 2026-12-12):** light login poster, guest Home 12,400/GOLD,
+×3 boost, bottom tabs, Wallet/Book/Limits, staff Desk, live SSE `Live`, device back navigation.
+After adding `android.permission.CAMERA` to the manifest, **Scan pass** opens the live camera
+preview inside the WebView; a manual reservation id checked in (`Checked in · +825 pts`) and a
+second tap correctly showed **Already checked in**. Screenshot:
+`docs/screens/desk-checkin-android.png`.
+**Still manual:** biometric prompt (adapter only) and a real photo of a QR through the emulator's
+virtual camera — the camera preview proves the permission and `getUserMedia` path, not a decode
+of a printed pass.
+
+**Native camera bridge (automatic).** `assemble-www.mjs` copies
+`apps/mobile-capacitor/scripts/native-bridge.js` into `www/` and injects it into the shell's
+`index.html`, so the APK has `window.HeimdallNative.scanQr()` at boot. It is a no-op in a browser
+and outside Capacitor. The typed `installNativeBridge()` export remains for any future custom
+bootstrap, but the assembled APK does not need an extra call.
+
+Without the bridge the Desk falls back to the `<input type="file" capture>` still capture, which
+works in the APK today. To verify camera scanning end-to-end on the emulator (mode B above): sign
+in as `staff@demo.resort`, open **Desk**, tap **Scan pass**, allow the camera, photograph a pass QR
+shown on the host (or the emulator's virtual scene), and confirm the verdict card says
+`Checked in · +N pts`.
 
 ## 8. Useful commands
 

@@ -11,6 +11,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@resort/contracts": "workspace:*",
     "@resort/domain": "workspace:*",
     "@resort/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",

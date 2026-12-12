@@ -1,71 +1,116 @@
 import type { CSSProperties } from "react";
 
-/** Dark resort palette, kept local because remotes never import the shell. */
+import { border, color, font, radius, shadow } from "@resort/ui";
+
+/**
+ * Typography roles from docs/12 §5. `packages/ui` publishes the scale as `type`,
+ * which `index.ts` cannot re-export (a bare `type` reads as a type modifier),
+ * so the two roles this lane needs are pinned here until that export exists.
+ */
+const typeTokens = {
+  eyebrow: {
+    margin: 0,
+    fontFamily: font.body,
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.14em",
+    textTransform: "uppercase" as const,
+    color: color.ink400,
+  },
+  sectionTitle: {
+    margin: 0,
+    fontFamily: font.display,
+    fontSize: 20,
+    lineHeight: 1.15,
+    letterSpacing: "-0.01em",
+    fontWeight: 600,
+    color: color.ink900,
+  },
+  meta: {
+    margin: 0,
+    fontFamily: font.body,
+    fontSize: 12,
+    lineHeight: 1.4,
+    fontWeight: 500,
+    color: color.ink400,
+  },
+} as const;
+
+/**
+ * Local aliases for the `@resort/ui` tokens.
+ *
+ * The keys are historical (the first dark build) and are kept so the pass and
+ * desk components owned by the pass lane keep compiling. Every value is a
+ * semantic token, so light/dark follow the shell's `data-theme`.
+ */
 export const theme = {
-  bg: "#0b0b0b",
-  surface: "#141414",
-  surfaceRaised: "#191919",
-  border: "#2b2b2b",
-  borderStrong: "#3a3a3a",
-  text: "#f4f1ea",
-  muted: "#a9a49a",
-  faint: "#7d776f",
-  gold: "#b8860b",
-  goldBright: "#e0b64a",
-  goldWash: "rgba(184, 134, 11, 0.14)",
-  danger: "#e07a6a",
-  dangerWash: "rgba(179, 38, 30, 0.12)",
-  success: "#7fbf9a",
-  successWash: "rgba(63, 142, 101, 0.16)",
+  bg: color.paper0,
+  surface: color.paper2,
+  surfaceRaised: color.paper2,
+  border: color.line,
+  borderStrong: color.line,
+  text: color.ink900,
+  muted: color.ink600,
+  faint: color.ink400,
+  gold: color.yellow,
+  /**
+   * Legacy name for "attention text". Yellow fails contrast as text on paper,
+   * so the yellow wash/block carries the signal and the text stays ink.
+   */
+  goldBright: color.ink900,
+  goldWash: color.yellowWash,
+  danger: color.red,
+  dangerWash: color.redWash,
+  success: color.green,
+  successWash: color.greenWash,
+  blue: color.blue,
+  blueWash: color.blueWash,
 } as const;
 
 export const cardStyle: CSSProperties = {
-  border: `1px solid ${theme.border}`,
-  borderRadius: 16,
-  background: theme.surface,
+  border: border.structural,
+  borderRadius: radius.card,
+  background: color.paper2,
   padding: 16,
+  color: color.ink900,
+  boxShadow: shadow.raised,
 };
 
 export const insetCardStyle: CSSProperties = {
-  border: `1px solid ${theme.border}`,
-  borderRadius: 12,
-  background: theme.bg,
+  border: border.hairline,
+  borderRadius: radius.card,
+  background: color.paper1,
   padding: 12,
+  color: color.ink900,
 };
 
 export const eyebrowStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: 2.2,
-  textTransform: "uppercase",
-  color: theme.muted,
+  ...typeTokens.eyebrow,
 };
 
 export const sectionHeadingStyle: CSSProperties = {
+  ...typeTokens.sectionTitle,
   margin: "6px 0 0",
-  fontSize: 19,
-  letterSpacing: -0.3,
-  lineHeight: 1.2,
 };
 
 export const mutedTextStyle: CSSProperties = {
-  margin: 0,
-  color: theme.muted,
-  fontSize: 13.5,
+  ...typeTokens.meta,
+  color: color.ink600,
+  fontSize: 13,
   lineHeight: 1.5,
 };
 
 export const inputStyle: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
+  minHeight: 44,
   padding: "10px 12px",
-  borderRadius: 10,
-  border: `1px solid ${theme.borderStrong}`,
-  background: theme.bg,
-  color: theme.text,
-  fontSize: 14,
-  fontFamily: "inherit",
+  borderRadius: radius.card,
+  border: border.structural,
+  background: color.paper0,
+  color: color.ink900,
+  fontSize: 15,
+  fontFamily: font.body,
 };
 
 export const selectStyle: CSSProperties = {
@@ -74,29 +119,33 @@ export const selectStyle: CSSProperties = {
   cursor: "pointer",
 };
 
+/** Yellow fill: the boost signal, ink text for contrast. */
 export const badgeStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 4,
-  padding: "3px 9px",
-  borderRadius: 999,
-  background: theme.gold,
-  color: "#0b0b0b",
+  padding: "2px 8px",
+  borderRadius: radius.pill,
+  border: `1px solid ${color.line}`,
+  background: color.yellow,
+  color: color.ink900,
   fontWeight: 700,
-  fontSize: 12,
-  letterSpacing: 0.2,
+  fontSize: 11,
+  letterSpacing: "0.02em",
   whiteSpace: "nowrap",
 };
 
 export const pillStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
+  gap: 4,
   padding: "2px 8px",
-  borderRadius: 999,
-  border: `1px solid ${theme.borderStrong}`,
-  color: theme.muted,
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: 0.4,
+  borderRadius: radius.pill,
+  border: `1px solid ${color.lineSoft}`,
+  color: color.ink600,
+  fontSize: 10,
+  fontWeight: 700,
+  letterSpacing: "0.1em",
   textTransform: "uppercase",
+  whiteSpace: "nowrap",
 };

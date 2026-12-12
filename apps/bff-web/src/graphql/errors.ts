@@ -19,6 +19,8 @@ export type ApiErrorCode =
   | "sold_out"
   | "insufficient_points"
   | "earn_rule_missing"
+  | "pass_invalid"
+  | "pass_expired"
   | "persisted_query_required"
   | "persisted_query_not_found";
 
@@ -36,6 +38,18 @@ export function isUniqueViolation(error: unknown): boolean {
   // Drizzle 0.45 wraps driver errors in DrizzleQueryError; the Postgres code
   // lives on the cause.
   if ("cause" in error) return isUniqueViolation((error as { cause?: unknown }).cause);
+  return false;
+}
+
+/**
+ * Postgres `22P02` (invalid text representation) is what a malformed UUID
+ * argument produces before any policy check can run. Surfacing it as a domain
+ * code keeps the client from receiving a masked 500.
+ */
+export function isInvalidIdError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  if ("code" in error && (error as { code?: unknown }).code === "22P02") return true;
+  if ("cause" in error) return isInvalidIdError((error as { cause?: unknown }).cause);
   return false;
 }
 
@@ -69,6 +83,9 @@ export function mapDomainError(error: unknown): never {
   }
   if (isUniqueViolation(error)) {
     throw apiError("invalid_state", "Duplicate write rejected by an idempotency constraint");
+  }
+  if (isInvalidIdError(error)) {
+    throw apiError("invalid_state", "Malformed identifier");
   }
 
   throw error;

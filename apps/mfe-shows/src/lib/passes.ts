@@ -17,7 +17,13 @@ export type OfflinePass = {
   title: string;
   propertyName: string;
   createdAt: string;
-  /** Rendered matrix seed; kept so a future renderer can reproduce the grid. */
+  /** Signed `hd1:` payload rendered as a real QR code. */
+  passToken?: string | null;
+  /** ISO expiry of the pass token (24 h after issue). */
+  passExpiresAt?: string | null;
+  /** Genuinely expired signed token, used only to preview the expired state. */
+  expiredPassToken?: string | null;
+  /** Rendered matrix seed; kept so older stored passes still render a fallback. */
   seed: string;
 };
 
@@ -50,6 +56,9 @@ function toOfflinePass(value: unknown): OfflinePass | null {
     createdAt: typeof value.createdAt === "string" ? value.createdAt : new Date(0).toISOString(),
     seed:
       typeof value.seed === "string" && value.seed.length > 0 ? value.seed : reservationId,
+    passToken: typeof value.passToken === "string" ? value.passToken : null,
+    passExpiresAt: typeof value.passExpiresAt === "string" ? value.passExpiresAt : null,
+    expiredPassToken: typeof value.expiredPassToken === "string" ? value.expiredPassToken : null,
   };
 }
 

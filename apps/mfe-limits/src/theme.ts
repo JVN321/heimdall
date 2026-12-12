@@ -1,144 +1,165 @@
 import type { CSSProperties } from "react";
 
-/** Dark resort palette shared with the shell's chrome, local to this remote. */
+import { border, color, font, radius, shadow, space } from "@resort/ui";
+
+/**
+ * Light-first Bauhaus tokens for the limits remote.
+ *
+ * Every value comes from `@resort/ui` (docs/12-DESIGN-LANGUAGE.md §4, §6), so
+ * the shell and this federated remote share one theme. The named exports are
+ * kept because the widget and its components import them directly; no literal
+ * dark hex lives in this remote.
+ */
 export const palette = {
-  bg: "#0b0b0b",
-  surface: "#141414",
-  surfaceRaised: "#1a1a1a",
-  border: "#2b2b2b",
-  borderStrong: "#3a3a3a",
-  text: "#f4f1ea",
-  muted: "#a9a49a",
-  faint: "#7d776f",
-  gold: "#b8860b",
-  goldBright: "#e0b64a",
-  goldWash: "rgba(184, 134, 11, 0.14)",
-  green: "#4caf7d",
-  amber: "#e0b64a",
-  danger: "#e07a6a",
-  dangerWash: "rgba(179, 38, 30, 0.16)",
-  successWash: "rgba(76, 175, 125, 0.12)",
-  infoWash: "rgba(224, 182, 74, 0.1)",
+  paper0: color.paper0,
+  paper1: color.paper1,
+  paper2: color.paper2,
+  ink: color.ink900,
+  inkSoft: color.ink600,
+  inkFaint: color.ink400,
+  line: color.line,
+  lineSoft: color.lineSoft,
+  blue: color.blue,
+  blueWash: color.blueWash,
+  yellow: color.yellow,
+  yellowWash: color.yellowWash,
+  red: color.red,
+  redWash: color.redWash,
+  green: color.green,
+  greenWash: color.greenWash,
 } as const;
 
 export const cardStyle: CSSProperties = {
-  border: `1px solid ${palette.border}`,
-  borderRadius: 16,
-  background: palette.surface,
-  color: palette.text,
-  padding: 20,
+  border: border.structural,
+  borderRadius: radius.card,
+  background: palette.paper2,
+  color: palette.ink,
+  padding: space.xl,
   boxSizing: "border-box",
+  boxShadow: shadow.raised,
 };
 
 export const innerCardStyle: CSSProperties = {
-  border: `1px solid ${palette.border}`,
-  borderRadius: 12,
-  background: palette.surfaceRaised,
-  padding: 16,
+  border: border.structural,
+  borderRadius: radius.card,
+  background: palette.paper1,
+  color: palette.ink,
+  padding: space.lg,
   boxSizing: "border-box",
+  minWidth: 0,
 };
 
 export const eyebrowStyle: CSSProperties = {
   margin: 0,
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: 2.2,
+  fontFamily: font.body,
+  fontSize: 10,
+  fontWeight: 700,
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: palette.muted,
+  color: palette.inkFaint,
 };
 
 export const titleStyle: CSSProperties = {
-  margin: "8px 0 0",
-  fontSize: 22,
-  lineHeight: 1.2,
-  letterSpacing: -0.3,
+  margin: 0,
+  fontFamily: font.display,
+  fontSize: 28,
+  lineHeight: 1.05,
+  letterSpacing: "-0.02em",
+  fontWeight: 700,
+  color: palette.ink,
+  fontVariantNumeric: "tabular-nums",
 };
 
 export const subtitleStyle: CSSProperties = {
-  margin: "8px 0 0",
-  fontSize: 13.5,
-  lineHeight: 1.55,
-  color: palette.muted,
+  margin: 0,
+  fontFamily: font.body,
+  fontSize: 14,
+  lineHeight: 1.5,
+  color: palette.inkSoft,
 };
 
 export const sectionLabelStyle: CSSProperties = {
   margin: 0,
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: 1.2,
+  fontFamily: font.body,
+  fontSize: 10,
+  fontWeight: 700,
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: palette.faint,
+  color: palette.inkFaint,
 };
 
 export const labelStyle: CSSProperties = {
   display: "block",
   marginBottom: 6,
+  fontFamily: font.body,
   fontSize: 12,
   fontWeight: 600,
-  letterSpacing: 0.4,
-  color: palette.muted,
+  letterSpacing: "0.02em",
+  color: palette.inkSoft,
 };
 
 export const inputStyle: CSSProperties = {
   width: "100%",
+  minHeight: 48,
   boxSizing: "border-box",
-  padding: "10px 12px",
-  borderRadius: 9,
-  border: `1px solid ${palette.borderStrong}`,
-  background: palette.bg,
-  color: palette.text,
-  fontSize: 15,
-  fontFamily: "inherit",
+  padding: "11px 13px",
+  borderRadius: radius.card,
+  border: border.structural,
+  background: palette.paper0,
+  color: palette.ink,
+  fontSize: 16,
+  fontFamily: font.body,
+  fontVariantNumeric: "tabular-nums",
 };
 
 export const hintStyle: CSSProperties = {
-  margin: "6px 0 0",
+  margin: 0,
+  fontFamily: font.body,
   fontSize: 11.5,
   lineHeight: 1.45,
-  color: palette.faint,
+  color: palette.inkFaint,
 };
 
 export const errorTextStyle: CSSProperties = {
   margin: "6px 0 0",
+  fontFamily: font.body,
   fontSize: 12,
   lineHeight: 1.4,
-  color: palette.danger,
+  fontWeight: 600,
+  color: palette.red,
 };
 
 export const monoStyle: CSSProperties = {
   margin: 0,
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+  fontFamily: font.mono,
   fontSize: 11.5,
   lineHeight: 1.5,
-  color: palette.faint,
+  color: palette.inkFaint,
 };
 
 /**
- * Plain CSS (no framework, no loader) for states inline styles cannot express:
- * focus rings, hover, and a reduced-motion-safe pulse on the locked banner.
+ * Plain CSS for states inline styles cannot express: focus rings and the
+ * native disclosure marker. No looping animation — a lock is a state, not a
+ * heartbeat (docs/12 §8).
  */
 export const LIMITS_CSS = `
-.resort-limits-shell input:focus-visible {
-  outline: 2px solid #e0b64a;
-  outline-offset: 1px;
-}
-.resort-limits-shell button:focus-visible {
-  outline: 2px solid #e0b64a;
+.resort-limits-shell input:focus-visible,
+.resort-limits-shell button:focus-visible,
+.resort-limits-shell summary:focus-visible {
+  outline: 2px solid var(--hd-blue);
   outline-offset: 2px;
 }
-.resort-limits-shell button:hover:not(:disabled) {
-  filter: brightness(1.08);
+.resort-limits-shell summary {
+  list-style: none;
+  cursor: pointer;
 }
-.resort-limits-shell a {
-  color: #e0b64a;
+.resort-limits-shell summary::-webkit-details-marker {
+  display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .resort-limits-lock-dot {
-    animation: resort-limits-pulse 1.8s ease-in-out infinite;
-  }
+.resort-limits-shell .resort-limits-chevron {
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
-@keyframes resort-limits-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+.resort-limits-shell details[open] .resort-limits-chevron {
+  transform: rotate(90deg);
 }
 `;

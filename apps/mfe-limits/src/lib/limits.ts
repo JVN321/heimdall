@@ -43,6 +43,12 @@ const SIMULATE_SPEND_MUTATION = `mutation SimulateSpend($amountCents: Int!) {
   simulateSpend(amountCents: $amountCents) { ${LIMITS_SELECTION} }
 }`;
 
+const TOP_UP_MUTATION = `mutation TopUp($amountCents: Int!) {
+  topUp(amountCents: $amountCents) { cashBalanceCents amountCents }
+}`;
+
+export type TopUpResult = { cashBalanceCents: number; amountCents: number };
+
 function invalidPayload(): GraphQLRequestError {
   return new GraphQLRequestError("The server returned an unexpected play-limits payload.", {
     code: "invalid_payload",
@@ -96,6 +102,19 @@ export async function saveLimits(input: LimitsInput, idempotencyKey: string): Pr
 }
 
 /** Demo-only server write: records spend and lets the server set `locked`. */
+export async function topUp(
+  amountCents: number,
+  idempotencyKey: string,
+): Promise<TopUpResult> {
+  const data = await graphqlRequest(TOP_UP_MUTATION, { amountCents }, { idempotencyKey });
+  const result = data["topUp"];
+  if (!isRecord(result)) throw invalidPayload();
+  return {
+    cashBalanceCents: readInt(result, "cashBalanceCents"),
+    amountCents: readInt(result, "amountCents"),
+  };
+}
+
 export async function simulateSpend(
   amountCents: number,
   idempotencyKey: string,

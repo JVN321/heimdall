@@ -34,7 +34,19 @@ const LOGIN_MUTATION = `mutation Login($email: String!, $password: String!) {
   login(email: $email, password: $password) { ${ACCOUNT_FIELDS} }
 }`;
 
+const SIGNUP_MUTATION = `mutation SignUp($email: String!, $password: String!, $displayName: String!) {
+  signUp(email: $email, password: $password, displayName: $displayName) { ${ACCOUNT_FIELDS} }
+}`;
+
 const LOGOUT_MUTATION = `mutation Logout { logout }`;
+
+const CHANGE_PASSWORD_MUTATION = `mutation ChangePassword($currentPassword: String!, $newPassword: String!) {
+  changePassword(currentPassword: $currentPassword, newPassword: $newPassword)
+}`;
+
+const UPDATE_PROFILE_MUTATION = `mutation UpdateProfile($displayName: String!) {
+  updateProfile(displayName: $displayName) { ${ACCOUNT_FIELDS} }
+}`;
 
 export async function fetchMe(): Promise<Account | null> {
   const data = await graphqlRequest<{ me: Account | null }>(ME_QUERY);
@@ -54,6 +66,38 @@ export async function login(input: { email: string; password: string }): Promise
   return data.login;
 }
 
+/** Public self-registration. The server always creates a GUEST in the demo group. */
+export async function signUp(input: {
+  email: string;
+  password: string;
+  displayName: string;
+}): Promise<Account> {
+  const data = await graphqlRequest<{ signUp: Account }>(SIGNUP_MUTATION, {
+    email: input.email,
+    password: input.password,
+    displayName: input.displayName,
+  });
+  return data.signUp;
+}
+
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<boolean> {
+  const data = await graphqlRequest<{ changePassword: boolean }>(
+    CHANGE_PASSWORD_MUTATION,
+    input,
+  );
+  return data.changePassword;
+}
+
+export async function updateProfile(displayName: string): Promise<Account> {
+  const data = await graphqlRequest<{ updateProfile: Account }>(UPDATE_PROFILE_MUTATION, {
+    displayName,
+  });
+  return data.updateProfile;
+}
+
 export async function logout(): Promise<void> {
   await graphqlRequest<{ logout: boolean }>(LOGOUT_MUTATION);
 }
@@ -69,5 +113,6 @@ export const DEMO_PASSWORD = "demo1234";
 export const demoAccounts: readonly DemoAccount[] = [
   { label: "Guest", email: "guest@demo.resort", detail: "Ava Chen · Gold member" },
   { label: "Staff", email: "staff@demo.resort", detail: "Marina Bay front desk" },
-  { label: "Admin", email: "admin@demo.resort", detail: "Group-wide operations" },
+  { label: "Property", email: "padmin@demo.resort", detail: "Marina Bay operations" },
+  { label: "Group", email: "admin@demo.resort", detail: "All properties" },
 ];

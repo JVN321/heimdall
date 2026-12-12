@@ -153,6 +153,8 @@ export const loyaltyWallets = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     points: integer("points").notNull().default(0),
     tierCredits: integer("tier_credits").notNull().default(0),
+    /** Stored value in cents, topped up by the guest. Separate from loyalty points. */
+    cashBalanceCents: integer("cash_balance_cents").notNull().default(0),
     tier: tierEnum("tier").notNull().default("SILVER"),
     version: bigint("version", { mode: "number" }).notNull().default(1),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -160,6 +162,7 @@ export const loyaltyWallets = pgTable(
   (t) => [
     check("wallet_points_non_negative", sql`${t.points} >= 0`),
     check("wallet_credits_non_negative", sql`${t.tierCredits} >= 0`),
+    check("wallet_cash_balance_non_negative", sql`${t.cashBalanceCents} >= 0`),
   ],
 );
 
@@ -190,6 +193,28 @@ export const loyaltyLedger = pgTable(
     index("ledger_account_idx").on(t.accountId, t.createdAt),
     index("ledger_property_idx").on(t.propertyId, t.createdAt),
     check("ledger_points_positive", sql`${t.points} > 0`),
+  ],
+);
+
+/**
+ * Append-only record of real stored-value top-ups. The unique idempotency key
+ * is the replay guard: a retried request must never credit cash twice.
+ */
+export const walletTopups = pgTable(
+  "wallet_topups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    amountCents: integer("amount_cents").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("wallet_topups_idempotency_uq").on(t.idempotencyKey),
+    index("wallet_topups_account_idx").on(t.accountId, t.createdAt),
+    check("wallet_topups_amount_positive", sql`${t.amountCents} > 0`),
   ],
 );
 
@@ -392,6 +417,7 @@ export type Property = typeof properties.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type LoyaltyWallet = typeof loyaltyWallets.$inferSelect;
 export type LedgerEntry = typeof loyaltyLedger.$inferSelect;
+export type WalletTopup = typeof walletTopups.$inferSelect;
 export type EarnRuleRow = typeof earnRules.$inferSelect;
 export type BoostBandRow = typeof boostBands.$inferSelect;
 export type EarnThresholdRow = typeof earnThresholds.$inferSelect;

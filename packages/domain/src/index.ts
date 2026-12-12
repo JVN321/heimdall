@@ -62,3 +62,11 @@ export const queryKeys = {
   shows: (propertyId: string) => ["shows", propertyId] as const,
   limits: (accountId: string) => ["limits", accountId] as const,
 } as const;
+
+export {
+  getNativeBridge,
+  isStepUpAvailable,
+  stepUp,
+  type NativeBridge,
+  type StepUpResult,
+} from "./step-up.js";

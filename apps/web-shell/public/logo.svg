@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Heimdall">
+  <title>Heimdall — the gate</title>
+  <rect width="512" height="512" fill="#FBF8F2"/>
+  <rect x="64" y="96" width="88" height="320" fill="#1040C0"/>
+  <rect x="360" y="96" width="88" height="320" fill="#14110D"/>
+  <rect x="152" y="216" width="208" height="88" fill="#14110D"/>
+  <circle cx="304" cy="136" r="48" fill="#D02020"/>
+</svg>

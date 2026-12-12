@@ -6,11 +6,13 @@
  * `/remotes/<name>/`, which is exactly what the shell's production remote URLs
  * expect (`/remotes/mfe-loyalty/remoteEntry.js`).
  */
-import { cp, mkdir, rm, stat } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const REMOTES = ["mfe-loyalty", "mfe-shows", "mfe-limits"];
+export const NATIVE_BRIDGE_SRC = 'src="/native-bridge.js"';
+export const NATIVE_BRIDGE_TAG = '<script src="/native-bridge.js" defer></script>';
 
 async function requireDir(path, label) {
   try {
@@ -65,6 +67,23 @@ export async function assembleWww({ appsDir, wwwDir }) {
 
   for (const [remote, dist] of remoteDirs) {
     await cp(dist, resolve(wwwDir, "remotes", remote), { recursive: true });
+  }
+
+  // The WebView loads the shell bundle, and apps must not import another app,
+  // so the camera bridge is injected as a plain script at boot. It is a no-op
+  // outside a native platform.
+  const bridgeSource = resolve(appsDir, "web-shell", "public", "native-bridge.js");
+  try {
+    await cp(bridgeSource, resolve(wwwDir, "native-bridge.js"));
+    const indexPath = resolve(wwwDir, "index.html");
+    const html = await readFile(indexPath, "utf8");
+    if (!html.includes(NATIVE_BRIDGE_SRC) && html.includes("</body>")) {
+      await writeFile(indexPath, html.replace("</body>", `  ${NATIVE_BRIDGE_TAG}\n  </body>`), "utf8");
+    }
+  } catch {
+    // A shell build without the bridge still ships; the Desk falls back to the
+    // still-capture input, so this is a warning, not a failed assembly.
+    console.warn("[assemble-www] native camera bridge not injected (source missing)");
   }
 
   console.log(

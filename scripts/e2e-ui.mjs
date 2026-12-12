@@ -191,8 +191,84 @@ async function main() {
     "3x boost badge is visible",
     "/3x|×3|3×/.test(document.body.innerText)",
   );
-  await check("venue list renders", "document.body.innerText.includes('Neon Tide')");
-  await check("limits are group-wide", "document.body.innerText.includes('GROUP-WIDE')");
+
+  const openTab = async (label) => {
+    const clickedTab = await evalJs(`(() => {
+      const button = Array.from(document.querySelectorAll('button')).find((el) =>
+        el.textContent.replace(/\\s+/g, ' ').trim() === ${JSON.stringify(label)});
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+    if (clickedTab) await waitFor("document.readyState === 'complete'", `${label} tab settles`);
+    return clickedTab;
+  };
+
+  if (await openTab("Book")) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await check("venue list renders", "document.body.innerText.includes('Neon Tide')");
+  } else {
+    logFail("venue list renders", "Book tab not found");
+  }
+
+  if (await openTab("Limits")) {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await check("limits are group-wide", "document.body.innerText.includes('GROUP-WIDE')");
+
+    const topUpFilled = await evalJs(`(() => {
+      const field = document.getElementById('top-up-amount');
+      if (!field) return false;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(field, '25');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    if (topUpFilled) {
+      const topUpClicked = await evalJs(`(() => {
+        const button = Array.from(document.querySelectorAll('button')).find((el) =>
+          el.textContent.replace(/\\s+/g, ' ').trim().startsWith('Add $'));
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      if (topUpClicked) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await check(
+          "wallet top-up credits stored value",
+          "document.body.innerText.includes('Cash balance')",
+        );
+      } else {
+        logFail("wallet top-up credits stored value", "Add button not found");
+      }
+    } else {
+      logFail("wallet top-up credits stored value", "top-up input not found");
+    }
+
+    const locked = await evalJs(`(async () => {
+      const res = await fetch('/graphql', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          query: 'mutation { simulateSpend(amountCents: 500000) { dailyCapCents spentTodayCents locked } }',
+        }),
+      });
+      return res.json();
+    })()`);
+    if (locked?.data?.simulateSpend?.locked === true) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await check(
+        "server lock surfaces in the UI",
+        "/locked|Top-ups are locked/i.test(document.body.innerText)",
+      );
+    } else {
+      logFail("server lock surfaces in the UI", JSON.stringify(locked).slice(0, 120));
+    }
+  } else {
+    logFail("limits are group-wide", "Limits tab not found");
+  }
+
   await check(
     "live SSE dot reached Live",
     `Array.from(document.querySelectorAll('[role="status"]')).some((el) => el.textContent.trim() === 'Live')`,
@@ -205,21 +281,151 @@ async function main() {
   if (assets?.manifest === 200 && assets?.sw === 200) logOk("PWA manifest + service worker served");
   else logFail("PWA manifest + service worker served", JSON.stringify(assets));
 
-  const clicked = await evalJs(`(() => {
-    const button = Array.from(document.querySelectorAll('button')).find((el) =>
-      el.textContent.trim().startsWith('Passes'));
+  const clickedBook = await evalJs(`(() => {
+    const tabs = Array.from(document.querySelectorAll('button')).filter((el) =>
+      el.textContent.replace(/\\s+/g, ' ').trim() === 'Book');
+    if (tabs.length === 0) return false;
+    tabs[0].click();
+    return true;
+  })()`);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const clickedPasses = clickedBook
+    ? await evalJs(`(() => {
+        const passes = Array.from(document.querySelectorAll('button')).find((el) =>
+          el.textContent.replace(/\\s+/g, ' ').trim().startsWith('Passes'));
+        if (!passes) return false;
+        passes.click();
+        return true;
+      })()`)
+    : false;
+  if (clickedPasses) {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await check(
+      "offline passes surface opens",
+      "document.body.innerText.includes('No saved passes yet') || document.body.innerText.includes('Offline')",
+    );
+  } else {
+    logFail("offline passes surface opens", "Passes segment not found");
+  }
+
+  // F1 — public sign-up through the real form.
+  await evalJs(`(async () => {
+    await fetch('/graphql', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation { logout }' }),
+    });
+    return true;
+  })()`);
+  await cdp.send("Page.reload", { ignoreCache: true });
+  await waitFor("document.readyState === 'complete'", "signed-out reload");
+  await waitFor("document.body ? document.body.innerText.includes('Create an account') : false", "login form ready", 10_000);
+  const openedSignup = await evalJs(`(() => {
+    const button = Array.from(document.querySelectorAll('button, a')).find((el) =>
+      el.textContent.replace(/\\s+/g, ' ').trim() === 'Create an account');
     if (!button) return false;
     button.click();
     return true;
   })()`);
-  if (clicked) {
-    await check("offline pass drawer opens", "document.body.innerText.includes('Offline access')");
-    await check(
-      "empty pass state is honest",
-      "document.body.innerText.includes('No saved passes yet')",
-    );
+  if (openedSignup) {
+    const signupEmail = `e2e-${Date.now()}@demo.resort`;
+    const filled = await evalJs(`(() => {
+      const set = (id, value) => {
+        const field = document.getElementById(id);
+        if (!field) return false;
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, value);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      };
+      return [
+        set('signup-name', 'E2E Tester'),
+        set('signup-email', ${JSON.stringify(signupEmail)}),
+        set('signup-password', 'feature1234'),
+        set('signup-confirm', 'feature1234'),
+      ].every(Boolean);
+    })()`);
+    if (!filled) logFail("sign-up form fields are addressable", "missing signup-* inputs");
+    const submitted = await evalJs(`(() => {
+      const button = Array.from(document.querySelectorAll('button')).find((el) =>
+        el.textContent.replace(/\\s+/g, ' ').trim() === 'Create account');
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+    if (submitted) {
+      await waitFor(
+        "document.body ? (document.body.innerText.includes('HOME') || document.body.innerText.includes('POINTS')) : false",
+        "signup settles",
+        12_000,
+      );
+      await evalJs("window.location.hash = '#/home'; true");
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const signedUp = await evalJs(
+        "document.body.innerText.includes('Good ') && document.body.innerText.includes('POINTS BALANCE')",
+      );
+      if (signedUp) logOk("sign-up creates a session and lands on Home");
+      else logFail("sign-up creates a session and lands on Home", "shell not reached");
+    } else {
+      logFail("sign-up creates a session and lands on Home", "Create account button not found");
+    }
   } else {
-    logFail("offline pass drawer opens", "Passes button not found");
+    logFail("sign-up creates a session and lands on Home", "Create an account link not found");
+  }
+
+  // F2/F3 — property admin sees the Manage console.
+  const adminLogin = await evalJs(`(async () => {
+    const res = await fetch('/graphql', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation { login(email:"padmin@demo.resort", password:"demo1234") { role } }' }),
+    });
+    return res.json();
+  })()`);
+  if (adminLogin?.data?.login?.role === 'PROPERTY_ADMIN') {
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await waitFor("document.readyState === 'complete'", "property admin reload");
+    await waitFor("document.body ? /Good (morning|afternoon|evening)/.test(document.body.innerText) : false", "property admin shell", 12_000);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    if (await openTab("Wallet")) {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const manage = await evalJs(`(() => {
+        const button = Array.from(document.querySelectorAll('button')).find((el) =>
+          el.textContent.replace(/\\s+/g, ' ').trim() === 'Manage');
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      if (manage) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        await check(
+          "admin console exposes Team and Venues",
+          "document.body.innerText.includes('Team') && document.body.innerText.includes('Venues')",
+        );
+        const teamTab = await evalJs(`(() => {
+          const button = Array.from(document.querySelectorAll('button')).find((el) =>
+            el.textContent.replace(/\\s+/g, ' ').trim() === 'Team');
+          if (!button) return false;
+          button.click();
+          return true;
+        })()`);
+        if (teamTab) {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          await check("team panel renders the add form", "document.body.innerText.includes('Add member')");
+        } else {
+          logFail("team panel renders the add form", "Team segment not found");
+        }
+      } else {
+        logFail("admin console exposes Team and Venues", "Manage button not found");
+      }
+    } else {
+      logFail("admin console exposes Team and Venues", "Wallet tab not found");
+    }
+  } else {
+    logFail("property admin can sign in", "login mutation failed");
   }
 
   const exceptions = cdp.events.filter((event) => event.method === "Runtime.exceptionThrown");

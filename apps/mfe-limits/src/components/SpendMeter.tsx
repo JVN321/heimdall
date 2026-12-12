@@ -1,98 +1,112 @@
+import { Pill, ProgressBar, type BarTone, type PillTone } from "@resort/ui";
+
 import { formatCents } from "../lib/format.js";
 import { isCapReached, spendPercent, type PlayLimits } from "../lib/limits.js";
-import { innerCardStyle, palette, sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
+import { hintStyle, innerCardStyle, palette, sectionLabelStyle, titleStyle } from "../theme.js";
 
-type MeterTone = "green" | "amber" | "red";
+export type MeterStatus = {
+  /** The state as a word, so colour is never the only carrier of meaning. */
+  word: string;
+  /** Pill and bar share one tone: blue < 80%, yellow 80–99%, red locked/cap. */
+  tone: PillTone;
+  bar: BarTone;
+};
 
-function toneFor(limits: PlayLimits, percent: number): MeterTone {
-  if (limits.locked || isCapReached(limits)) return "red";
-  return percent >= 80 ? "amber" : "green";
+export function meterStatus(limits: PlayLimits, percent: number): MeterStatus {
+  if (limits.locked) return { word: "Locked", tone: "red", bar: "red" };
+  if (isCapReached(limits)) return { word: "Cap reached", tone: "red", bar: "red" };
+  if (limits.dailyCapCents === null) return { word: "No cap", tone: "quiet", bar: "ink" };
+  if (percent >= 80) return { word: "Near cap", tone: "yellow", bar: "yellow" };
+  return { word: "Within limit", tone: "blue", bar: "blue" };
 }
 
-const toneColor: Record<MeterTone, string> = {
-  green: palette.green,
-  amber: palette.amber,
-  red: palette.danger,
-};
-
-const toneLabel: Record<MeterTone, string> = {
-  green: "Under 80% of cap",
-  amber: "80% or more of cap",
-  red: "Cap reached or locked",
-};
-
+/**
+ * One prominent cap bar. The server owns the numbers; this card only prints
+ * them and never derives a second counter.
+ */
 export function SpendMeter({ limits }: { limits: PlayLimits }) {
   const percent = spendPercent(limits);
-  const tone = toneFor(limits, percent);
-  const color = toneColor[tone];
-  const width = limits.dailyCapCents === null ? 0 : Math.min(100, Math.max(0, percent));
-  const capReached = isCapReached(limits);
+  const status = meterStatus(limits, percent);
+  const hasCap = limits.dailyCapCents !== null;
+  const remaining = hasCap
+    ? Math.max(0, (limits.dailyCapCents ?? 0) - limits.spentTodayCents)
+    : null;
 
   return (
     <section style={innerCardStyle} aria-labelledby="limits-meter-heading">
       <div
         style={{
           display: "flex",
-          alignItems: "baseline",
+          alignItems: "flex-start",
           justifyContent: "space-between",
-          gap: 10,
+          gap: 12,
         }}
       >
         <div>
-          <p style={sectionLabelStyle}>Daily spend meter</p>
-          <h3 id="limits-meter-heading" style={{ ...titleStyle, fontSize: 18 }}>
-            {limits.dailyCapCents === null ? "No cap set" : `${percent}% of your daily cap`}
+          <p style={sectionLabelStyle}>Daily cap</p>
+          <h3 id="limits-meter-heading" style={{ ...titleStyle, fontSize: 20, marginTop: 4 }}>
+            {hasCap ? `${percent}% used` : "No cap set"}
           </h3>
         </div>
-        <span
-          aria-hidden="true"
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: "50%",
-            background: color,
-            boxShadow: `0 0 0 4px ${color}22`,
-            flexShrink: 0,
-          }}
+        <Pill tone={status.tone}>{status.word}</Pill>
+      </div>
+
+      <div style={{ marginTop: 14 }}>
+        <ProgressBar
+          value={hasCap ? Math.min(100, Math.max(0, percent)) / 100 : 0}
+          tone={status.bar}
+          height={14}
+          label="Spent today against the group-wide cap"
+          valueText={
+            hasCap
+              ? `${formatCents(limits.spentTodayCents)} of ${formatCents(limits.dailyCapCents ?? 0)}`
+              : `${formatCents(limits.spentTodayCents)} spent`
+          }
         />
       </div>
 
-      <p style={{ ...subtitleStyle, marginTop: 10, fontSize: 14, color: palette.text }}>
-        <strong>{formatCents(limits.spentTodayCents)}</strong>{" "}
-        {limits.dailyCapCents === null
-          ? "spent today · no cap configured"
-          : `of ${formatCents(limits.dailyCapCents)} spent today`}
-      </p>
-
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.min(100, Math.max(0, percent))}
-        aria-label="Daily spend against the group-wide cap"
+      <dl
         style={{
-          marginTop: 10,
-          height: 10,
-          borderRadius: 999,
-          background: "#222",
-          overflow: "hidden",
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 12,
+          margin: "14px 0 0",
         }}
       >
-        <div
-          style={{
-            width: `${width}%`,
-            height: "100%",
-            borderRadius: 999,
-            background: color,
-            transition: "width 320ms ease, background 320ms ease",
-          }}
-        />
-      </div>
+        <div>
+          <dt style={hintStyle}>Remaining</dt>
+          <dd
+            style={{
+              margin: "2px 0 0",
+              fontFamily: "inherit",
+              fontSize: 18,
+              fontWeight: 700,
+              fontVariantNumeric: "tabular-nums",
+              color: palette.ink,
+            }}
+          >
+            {remaining === null ? "—" : formatCents(remaining)}
+          </dd>
+        </div>
+        <div>
+          <dt style={hintStyle}>Daily cap</dt>
+          <dd
+            style={{
+              margin: "2px 0 0",
+              fontFamily: "inherit",
+              fontSize: 18,
+              fontWeight: 700,
+              fontVariantNumeric: "tabular-nums",
+              color: palette.ink,
+            }}
+          >
+            {hasCap ? formatCents(limits.dailyCapCents ?? 0) : "None"}
+          </dd>
+        </div>
+      </dl>
 
-      <p style={{ margin: "10px 0 0", fontSize: 11.5, color: palette.faint }}>
-        <span style={{ color }}>{toneLabel[tone]}</span> · green &lt; 80%, amber ≥ 80%, red once the
-        cap is reached or the server lock is set.
-        {capReached ? " Top-ups are blocked now." : ""}
+      <p style={{ ...hintStyle, marginTop: 12 }}>
+        {status.word}: spending is recorded by the server at every property.
       </p>
     </section>
   );

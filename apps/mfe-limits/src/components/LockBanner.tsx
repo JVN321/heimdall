@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
+import { Icon } from "@resort/ui";
 
 import type { PlayLimits } from "../lib/limits.js";
-import { monoStyle, palette } from "../theme.js";
+import { hintStyle, palette, sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
 
 export type NoticeTone = "success" | "danger" | "info";
 
 /**
  * Red lock banner. It renders whenever the server flag is set *or* the server
- * spend has reached the cap, per the packet: the UI must never wait for
- * `locked` alone while the numbers already prove the cap is hit.
+ * spend has reached the cap: the UI must never wait for `locked` alone while
+ * the numbers already prove the cap is hit. The reason stays visible.
  */
 export function LockBanner({
   limits,
@@ -19,81 +20,63 @@ export function LockBanner({
 }) {
   return (
     <section
-      role="alert"
+      role="status"
       aria-labelledby="limits-lock-heading"
       style={{
-        border: `1px solid ${palette.danger}`,
-        borderRadius: 12,
-        background: palette.dangerWash,
-        padding: 16,
+        border: `2px solid ${palette.red}`,
+        borderLeftWidth: 8,
+        borderRadius: 2,
+        background: palette.paper2,
+        padding: 14,
         display: "grid",
         gap: 6,
+        boxSizing: "border-box",
       }}
     >
       <p
         style={{
-          margin: 0,
+          ...sectionLabelStyle,
           display: "flex",
           alignItems: "center",
-          gap: 8,
-          fontSize: 11,
-          fontWeight: 700,
-          letterSpacing: 1.6,
-          textTransform: "uppercase",
-          color: palette.danger,
+          gap: 6,
+          color: palette.red,
         }}
       >
-        <span
-          className="resort-limits-lock-dot"
-          aria-hidden="true"
-          style={{
-            width: 9,
-            height: 9,
-            borderRadius: "50%",
-            background: palette.danger,
-            boxShadow: `0 0 0 4px ${palette.danger}22`,
-          }}
-        />
-        Server-authoritative lock
+        <Icon name="lock" size={14} /> Locked by the server
       </p>
-      <h3 id="limits-lock-heading" style={{ margin: 0, fontSize: 18, color: palette.text }}>
-        Top-ups locked
+      <h3 id="limits-lock-heading" style={{ ...titleStyle, fontSize: 18 }}>
+        Top-ups are blocked
       </h3>
-      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: palette.text }}>
-        {blockedReason}
+      <p style={{ ...subtitleStyle, color: palette.ink }}>
+        {limits.locked
+          ? "The server lock stays set until support resets it."
+          : "Today's spend has reached your cap, so top-ups are blocked until tomorrow."}
       </p>
-      <p style={{ ...monoStyle, marginTop: 2 }}>
-        locked={String(limits.locked)} · spentTodayCents={limits.spentTodayCents} · dailyCapCents=
-        {limits.dailyCapCents === null ? "null" : limits.dailyCapCents}
-      </p>
+      <p style={hintStyle}>Server reason: {blockedReason}</p>
     </section>
   );
 }
 
 export function StatusNotice({ tone, children }: { tone: NoticeTone; children: ReactNode }) {
-  const background =
-    tone === "danger"
-      ? palette.dangerWash
-      : tone === "success"
-        ? palette.successWash
-        : palette.infoWash;
-  const color =
-    tone === "danger" ? palette.danger : tone === "success" ? palette.green : palette.goldBright;
+  const accent = tone === "danger" ? palette.red : tone === "success" ? palette.green : palette.blue;
+  const word = tone === "danger" ? "Error" : tone === "success" ? "Saved" : "Note";
+
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
       aria-live="polite"
       style={{
-        border: `1px solid ${color}66`,
-        borderRadius: 10,
-        background,
+        border: `2px solid ${palette.line}`,
+        borderLeft: `8px solid ${accent}`,
+        borderRadius: 2,
+        background: palette.paper2,
         padding: "10px 12px",
-        fontSize: 13,
-        lineHeight: 1.5,
-        color: palette.text,
+        display: "grid",
+        gap: 2,
       }}
     >
-      {children}
+      <span style={{ ...sectionLabelStyle, color: accent }}>{word}</span>
+      <span style={{ fontSize: 14, lineHeight: 1.5, color: palette.ink }}>{children}</span>
     </div>
   );
 }

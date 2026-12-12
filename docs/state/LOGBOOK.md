@@ -527,3 +527,175 @@ installed on the emulator for manual testing while the stack is up.
 (adapters only). The emulator test covers the WebView UI and API, not those plugins.
 
 ---
+
+## 2026-12-12 18:45 IST — Redesign wave R0–R6 (Bauhaus, light-first, real QR)
+
+**Design:** `docs/12-DESIGN-LANGUAGE.md` defines "The Watchman": light paper palette, three
+primaries as signals (red = stop, yellow = boost, blue = action), 2 px borders, 0–2 px radii,
+hard shadows, Space Grotesk + Inter, 20 hand-drawn line icons, and "The Gate" mark. `docs/13-REDESIGN-PLAN.md`
+holds the R-ladder and the P7/P8 continuation packets. Planner of record: Hydrogen (plan file at
+`.swarm/plans/r1-r6-redesign.md`).
+
+**Shell (R1):** app bar with mark/property/theme/account, role-aware 5-tab phone nav
+(Home · Wallet · Book · Limits · Desk for staff), desktop rail, new summary Home, poster login,
+account sheet with property switcher and theme toggle (`heimdall.theme`, OS fallback).
+
+**MFEs (R2–R4):** Wallet hero + 3-up perk scroller + collapsed ledger in a sheet; Book segmented
+Tonight/Bookings/Passes + filter chips + venue sheet with seat stepper and one blue action;
+Limits status sentence + cap bar + timer ring + one "Adjust limit" sheet, demo tools collapsed.
+All queries/mutations/idempotency and the group-wide invariant unchanged.
+
+**Pass (R5):** `qrcode-generator` produces real model-2 QR; `hd1:<reservationId>:<exp>:<hmac>` is
+HMAC-SHA256 over reservation|account|property|exp, 24 h TTL, verified in the BFF before the atomic
+check-in. `jsqr` decodes still frames; scan order is native bridge → BarcodeDetector → file capture
+→ manual id. `assemble-www.mjs` injects `native-bridge.js` into the APK so `window.HeimdallNative`
+exists at boot.
+
+**Commands / results:**
+- `pnpm typecheck` → 13/13 · `pnpm lint` → 13/13 · `pnpm test` → 13/13 packages green
+- `pnpm test:pass` → 18/18 (token round-trip, tamper, expiry, wrong scope, QR shape, jsQR round-trip)
+- `pnpm smoke:pass` → 15/15 (booking issues token, credit once, replay zero, tamper `pass_invalid`,
+  cross-property `forbidden`)
+- `pnpm smoke:ui` → 16/16 (Home 12,400/GOLD, ×3, Book, GROUP-WIDE, Live, PWA, Passes)
+- `pnpm screens` → 9 captures at 390×844 and 1440×900, light + dark
+
+**Next:** rebuild the APK (bridge injection), one emulator camera photo, `pnpm test:all`, tag the
+redesign, then P7/P8.
+
+## 2026-12-12 18:20 IST — Capacitor QR/auth verification (Android 17 emulator)
+
+**APK (live mode B):** rebuilt with `CAP_SERVER_URL=http://localhost:3000`, `adb reverse`
+3000–3003, installed on `Medium_Phone`. The WebView loads the light login poster and the new
+shell end to end (no offline card).
+
+**Auth:** guest demo chip → cookie session → Home 12,400/GOLD, ×3 boost, SSE `Live`; account
+sheet → sign out → staff chip → staff Home/Desk only.
+
+**Camera + check-in:** the first scan attempt said *Camera permission was denied* because the
+manifest only declared `INTERNET`. Added `android.permission.CAMERA` +
+`<uses-feature android:name="android.hardware.camera" android:required="false"/>`, rebuilt and
+re-granted the permission. **Scan pass** then opened the live camera preview in the WebView
+(emulator virtual-scene checkerboard). Manual entry checked in a real reservation
+(`Checked in · +825 pts`) and the second tap showed **Already checked in** — replay protection
+works through the APK, not just the API.
+
+**Evidence:** `docs/screens/desk-checkin-android.png` (1080×2400). APK reverted to the bundled
+build afterwards (13,738,247 B). Remaining manual step: biometric prompt and a printed-QR photo
+through the emulator camera.
+
+## 2026-12-12 18:30 IST — Redesign gate (final)
+
+```
+pnpm typecheck   → 13/13 exit 0
+pnpm lint        → 13/13 exit 0
+pnpm test        → 13/13 packages green
+pnpm test:pass   → 18/18
+pnpm smoke:api   → 11/11
+pnpm smoke:pass  → 15/15
+pnpm smoke:ui    → 16/16
+pnpm build       → 13/13
+pnpm screens     → 9 web captures (390×844 / 1440×900, light + dark)
+```
+
+APK rebuilt bundled (13,738,247 B) after adding `android.permission.CAMERA`; emulator flow
+(login/Home/tabs/Desk camera/manual check-in/replay) recorded above. Next: P7 legacy and P8
+observability packets in `docs/13-REDESIGN-PLAN.md` §7.
+
+## 2026-12-12 18:40 IST — Checklist re-verified against the feature wave
+
+**Correction to the 18:30 entry:** the UI smoke grew after the F1–F3 feature wave; it now runs
+**25 checks**, not 16. Re-ran on a fresh seed:
+
+```
+pnpm db:reset && pnpm db:seed   → 3 properties, 4 accounts, 7 venues, 3 perks, 2 ledger rows
+pnpm smoke:features             → 25/25
+pnpm smoke:pass                 → 15/15
+pnpm smoke:ui                   → 25/25
+```
+
+`smoke:ui` asserts the **seeded** guest balance of 12,400, so it fails if a check-in already
+credited the guest; reset first. One transient Team-panel timeout passed on a clean rerun.
+`docs/DEMO-CHECKLIST.md` rewritten as v2 (sign-up, team, venue creation, real QR, Desk, property
+admin, theme, mobile bridge).
+
+## 2026-12-12 19:15 IST — Feature completion wave (F1–F6)
+
+**F1 sign-up:** `signUp` creates a GUEST + empty wallet + `account.created` in one transaction and
+sets the session cookie. Login screen gains a real sign-up mode; Android emulator signup landed on
+Home as SILVER 0.
+
+**F2 team:** `team` / `createTeamMember` / `setTeamMemberActive` with server-enforced scope
+(property admin → STAFF at own property only; group admin → STAFF/PROPERTY_ADMIN anywhere; no
+GUEST/GROUP_ADMIN creation; no self-lockout). Wallet → Manage → Team. Seeded `padmin@demo.resort`.
+
+**F3 venues:** `createVenue` + admin form; `remaining = capacity`, unique slug, `show.created`
+outbox. New venue is immediately bookable.
+
+**F5 native:** `BiometricPlugin` (`BiometricPrompt`, `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`) runs on
+the fragment host main thread. `stepUp()` gates limit saves and perk redemption; verified on the
+emulator: prompt window appeared, cancel produced "Device check cancelled — the limits were not
+changed." `native-bridge.js` now ships in `web-shell/public` and is injected into `www`, so live
+and bundled modes both have the bridge. Desk scan opened the native camera, captured a still and
+jsQR reported "No QR code found" on a blank scene (honest decode path).
+
+**Gates:** typecheck/lint/test/build 13/13; core 50, bff-web 29; `test:pass` 18;
+`smoke:features` 25; `smoke:admin` 3; `smoke:pass` 15; `smoke:ui` 25; `smoke:api` 11;
+`pnpm screens` (phone/desktop, light/dark); emulator walkthrough screenshots in `docs/screens/mobile-*.png`.
+
+**Still honest gaps:** password reset/profile edit, venue edit/delete, team role/password change,
+payments, push, earn-rate editor.
+
+## 2026-12-12 19:40 IST — Caveat closure wave (F7/F8)
+
+- **Bridge injection** fixed: `NATIVE_BRIDGE_SRC` (detection) vs `NATIVE_BRIDGE_TAG` (real `<script defer>`);
+  `web-shell/public/native-bridge.js` is served in live mode and copied into `www`. One tag on disk.
+- **Biometric step-up** now gates limit saves and perk redemption; the failure notice renders **inside**
+  the limit sheet. Desktop only prompts when a platform authenticator exists; otherwise the sheet says
+  "Device check unavailable here" and proceeds. Native unavailable/cancel fails closed.
+- **Server override** is functional: **Use this server** navigates the WebView to that origin
+  (same-origin GraphQL/SSE/cookies); **Test connection** only probes.
+- **Admin editing:** `updateTeamMember` (name/role/password), `changePassword`, `updateProfile`,
+  `updateVenue`, `deleteVenue` (+ UI edit/delete and Profile & security).
+- **Top-up:** `wallet_topups` + `cash_balance_cents`, `topUp` mutation, limit/cap guard, idempotent replay,
+  real Limits panel (not a demo guard).
+- **Expired pass:** `Reservation.expiredPassToken` (genuinely expired signed token); Passes → Preview
+  expired renders the red state; `smoke:pass` confirms `pass_expired`.
+- **Show.capacity** exposed so venue edits prefill the true capacity; sold-seat guard kept.
+- **SSE labels:** parse Debezium `event_type` (snake_case) so toasts stop saying `DOMAIN.*.UNKNOWN`.
+
+Gates: core 74, bff-web 51, features 28, pass 16, UI 27, admin 3, API 11; typecheck/lint/test/build 13/13.
+
+## 2026-12-12 19:45 IST — Reviewer feedback closed
+
+- Limit step-up failures now render **inside** the Adjust limit sheet (`sheetNotice`,
+  `stepUpPending`), and the sheet shows an explicit info notice when the browser has no platform
+  authenticator. Emulator cancel proof: "Device check cancelled — the limits were not changed."
+- Top-up locks `play_limits` FOR UPDATE before the wallet (no cap/lock race with `recordSpend`) and
+  rejects key reuse with a different amount; +1 core test (75).
+- `updateVenue` locks the show row FOR UPDATE (no sold-seat race); capacity is now exposed on
+  `Show` so the edit form prefills the true size.
+- SSE labels cover `wallet.topup`, `show.*`, `account.*`; no duplicates.
+- Checklist later sections updated (edit/delete, server override, counts 28/16/27/9, 163 tests).
+- `smoke:admin` is now 9 checks (venue create/edit/delete, member create/edit, profile + password).
+- Bundled APK rebuilt (15,535,209 B) with exactly one `<script src="/native-bridge.js" defer>`.
+
+## 2026-12-12 19:55 IST — Checklist v3 (per-screen coverage for F7/F8)
+
+The feature summary at the top of `docs/DEMO-CHECKLIST.md` was already updated, but the
+per-screen checks still stopped at the F1–F6 behaviour. Added:
+
+- **A3.6–A3.11** Profile & security: display-name save, wrong current password, 8-char rule,
+  change + re-login, self-only scope.
+- **B3.5 / B7.19** Step-up prompt, cancel-blocks-write, unsupported-browser fallback.
+- **B6.7–B6.8** Preview expired → red pass → `pass_expired` at the Desk.
+- **B7.5–B7.8** Real top-up success, cash balance, $1–$5,000 validation, replay (moved before
+  the cap lock so the happy path is testable).
+- **D3.13–D3.17** Team edit: rename, password reset, group-admin role change, validation.
+- **D4.8–D4.13** Venue edit, capacity-below-sold guard, delete, booked-venue delete refusal.
+- **G12a–G12d** Step-up cancel, top-up guard, venue-delete guard, team-edit scope.
+- Sign-off rows and optional recording inserts for top-up/edit/profile.
+
+Re-verified on a clean seed: `smoke:features` 28/28, `smoke:pass` 16/16, `smoke:admin` 9/9,
+`smoke:ui` 27/27. **Caveat:** `smoke:admin` edits/deletes the first upcoming venue; if a
+previous smoke booked it, delete correctly refuses and the test reports "row still present".
+Reset between the smokes.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160" role="img" aria-label="Heimdall">
+  <title>Heimdall</title>
+  <rect width="640" height="160" fill="#FBF8F2"/>
+  <g transform="translate(24 28) scale(1.62)">
+    <rect x="8" y="12" width="11" height="40" fill="#1040C0"/>
+    <rect x="45" y="12" width="11" height="40" fill="#14110D"/>
+    <rect x="19" y="27" width="26" height="11" fill="#14110D"/>
+    <circle cx="38" cy="17" r="6" fill="#D02020"/>
+  </g>
+  <text x="152" y="96" font-family="'Space Grotesk','Inter',Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.4" fill="#14110D">HEIMDALL</text>
+  <text x="154" y="124" font-family="'Inter',Arial,sans-serif" font-size="13" font-weight="600" letter-spacing="4.2" fill="#5A5247">THE WATCHMAN FOR YOUR POINTS</text>
+</svg>

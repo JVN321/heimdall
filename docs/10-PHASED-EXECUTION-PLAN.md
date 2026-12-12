@@ -193,6 +193,18 @@ A phase starts only when the previous gate is green and its tag exists (`phase-N
 | **Lanes** | L5 |
 | **Estimate** | 2 h |
 
+### P6.5 — Redesign wave R1–R6 (light-first Bauhaus)
+
+| | |
+| --- | --- |
+| **Goal** | Replace the dark, scroll-heavy P5 surface with a calm, light-first app that acts above the fold and ships a real one-time QR pass. |
+| **Deliverables** | Design language (`12-DESIGN-LANGUAGE.md`); tokens, mark and sketch icons in `packages/ui`; app bar + 5-tab phone nav + summary Home + theme switcher; Wallet/Book/Limits re-cut; real QR + signed `hd1:` pass + replay/tamper rejection; Capacitor camera bridge injected by `assemble-www`. |
+| **Gate** | `pnpm typecheck && pnpm lint && pnpm test && pnpm test:pass && pnpm smoke:ui && pnpm smoke:pass` |
+| **Evidence** | `docs/screens/` (390×844 + 1440×900, light + dark), 18 pass unit + 15 pass E2E checks, 16 UI checks. |
+| **Lanes** | L4 (3 workers) + L5 |
+| **Estimate** | 3 h wall (4 workers + manager) |
+| **Plan** | [`13-REDESIGN-PLAN.md`](./13-REDESIGN-PLAN.md) — R1–R6, plus the P7/P8 continuation packets in §7. |
+
 ### P7 — Legacy SOAP + ACL (rubric #10, live)
 
 | | |
@@ -387,6 +399,8 @@ only green checks. That is the first thing a judge will try.
 | Artifact | File |
 | --- | --- |
 | Phase plan (this) | `docs/10-PHASED-EXECUTION-PLAN.md` |
+| Redesign contract | `docs/12-DESIGN-LANGUAGE.md` |
+| Redesign + P7/P8 packets | `docs/13-REDESIGN-PLAN.md` |
 | Architecture + schema | `ARCHITECTURE.md` |
 | Living state | `docs/state/STATUS.md` |
 | Append-only journal | `docs/state/LOGBOOK.md` |

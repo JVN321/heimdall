@@ -10,4 +10,9 @@ export type ShellScope = {
   propertyId?: string;
   propertySlug?: string;
   propertyName?: string;
+  /**
+   * Destination the shell is rendering: "desk" when the Desk tab hosts this
+   * remote, "book" otherwise. Omitted in standalone dev.
+   */
+  tab?: "book" | "desk";
 };

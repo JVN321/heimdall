@@ -1,15 +1,12 @@
-import { Button } from "@resort/ui";
-
-import { theme } from "../shell/theme.js";
-import { BrandMark } from "./BrandMark.js";
+import { BrandMark, Button, color, font } from "@resort/ui";
 
 const centered = {
-  minHeight: "100vh",
-  display: "grid",
-  placeItems: "center",
+  minHeight: "100dvh",
+  display: "grid" as const,
+  placeItems: "center" as const,
   padding: 24,
-  background: `radial-gradient(circle at 50% 35%, rgba(184, 134, 11, 0.12), transparent 55%), ${theme.bg}`,
-  color: theme.text,
+  background: color.paper0,
+  color: color.ink900,
 };
 
 export function BootScreen() {
@@ -18,13 +15,21 @@ export function BootScreen() {
       <div
         aria-busy="true"
         aria-live="polite"
-        style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}
+        style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}
       >
-        <BrandMark size={52} />
-        <p style={{ margin: 0, fontSize: 13, letterSpacing: 2, color: theme.muted }}>
+        <BrandMark size={56} />
+        <p
+          style={{
+            margin: 0,
+            fontFamily: font.display,
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: "0.18em",
+          }}
+        >
           HEIMDALL
         </p>
-        <p style={{ margin: 0, fontSize: 15, opacity: 0.75 }}>Opening your account…</p>
+        <p style={{ margin: 0, fontSize: 14, color: color.ink600 }}>Opening your account…</p>
       </div>
     </div>
   );
@@ -36,10 +41,7 @@ export type BootFailureProps = {
   onRetry: () => void;
 };
 
-/**
- * Terminal state for a failed `me` probe. There is no automatic retry: a down
- * BFF must produce one error card, not a request loop.
- */
+/** Terminal state for a failed `me` probe: one error card, never a retry loop. */
 export function BootFailure({ message, isRetrying, onRetry }: BootFailureProps) {
   return (
     <div style={centered}>
@@ -47,30 +49,29 @@ export function BootFailure({ message, isRetrying, onRetry }: BootFailureProps) 
         role="alert"
         style={{
           width: "100%",
-          maxWidth: 460,
-          border: `1px solid ${theme.border}`,
-          borderTop: `2px solid ${theme.gold}`,
-          borderRadius: 16,
-          background: theme.surface,
-          padding: "28px 26px",
+          maxWidth: 440,
+          border: `2px solid ${color.line}`,
+          background: color.paper2,
+          boxShadow: `4px 4px 0 ${color.line}`,
+          padding: "26px 22px",
           display: "flex",
           flexDirection: "column",
           gap: 12,
         }}
       >
-        <BrandMark />
-        <p style={{ margin: "8px 0 0", fontSize: 11, letterSpacing: 2, color: theme.muted }}>
-          CONNECTION PROBLEM
+        <BrandMark size={40} />
+        <h1 style={{ margin: 0, fontFamily: font.display, fontSize: 26, letterSpacing: "-0.02em" }}>
+          The resort is not answering.
+        </h1>
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: color.ink600 }}>
+          {message}
         </p>
-        <h1 style={{ margin: 0, fontSize: 24, letterSpacing: -0.3 }}>Heimdall is offline.</h1>
-        <p style={{ margin: 0, color: theme.muted, lineHeight: 1.55 }}>
-          We could not load your session. {message}
+        <p style={{ margin: 0, fontSize: 12, color: color.ink400 }}>
+          Start the BFF pair and the web shell, then retry.
         </p>
-        <div style={{ marginTop: 8 }}>
-          <Button type="button" onClick={onRetry} disabled={isRetrying}>
-            {isRetrying ? "Retrying…" : "Try again"}
-          </Button>
-        </div>
+        <Button onClick={onRetry} disabled={isRetrying} style={{ alignSelf: "flex-start", marginTop: 4 }}>
+          {isRetrying ? "Retrying…" : "Retry"}
+        </Button>
       </section>
     </div>
   );

@@ -4,8 +4,24 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * The Android wrapper consumes the built web-shell output (P6). `prepare:www`
  * assembles `www/` from `../web-shell/dist` plus the three federated remotes,
  * so the app loads the same bundles the browser does — no second UI codebase.
+ *
+ * Live mode (emulator/physical device hitting the dev server):
+ *   CAP_SERVER_URL=http://localhost:3000        # wins when both are set
+ *   HEIMDALL_APK_LIVE=1                         # defaults to http://10.0.2.2:3000
+ *
+ * `10.0.2.2` is the Android emulator's alias for the host machine. A physical
+ * device needs CAP_SERVER_URL with the host's LAN address. Unset both for the
+ * bundled, offline-capable APK (the in-app AccountSheet connection panel can
+ * still point the health probe at a reachable /graphql).
  */
-const devServerUrl = process.env.CAP_SERVER_URL;
+const capServerUrl = process.env.CAP_SERVER_URL;
+const apkLive = process.env.HEIMDALL_APK_LIVE;
+const devServerUrl =
+  capServerUrl !== undefined && capServerUrl.length > 0
+    ? capServerUrl
+    : apkLive !== undefined && apkLive.length > 0
+      ? "http://10.0.2.2:3000"
+      : undefined;
 
 const config: CapacitorConfig = {
   appId: "com.resort.rewards",
@@ -17,9 +33,10 @@ const config: CapacitorConfig = {
   /**
    * Emulator/dev testing only: `CAP_SERVER_URL=http://localhost:3000` makes the
    * WebView load the live shell (pair with `adb reverse tcp:3000 tcp:3000` and
-   * the same for 3001-3003). Unset for the bundled, offline-capable APK.
+   * the same for 3001-3003). `HEIMDALL_APK_LIVE` is the zero-argument alias for
+   * the emulator host. Unset for the bundled, offline-capable APK.
    */
-  ...(devServerUrl
+  ...(devServerUrl !== undefined
     ? {
         server: {
           url: devServerUrl,

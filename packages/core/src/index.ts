@@ -29,6 +29,8 @@ export {
   listLedger,
 } from "./wallet/service.js";
 export type { CreditInput, DebitInput, WalletMutation } from "./wallet/service.js";
+export { TOPUP_MAX_CENTS, TOPUP_MIN_CENTS, topUpWallet, topUpWalletTx } from "./wallet/topup.js";
+export type { TopUpInput, TopUpResult } from "./wallet/topup.js";
 
 export {
   InvalidStateError,
@@ -55,6 +57,34 @@ export { authenticate, findAccount } from "./auth/service.js";
 export { sessionCookie, signSession, verifySession } from "./auth/session.js";
 export type { SessionClaims } from "./auth/session.js";
 export type { AccountRole, AuthenticatedAccount } from "./auth/types.js";
+
+export {
+  changePassword,
+  createTeamMember,
+  listTeam,
+  registerGuest,
+  setTeamMemberActive,
+  updateProfile,
+  updateTeamMember,
+} from "./account/service.js";
+export type {
+  AccountStatus,
+  ChangePasswordInput,
+  CreateTeamMemberInput,
+  ListTeamInput,
+  RegisterGuestInput,
+  SetTeamMemberActiveInput,
+  TeamMember,
+  UpdateProfileInput,
+  UpdateTeamMemberInput,
+} from "./account/service.js";
+export { createVenue, deleteVenue, updateVenue } from "./account/venue.js";
+export type {
+  CreateVenueInput,
+  DeleteVenueInput,
+  UpdateVenueInput,
+  VenueKind,
+} from "./account/venue.js";
 
 export { claimIdempotency, completeIdempotency } from "./idempotency/service.js";
 export type { ClaimInput, ClaimResult } from "./idempotency/service.js";

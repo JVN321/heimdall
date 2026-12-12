@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { assembleWww, REMOTES } from "./assemble-www.mjs";
+import { assembleWww, NATIVE_BRIDGE_TAG, REMOTES } from "./assemble-www.mjs";
 
 const roots = [];
 
@@ -15,8 +15,18 @@ async function fixture({ withShell = true, withRemotes = true } = {}) {
   if (withShell) {
     const dist = join(appsDir, "web-shell", "dist");
     await mkdir(dist, { recursive: true });
-    await writeFile(join(dist, "index.html"), "<title>Heimdall</title>", "utf8");
+    await writeFile(
+      join(dist, "index.html"),
+      "<html><body><div id=\"root\"></div></body></html>",
+      "utf8",
+    );
     await writeFile(join(dist, "manifest.webmanifest"), "{}", "utf8");
+  }
+
+  if (withShell) {
+    const publicDir = join(appsDir, "web-shell", "public");
+    await mkdir(publicDir, { recursive: true });
+    await writeFile(join(publicDir, "native-bridge.js"), "// bridge", "utf8");
   }
 
   if (withRemotes) {
@@ -39,7 +49,10 @@ describe("assembleWww", () => {
     const { appsDir, wwwDir } = await fixture();
     await assembleWww({ appsDir, wwwDir });
 
-    expect(await readFile(join(wwwDir, "index.html"), "utf8")).toContain("Heimdall");
+    const html = await readFile(join(wwwDir, "index.html"), "utf8");
+    expect(html).toContain('id="root"');
+    expect(html).toContain(NATIVE_BRIDGE_TAG);
+    expect(await readFile(join(wwwDir, "native-bridge.js"), "utf8")).toContain("bridge");
     for (const remote of REMOTES) {
       await expect(access(join(wwwDir, "remotes", remote, "remoteEntry.js"))).resolves.toBeUndefined();
     }

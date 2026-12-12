@@ -1,5 +1,7 @@
 # Heimdall
 
+<img src="./docs/brand/heimdall-lockup.svg" alt="Heimdall" width="420" />
+
 **Resort loyalty, show booking and play-limit platform** — Brief #06 of 30, *Agentic AI & Skills Hackathon*.
 
 Heimdall is a web + Android resort app that shows live loyalty points, lets guests redeem perks,
@@ -15,19 +17,24 @@ Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 
 | Workflow | Status |
 | --- | --- |
+| Public guest sign-up with auto-login and an empty wallet | ✅ |
+| Team management: create/edit staff and property admins, suspend/reactivate | ✅ |
+| Admin venue creation/editing/deletion (show/dining/cabana/table) → bookable immediately | ✅ |
+| Profile edit + self-service password change; expired-pass preview | ✅ |
+| Stored-value top-up guarded by the group-wide limit | ✅ |
 | Live loyalty points, tier progress, ledger, perk redemption | ✅ |
 | Multi-property boost: low occupancy → 1.5× / 2× / 3× points (non-gaming only) | ✅ |
-| Show / dining / cabana booking with itemised earn preview + QR pass | ✅ |
-| Staff check-in (credits the frozen quote exactly once) | ✅ |
-| Personal daily cap + session timer; server locks top-ups at the cap | ✅ |
+| Show / dining / cabana booking with itemised earn preview + real QR pass | ✅ |
+| Staff check-in credits the frozen quote exactly once; a replayed pass is rejected | ✅ |
+| Personal daily cap + session timer; server locks top-ups at the cap; OS biometric step-up in the APK | ✅ |
 | Admin occupancy override → live boost badge via SSE | ✅ |
 | CDC: outbox → Debezium → Redpanda → cache invalidation, Mongo log, SSE, DLQ | ✅ |
-| Android APK with camera / preferences / lifecycle / WebAuthn adapters | ✅ 14.3 MB, app name Heimdall |
+| Android APK with the camera bridge and biometric prompt wired | ✅ 15.5 MB, app name Heimdall |
 | PWA manifest + service worker + offline shell | ✅ |
 | Observability, security CI, deck/video | ⏳ see PROGRESS |
 
-Demo logins (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts),
-`staff@demo.resort`, `admin@demo.resort`.
+Demo logins (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts), `staff@demo.resort` (Marina front desk),
+`padmin@demo.resort` (Marina property admin), `admin@demo.resort` (group admin).
 
 ---
 
@@ -68,13 +75,23 @@ pnpm --filter @resort/mfe-limits dev
 Open **http://localhost:3000** and sign in with a demo account.
 Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
 
+**Design:** light-first Bauhaus, five-tab phone navigation, a summary Home and a theme switcher.
+The contract is [`docs/12-DESIGN-LANGUAGE.md`](./docs/12-DESIGN-LANGUAGE.md); the execution
+packets are [`docs/13-REDESIGN-PLAN.md`](./docs/13-REDESIGN-PLAN.md). Phone and desktop captures
+live in `docs/screens/` (`pnpm screens` regenerates them).
+
 ## Test it
 
 ```bash
-pnpm test:all     # gates + 75 unit/integration + mobile unit + stack + API + UI
+pnpm test:all     # gates + 163 unit/integration + mobile unit + stack + API + UI
 pnpm test         # unit/integration only
 pnpm smoke:api    # needs the stack (12 checks, --cdc for the event spine)
-pnpm smoke:ui     # headless Chrome E2E (15 checks)
+pnpm smoke:ui       # headless Chrome E2E (27 checks)
+pnpm smoke:admin    # create/edit/delete a venue + edit a member through the UI (9 checks)
+pnpm smoke:features # sign-up → team → venue → top-up → booking → check-in (28 checks)
+pnpm test:pass      # QR + signed one-time pass unit tests
+pnpm smoke:pass     # book → QR → staff check-in → replay/tamper proof
+pnpm screens      # phone/desktop captures → docs/screens/
 ```
 
 Full instructions and troubleshooting: **[RUNBOOK.md](./RUNBOOK.md)**.
@@ -122,6 +139,10 @@ packages/
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phases, lanes, gates |
+| `docs/12-DESIGN-LANGUAGE.md` | **design system**: palette, type, icons, logo, screen specs |
+| `docs/13-REDESIGN-PLAN.md` | redesign lanes R1–R6 + P7/P8 continuation |
+| `docs/14-FEATURE-COMPLETION-PLAN.md` | sign-up, team management, venue creation, native biometrics |
+| `docs/screens/` | phone/desktop captures, light and dark |
 | `docs/state/LOGBOOK.md` | append-only build journal |
 | `docs/01`–`docs/09` | design history (pre-build option space) |
 | `.swarm/plans`, `.swarm/logs` | planner packets and lane logs |

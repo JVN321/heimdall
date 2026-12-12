@@ -1,10 +1,11 @@
-# STATUS — P4 green, P3 in flight (updated: 2026-12-12 15:20 IST)
+# STATUS — caveats closed, all smokes green (updated: 2026-12-12 19:45 IST)
 
 One line per truth. The manager rewrites this at every gate and every 90 minutes.
 If it is not here, it does not exist.
 
 ## Current phase
-**P5 + P6 complete and tagged** (`phase-5`, `phase-6`). Next: P7 legacy, P8 observability, P9 security (deferred), P10 demo.
+**Redesign wave R0–R5 complete; R6 verification green.** Next: P7 legacy, P8 observability,
+P9 security (deferred), P10 demo.
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -34,20 +35,31 @@ If it is not here, it does not exist.
 - [x] Android 17 emulator: login, wallet, venues, ×3, SSE Live verified (2026-12-12)
 - [x] BrandMark H + CAP_SERVER_URL dev-server support; production APK rebuilt (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
+- [x] R0: light-first tokens, mark, 20 sketch icons, `docs/12-DESIGN-LANGUAGE.md` (2026-12-12)
+- [x] R1: shell app bar, 5-tab nav, summary Home, theme switcher, account sheet (2026-12-12)
+- [x] R2–R4: Wallet / Book / Limits re-cut; each lane typecheck + test + lint green (2026-12-12)
+- [x] R5: real QR + `hd1:` HMAC pass, replay/tamper/cross-property rejected; 18 unit + 15 E2E (2026-12-12)
+- [x] R6: workspace typecheck/lint/test 13/13, UI smoke 25/25, screenshots in `docs/screens/` (2026-12-12)
+- [x] F1–F4: sign-up, team management, venue creation, property-admin seed; 50 core + 29 bff tests (2026-12-12)
+- [x] F5: native BiometricPrompt gates limit saves; camera capture + jsQR; resume refresh (Android 17) (2026-12-12)
+- [x] Feature/admin E2E: 28 + 9 checks; pass E2E 16; API 11 (2026-12-12)
+- [x] F7: team/venue edit+delete, profile+password, expired-pass preview; F8: real stored-value top-up (2026-12-12)
+- [x] Bridge tag fixed (`<script defer>`), native camera + biometric prompt re-verified on Android 17 (2026-12-12)
 
 ## In progress
 | Phase | Lane | Owner | Since | Notes |
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| P5 | L4 | 1 worker | 16:56 | T3/T4/T5/T6a/T8 **green** · T7 PWA+smoke in flight |
+| R6 | manager | DeepSeek | 18:45 | APK rebuild + one emulator camera photo remain manual |
 
 ## Broken / red
 _none_
 
 ## Next three actions
-1. Apply planner #2 checklist to T4/T5/T6a before commit (SSE filter, typed scope, keys).
-2. Gate T4/T5/T6a; run `pnpm typecheck && pnpm lint && pnpm test` across the workspace.
+1. Rebuild the APK so `assemble-www` injects the native camera bridge; take one QR photo on the emulator.
+2. Run `pnpm test:all` once and tag the redesign.
+3. Open P7 (legacy SOAP) and P8 (observability) packets from `docs/13-REDESIGN-PLAN.md` §7.
 3. T7 PWA + manual smoke → rebuild T8 APK → tag P5/P6.
 
 ## Frozen (do not touch)
