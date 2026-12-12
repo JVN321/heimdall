@@ -13,7 +13,50 @@ export type {
   EarnThresholdInput,
   QuoteEarnInput,
 } from "./earn/quote.js";
+export { EarnRuleMissingError, quoteForPurchase } from "./earn/service.js";
+export type { QuoteForPurchaseInput } from "./earn/service.js";
+
+export { writeOutbox } from "./outbox/write.js";
+export type { DbOrTx, OutboxEvent } from "./outbox/write.js";
+
+export {
+  InsufficientPointsError,
+  creditWallet,
+  creditWalletTx,
+  debitWallet,
+  debitWalletTx,
+  getWallet,
+  listLedger,
+} from "./wallet/service.js";
+export type { CreditInput, DebitInput, WalletMutation } from "./wallet/service.js";
+
+export {
+  InvalidStateError,
+  NotFoundError,
+  SoldOutError,
+  cancelReservation,
+  checkInReservation,
+  createReservation,
+  listReservations,
+} from "./booking/service.js";
+export type { CreateReservationInput } from "./booking/service.js";
+
+export {
+  getLimits,
+  recordSpend,
+  resetDailySpend,
+  setLimits,
+  topUpCheck,
+} from "./limits/service.js";
+export type { SetLimitsInput, TopUpDecision } from "./limits/service.js";
 
 export { hashPassword, verifyPassword } from "./auth/password.js";
+export { authenticate, findAccount } from "./auth/service.js";
+export { sessionCookie, signSession, verifySession } from "./auth/session.js";
+export type { SessionClaims } from "./auth/session.js";
+export type { AccountRole, AuthenticatedAccount } from "./auth/types.js";
+
+export { claimIdempotency, completeIdempotency } from "./idempotency/service.js";
+export type { ClaimInput, ClaimResult } from "./idempotency/service.js";
 
 export const CORE_VERSION = "0.1.0";
