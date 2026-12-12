@@ -11,7 +11,6 @@ import type { ConsumerHandle } from "../kafka.js";
  */
 async function patternsFor(event: DomainEvent): Promise<string[]> {
   const accountId = typeof event.payload.accountId === "string" ? event.payload.accountId : null;
-  const propertyId = typeof event.payload.propertyId === "string" ? event.payload.propertyId : null;
   const showId = typeof event.payload.showId === "string" ? event.payload.showId : null;
 
   if (event.type.startsWith("wallet.")) {
@@ -28,11 +27,20 @@ async function patternsFor(event: DomainEvent): Promise<string[]> {
   if (event.type.startsWith("limit.")) {
     return [accountId ? `limits:${accountId}:*` : "limits:*"];
   }
+  if (event.type.startsWith("show.")) {
+    return ["shows:list:*", "show:*"];
+  }
   if (event.type.startsWith("property.")) {
-    return [propertyId ? `earn:${propertyId}:*` : "earn:*", "property:*", "shows:list:*"];
+    return ["property:*", "earn:*", "shows:list:*"];
   }
   if (event.type.startsWith("account.")) {
-    return ["session:*", "acct:status:*"];
+    const patterns = ["session:*", "acct:status:*"];
+    if (event.type === "account.deleted") {
+      // Removing a team member reshapes the property's staffing and earn
+      // surfaces, so every property-facing cache key is refreshed too.
+      patterns.push("property:*", "earn:*", "shows:list:*");
+    }
+    return patterns;
   }
   return [];
 }
@@ -47,6 +55,7 @@ export async function startValkeyInvalidator(): Promise<ConsumerHandle> {
       "domain.wallet.v1",
       "domain.reservation.v1",
       "domain.limit.v1",
+      "domain.show.v1",
       "domain.property.v1",
     ],
     handler: async (event) => {

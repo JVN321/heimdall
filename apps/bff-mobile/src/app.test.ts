@@ -94,6 +94,36 @@ describe("bff-mobile", () => {
     expect(await second.text()).toBe("");
   });
 
+  it("returns properties enriched with live coins-per-dollar rates", async () => {
+    const res = await app.request("/api/v1/properties", { headers: auth() });
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as {
+      properties: Array<{
+        slug: string;
+        timezone: string;
+        currency: string;
+        status: string;
+        offerTitle: string | null;
+        occupancyPct: number | null;
+        baseCoinsPerDollar: number;
+        boostMultiplier: number;
+        effectiveCoinsPerDollar: number;
+      }>;
+    };
+    const marinaBay = body.properties.find((property) => property.slug === "marina-bay");
+    if (!marinaBay) throw new Error("marina-bay missing from seed");
+    expect(marinaBay).toMatchObject({
+      timezone: "Asia/Singapore",
+      currency: "USD",
+      status: "ACTIVE",
+      occupancyPct: 32,
+      baseCoinsPerDollar: 1,
+      boostMultiplier: 3,
+      effectiveCoinsPerDollar: 3,
+    });
+  });
+
   it("quotes 4,500 points at 3x for a $1,000 ROOM spend at marina-bay", async () => {
     const res = await app.request("/api/v1/earn/quote", {
       method: "POST",
@@ -182,10 +212,124 @@ describe("bff-mobile", () => {
     expect(document.openapi).toBe("3.1.0");
     expect(document.paths["/api/v1/wallet"]).toBeDefined();
     expect(document.paths["/api/v1/reservations"]).toBeDefined();
+    expect(document.paths["/api/v1/staff/reservations"]).toBeDefined();
+    expect(document.paths["/api/v1/staff/events"]).toBeDefined();
 
     const docs = await app.request("/docs");
     expect(docs.status).toBe(200);
     expect(docs.headers.get("content-type")).toContain("text/html");
     expect((await docs.text()).toLowerCase()).toContain("scalar");
+  });
+});
+
+describe("staff endpoints", () => {
+  async function staffAuth(): Promise<Record<string, string>> {
+    const login = await app.request("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "staff@demo.resort", password: "demo1234" }),
+    });
+    expect(login.status).toBe(200);
+    const { token } = (await login.json()) as { token: string };
+    return { authorization: `Bearer ${token}` };
+  }
+
+  it("lists the staff member's property reservations, pinned to Marina Bay", async () => {
+    const res = await app.request("/api/v1/staff/reservations", { headers: await staffAuth() });
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as {
+      reservations: Array<{
+        id: string;
+        propertyId: string;
+        guestName: string;
+        guestEmail: string;
+        showTitle: string;
+        status: string;
+      }>;
+    };
+    const mine = body.reservations.find((row) => row.guestEmail === "guest@demo.resort");
+    expect(mine).toBeDefined();
+    expect(mine?.guestName).toBe("Ava Chen");
+    expect(mine?.status).toBe("CONFIRMED");
+    expect(mine?.showTitle).toBeTruthy();
+    for (const row of body.reservations) {
+      expect(row.propertyId).toBe(marinaBayId);
+    }
+
+    const guestAttempt = await app.request("/api/v1/staff/reservations", { headers: auth() });
+    expect(guestAttempt.status).toBe(403);
+    const guestError = (await guestAttempt.json()) as { error: { code: string } };
+    expect(guestError.error.code).toBe("forbidden");
+  });
+
+  it("lets staff host an event at their own property and never at a foreign one", async () => {
+    const headers = await staffAuth();
+
+    const created = await app.request("/api/v1/staff/events", {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Staff Hosted Demo Event",
+        kind: "SHOW",
+        startsAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        capacity: 40,
+        priceCents: 5_000,
+      }),
+    });
+    expect(created.status).toBe(201);
+    const venue = (await created.json()) as {
+      id: string;
+      propertyId: string;
+      title: string;
+      kind: string;
+      capacity: number;
+      remaining: number;
+    };
+    expect(venue.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(venue).toMatchObject({
+      propertyId: marinaBayId,
+      title: "Staff Hosted Demo Event",
+      kind: "SHOW",
+      capacity: 40,
+      remaining: 40,
+    });
+
+    // The property pin comes from the account, not the body.
+    const otherProperties = await app.request("/api/v1/properties", { headers });
+    const list = (await otherProperties.json()) as {
+      properties: Array<{ id: string; slug: string }>;
+    };
+    const foreign = list.properties.find((property) => property.slug !== "marina-bay");
+    if (!foreign) throw new Error("seed has no second property");
+
+    const cross = await app.request("/api/v1/staff/events", {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({
+        propertyId: foreign.id,
+        title: "Cross Property Event",
+        kind: "SHOW",
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        capacity: 10,
+        priceCents: 1_000,
+      }),
+    });
+    expect(cross.status).toBe(403);
+    const crossError = (await cross.json()) as { error: { code: string } };
+    expect(crossError.error.code).toBe("forbidden");
+
+    const guestAttempt = await app.request("/api/v1/staff/events", {
+      method: "POST",
+      headers: { ...auth(), "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Guest Event",
+        kind: "SHOW",
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        capacity: 10,
+        priceCents: 1_000,
+      }),
+    });
+    expect(guestAttempt.status).toBe(403);
   });
 });

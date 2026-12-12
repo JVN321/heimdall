@@ -10,6 +10,7 @@ import { registerCatalogRoutes } from "./api/routes/catalog.js";
 import { registerLimitsRoutes } from "./api/routes/limits.js";
 import { registerLoyaltyRoutes } from "./api/routes/loyalty.js";
 import { registerReservationRoutes } from "./api/routes/reservations.js";
+import { registerStaffRoutes } from "./api/routes/staff.js";
 import type { AppDeps, AppEnv, AppType } from "./api/types.js";
 
 /**
@@ -45,6 +46,7 @@ export function createApp(deps: AppDeps): AppType {
   registerCatalogRoutes(app, deps);
   registerLimitsRoutes(app, deps);
   registerReservationRoutes(app, deps);
+  registerStaffRoutes(app, deps);
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

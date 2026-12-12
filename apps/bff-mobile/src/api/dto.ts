@@ -1,5 +1,6 @@
 import { TIER_THRESHOLDS } from "@resort/contracts";
 import type { EarnCategory, EntryType, LedgerSource, Tier } from "@resort/contracts";
+import type { PropertyReservation, PropertyWithRates } from "@resort/core";
 
 /**
  * Mappers from DB rows to wire DTOs. Timestamps become ISO strings here so the
@@ -226,5 +227,43 @@ export function toPlayLimitsDto(limits: PlayLimitLike) {
     locked: limits.locked,
     lockedAt: limits.lockedAt?.toISOString() ?? null,
     updatedAt: limits.updatedAt.toISOString(),
+  };
+}
+
+/** The catalog shape clients see: rates included, internal ids (groupId, createdAt) dropped. */
+export function toPropertySummaryDto(property: PropertyWithRates) {
+  return {
+    id: property.id,
+    slug: property.slug,
+    name: property.name,
+    timezone: property.timezone,
+    currency: property.currency,
+    status: property.status,
+    offerTitle: property.offerTitle,
+    occupancyPct: property.occupancyPct,
+    baseCoinsPerDollar: property.baseCoinsPerDollar,
+    boostMultiplier: property.boostMultiplier,
+    effectiveCoinsPerDollar: property.effectiveCoinsPerDollar,
+  };
+}
+
+export function toPropertyReservationDto(reservation: PropertyReservation) {
+  return {
+    id: reservation.id,
+    propertyId: reservation.propertyId,
+    showId: reservation.showId,
+    showTitle: reservation.showTitle,
+    showKind: reservation.showKind,
+    startsAt: reservation.showStartsAt.toISOString(),
+    accountId: reservation.accountId,
+    guestName: reservation.guestDisplayName,
+    guestEmail: reservation.guestEmail,
+    seats: reservation.seats,
+    amountCents: reservation.amountCents,
+    status: reservation.status,
+    pointsQuoted: reservation.pointsQuoted,
+    pointsEarned: reservation.pointsEarned,
+    createdAt: reservation.createdAt.toISOString(),
+    checkedInAt: reservation.checkedInAt?.toISOString() ?? null,
   };
 }

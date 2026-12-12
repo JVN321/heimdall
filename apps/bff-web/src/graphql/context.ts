@@ -1,16 +1,10 @@
-import type { AppConfig, AuthenticatedAccount, Db } from "@resort/core";
-import { findAccount, schema, verifySession } from "@resort/core";
+import type { AppConfig, AuthenticatedAccount, Db, PropertyWithRates } from "@resort/core";
+import { findAccount, readPropertyWithRates, verifySession } from "@resort/core";
 import DataLoader from "dataloader";
-import { eq, inArray } from "drizzle-orm";
 
 export const SESSION_COOKIE_NAME = "session";
 
-export type PropertyRecord = {
-  id: string;
-  slug: string;
-  name: string;
-  occupancyPct: number | null;
-};
+export type PropertyRecord = PropertyWithRates;
 
 /** Per-request server context handed to Yoga from the Hono handler. */
 export type YogaServerContext = {
@@ -28,25 +22,15 @@ export type GraphQLContext = YogaServerContext & {
 };
 
 /**
- * One loader per request: property rows are shared by `properties`, `shows`,
- * `perks` and `earnPreview`, but never cached across requests (a CDC-driven
- * occupancy change must be visible on the next request).
+ * One loader per request: property records (with their live earn rates) are
+ * shared by `properties`, `shows`, `perks`, `earnPreview` and the analytics
+ * surfaces, but never cached across requests (a CDC-driven occupancy change
+ * must be visible on the next request).
  */
 export function createPropertyLoader(db: Db): DataLoader<string, PropertyRecord | null> {
   return new DataLoader<string, PropertyRecord | null>(async (ids) => {
-    const rows = await db
-      .select({
-        id: schema.properties.id,
-        slug: schema.properties.slug,
-        name: schema.properties.name,
-        occupancyPct: schema.propertyMetrics.occupancyPct,
-      })
-      .from(schema.properties)
-      .leftJoin(schema.propertyMetrics, eq(schema.propertyMetrics.propertyId, schema.properties.id))
-      .where(inArray(schema.properties.id, [...ids]));
-
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => byId.get(id) ?? null);
+    const records = await Promise.all(ids.map((id) => readPropertyWithRates(db, id)));
+    return ids.map((_id, index) => records[index] ?? null);
   });
 }
 

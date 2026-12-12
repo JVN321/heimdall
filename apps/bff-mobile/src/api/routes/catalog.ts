@@ -1,8 +1,20 @@
 import { and, asc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { createRoute } from "@hono/zod-openapi";
-import { EarnRuleMissingError, getWallet, quoteForPurchase, schema } from "@resort/core";
+import {
+  EarnRuleMissingError,
+  getWallet,
+  listPropertiesWithRates,
+  quoteForPurchase,
+  schema,
+} from "@resort/core";
 
-import { toBoostBandDto, toEarnRuleDto, toEarnThresholdDto, toVenueDto } from "../dto.js";
+import {
+  toBoostBandDto,
+  toEarnRuleDto,
+  toEarnThresholdDto,
+  toPropertySummaryDto,
+  toVenueDto,
+} from "../dto.js";
 import { errorBody, etagFor, matchesEtag } from "../errors.js";
 import {
   earnQuoteRequestSchema,
@@ -21,7 +33,7 @@ const propertiesRoute = createRoute({
   method: "get",
   path: "/api/v1/properties",
   tags: ["Catalog"],
-  summary: "Properties in the group with their live occupancy signal",
+  summary: "Properties with their live occupancy and coins-per-dollar rates",
   security: [{ bearerAuth: [] }],
   responses: {
     200: jsonContent(propertiesResponseSchema, "Property summaries"),
@@ -84,18 +96,8 @@ const earnQuoteRoute = createRoute({
 
 export function registerCatalogRoutes(app: AppType, deps: AppDeps): void {
   app.openapi(propertiesRoute, async (c) => {
-    const rows = await deps.db
-      .select({
-        id: schema.properties.id,
-        slug: schema.properties.slug,
-        name: schema.properties.name,
-        occupancyPct: schema.propertyMetrics.occupancyPct,
-      })
-      .from(schema.properties)
-      .leftJoin(schema.propertyMetrics, eq(schema.propertyMetrics.propertyId, schema.properties.id))
-      .orderBy(asc(schema.properties.slug));
-
-    return c.json({ properties: rows }, 200);
+    const properties = await listPropertiesWithRates(deps.db);
+    return c.json({ properties: properties.map(toPropertySummaryDto) }, 200);
   });
 
   app.openapi(earnRatesRoute, async (c) => {

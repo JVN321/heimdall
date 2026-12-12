@@ -105,12 +105,23 @@ export const ledgerResponseSchema = z
   .object({ entries: z.array(ledgerEntrySchema) })
   .openapi("LedgerResponse");
 
+export const propertyStatusSchema = z
+  .enum(["ACTIVE", "PAUSED", "ARCHIVED"])
+  .openapi("PropertyStatus");
+
 export const propertySummarySchema = z
   .object({
     id: z.uuid(),
     slug: z.string(),
     name: z.string(),
+    timezone: z.string(),
+    currency: z.string(),
+    status: propertyStatusSchema,
+    offerTitle: z.string().nullable(),
     occupancyPct: z.number().nullable(),
+    baseCoinsPerDollar: z.number(),
+    boostMultiplier: z.number(),
+    effectiveCoinsPerDollar: z.number(),
   })
   .openapi("PropertySummary");
 
@@ -336,3 +347,45 @@ export const idempotencyHeadersSchema = z.object({
       example: "9f1c2b7e-4b1a-4b7e-9a24-1b2c3d4e5f60",
     }),
 });
+
+export const staffReservationsQuerySchema = z.object({
+  propertyId: z.uuid().optional(),
+  showId: z.uuid().optional(),
+});
+
+export const staffReservationSchema = z
+  .object({
+    id: z.uuid(),
+    propertyId: z.uuid(),
+    showId: z.uuid(),
+    showTitle: z.string(),
+    showKind: venueKindSchema,
+    startsAt: z.string(),
+    accountId: z.uuid(),
+    guestName: z.string(),
+    guestEmail: z.string(),
+    seats: z.number().int(),
+    amountCents: z.number().int(),
+    status: reservationStatusSchema,
+    pointsQuoted: z.number().int().nullable(),
+    pointsEarned: z.number().int().nullable(),
+    createdAt: z.string(),
+    checkedInAt: z.string().nullable(),
+  })
+  .openapi("StaffReservation");
+
+export const staffReservationsResponseSchema = z
+  .object({ reservations: z.array(staffReservationSchema) })
+  .openapi("StaffReservationsResponse");
+
+export const createVenueRequestSchema = z
+  .object({
+    /** Required for GROUP_ADMIN (no property scope of their own); ignored for property-scoped roles. */
+    propertyId: z.uuid().optional(),
+    title: z.string().min(2).max(120),
+    kind: venueKindSchema,
+    startsAt: z.string().min(1),
+    capacity: z.number().int().min(1).max(1_000),
+    priceCents: z.number().int().min(0),
+  })
+  .openapi("CreateVenueRequest");

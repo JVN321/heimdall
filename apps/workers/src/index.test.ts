@@ -17,4 +17,10 @@ describe("worker routing", () => {
       expect(all.has(topic)).toBe(true);
     }
   });
+
+  it("routes venue events to every non-settler consumer", () => {
+    for (const worker of ["valkey-invalidator", "mongo-projector", "sse-fanout"] as const) {
+      expect(workerTopics(worker)).toContain("domain.show.v1");
+    }
+  });
 });

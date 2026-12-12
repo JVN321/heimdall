@@ -50,9 +50,11 @@ let passwordStaffEmail = "";
 let groupAdminCookie = "";
 let propertyAdminCookie = "";
 let guestCookie = "";
+let staffCookie = "";
 
 const accountIds: string[] = [];
 const showIds: string[] = [];
+const mutationPropertyIds: string[] = [];
 
 function email(label: string): string {
   return `${label}-${suffix}@example.test`;
@@ -134,6 +136,96 @@ const DELETE_VENUE = `mutation DeleteVenue($venueId: ID!) {
 
 const RESERVATIONS = `query Reservations {
   reservations { id status passToken passExpiresAt expiredPassToken }
+}`;
+
+const PROPERTIES = `query Properties($includeArchived: Boolean) {
+  properties(includeArchived: $includeArchived) {
+    id slug name status occupancyPct baseCoinsPerDollar boostMultiplier effectiveCoinsPerDollar
+  }
+}`;
+
+const DELETE_TEAM_MEMBER = `mutation DeleteTeamMember($accountId: ID!) {
+  deleteTeamMember(accountId: $accountId)
+}`;
+
+const CREATE_PROPERTY = `mutation CreateProperty(
+  $name: String!, $slug: String, $timezone: String, $currency: String,
+  $occupancyPct: Float, $baseCoinsPerDollar: Float
+) {
+  createProperty(
+    name: $name, slug: $slug, timezone: $timezone, currency: $currency,
+    occupancyPct: $occupancyPct, baseCoinsPerDollar: $baseCoinsPerDollar
+  ) {
+    id slug name timezone currency status offerTitle occupancyPct
+    baseCoinsPerDollar boostMultiplier effectiveCoinsPerDollar
+  }
+}`;
+
+const UPDATE_PROPERTY = `mutation UpdateProperty(
+  $propertyId: ID!, $name: String, $timezone: String, $currency: String,
+  $status: PropertyStatus, $occupancyPct: Float, $offerTitle: String
+) {
+  updateProperty(
+    propertyId: $propertyId, name: $name, timezone: $timezone, currency: $currency,
+    status: $status, occupancyPct: $occupancyPct, offerTitle: $offerTitle
+  ) {
+    id name timezone currency status offerTitle occupancyPct
+    baseCoinsPerDollar boostMultiplier effectiveCoinsPerDollar
+  }
+}`;
+
+const DELETE_PROPERTY = `mutation DeleteProperty($propertyId: ID!) {
+  deleteProperty(propertyId: $propertyId)
+}`;
+
+const SET_COINS_OFFER = `mutation SetPropertyCoinsOffer(
+  $propertyId: ID!, $coinsPerDollar: Float!, $boostMultiplier: Float, $offerTitle: String
+) {
+  setPropertyCoinsOffer(
+    propertyId: $propertyId, coinsPerDollar: $coinsPerDollar,
+    boostMultiplier: $boostMultiplier, offerTitle: $offerTitle
+  ) {
+    id baseCoinsPerDollar boostMultiplier effectiveCoinsPerDollar offerTitle
+  }
+}`;
+
+const EARN_PREVIEW = `query EarnPreview($propertyId: ID!, $category: EarnCategory!, $amountCents: Int!) {
+  earnPreview(propertyId: $propertyId, category: $category, amountCents: $amountCents) {
+    basePoints tierBonusPoints boostPoints thresholdBonus totalPoints multiplierBps
+  }
+}`;
+
+const PROPERTY_EARNINGS = `query PropertyEarnings($propertyId: ID!) {
+  propertyEarnings(propertyId: $propertyId) {
+    property { id slug }
+    grossRevenueCents checkedInRevenueCents totalBookings checkedInCount
+    pointsIssued pointsRedeemed activeStaffCount upcomingEventsCount
+    revenueByKind { kind revenueCents bookings }
+  }
+}`;
+
+const GROUP_DASHBOARD = `query GroupDashboard {
+  groupDashboard {
+    totalRevenueCents totalBookings totalPointsIssued totalActiveProperties averageRevenueCents
+    properties {
+      property { id slug }
+      revenueCents checkedInRevenueCents bookings checkedInCount pointsIssued
+      activeStaffCount upcomingEventsCount revenueSharePct isLowRevenue
+    }
+  }
+}`;
+
+const AUDIT_LOGS = `query AuditLogs($propertyId: ID, $limit: Int) {
+  auditLogs(propertyId: $propertyId, limit: $limit) {
+    id eventType aggregateType propertyId actorId summary createdAt
+  }
+}`;
+
+const PROPERTY_RESERVATIONS = `query PropertyReservations($propertyId: ID, $showId: ID) {
+  propertyReservations(propertyId: $propertyId, showId: $showId) {
+    id propertyId showId showTitle showKind startsAt accountId guestName guestEmail
+    seats amountCents status pointsQuoted pointsEarned createdAt checkedInAt
+  }
 }`;
 
 async function gql<T>(
@@ -277,12 +369,28 @@ beforeAll(async () => {
   groupAdminCookie = await login(email("group-admin"));
   propertyAdminCookie = await login(email("property-admin"));
   guestCookie = await login(email("guest"));
+  staffCookie = await login(email("staff-a"));
 });
 
 afterAll(async () => {
+  // Ledger rows reference accounts and properties with RESTRICT, so they must
+  // go before both.
   if (showIds.length > 0) {
     await db.delete(schema.reservations).where(inArray(schema.reservations.showId, showIds));
   }
+  if (mutationPropertyIds.length > 0) {
+    await db
+      .delete(schema.reservations)
+      .where(inArray(schema.reservations.propertyId, mutationPropertyIds));
+    await db
+      .delete(schema.loyaltyLedger)
+      .where(inArray(schema.loyaltyLedger.propertyId, mutationPropertyIds));
+  }
+  // Ledger rows the analytics tests wrote against the baseline properties.
+  await db
+    .delete(schema.loyaltyLedger)
+    .where(inArray(schema.loyaltyLedger.propertyId, [propertyA, propertyB]));
+
   if (accountIds.length > 0) {
     await db.delete(schema.loyaltyWallets).where(inArray(schema.loyaltyWallets.accountId, accountIds));
     await db.delete(schema.outbox).where(inArray(schema.outbox.aggregateId, accountIds));
@@ -290,6 +398,11 @@ afterAll(async () => {
   }
   if (showIds.length > 0) {
     await db.delete(schema.outbox).where(inArray(schema.outbox.aggregateId, showIds));
+  }
+  if (mutationPropertyIds.length > 0) {
+    await db.delete(schema.shows).where(inArray(schema.shows.propertyId, mutationPropertyIds));
+    await db.delete(schema.outbox).where(inArray(schema.outbox.aggregateId, mutationPropertyIds));
+    await db.delete(schema.properties).where(inArray(schema.properties.id, mutationPropertyIds));
   }
   await db.delete(schema.shows).where(inArray(schema.shows.propertyId, [propertyA, propertyB]));
   await db.delete(schema.properties).where(inArray(schema.properties.id, [propertyA, propertyB]));
@@ -1119,5 +1232,833 @@ describe("Reservation.expiredPassToken", () => {
     const cancelledView = body.data?.reservations.find((row) => row.id === cancelled.id);
     expect(cancelledView?.expiredPassToken ?? null).toBeNull();
     expect(cancelledView?.passToken ?? null).toBeNull();
+  });
+});
+
+type PropertyView = {
+  id: string;
+  slug: string;
+  name: string;
+  timezone: string;
+  currency: string;
+  status: string;
+  offerTitle: string | null;
+  occupancyPct: number | null;
+  baseCoinsPerDollar: number;
+  boostMultiplier: number;
+  effectiveCoinsPerDollar: number;
+};
+
+function slugFor(label: string): string {
+  return `gql-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}-${suffix}`;
+}
+
+async function createPropertyAs(
+  name: string,
+  extra: Record<string, unknown> = {},
+): Promise<PropertyView> {
+  const { body } = await gql<{ createProperty: PropertyView }>(
+    CREATE_PROPERTY,
+    { name, slug: slugFor(name), ...extra },
+    { cookie: groupAdminCookie },
+  );
+  const property = body.data?.createProperty;
+  if (!property) throw new Error(`createProperty failed: ${body.errors?.[0]?.message ?? "no data"}`);
+  mutationPropertyIds.push(property.id);
+  return property;
+}
+
+describe("deleteTeamMember policy", () => {
+  it("lets a property admin delete its own staff; the account leaves the roster and cannot sign in", async () => {
+    const target = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: email("deletable-staff"),
+      password,
+      displayName: "Deletable Staff",
+      role: "STAFF",
+    });
+    accountIds.push(target.id);
+
+    const { body } = await gql<{ deleteTeamMember: boolean }>(
+      DELETE_TEAM_MEMBER,
+      { accountId: target.id },
+      { cookie: propertyAdminCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    expect(body.data?.deleteTeamMember).toBe(true);
+
+    const team = await gql<{ team: Array<{ id: string }> }>(TEAM, {}, { cookie: propertyAdminCookie });
+    expect(team.body.errors).toBeUndefined();
+    expect(team.body.data?.team.map((member) => member.id)).not.toContain(target.id);
+
+    const loginAttempt = await gql(LOGIN, { email: target.email, password });
+    expect(loginAttempt.body.errors?.[0]?.extensions?.code).toBe("unauthorized");
+
+    const events = await db
+      .select()
+      .from(schema.outbox)
+      .where(eq(schema.outbox.aggregateId, target.id));
+    expect(events.filter((event) => event.eventType === "account.deleted")).toHaveLength(1);
+  });
+
+  it("stops a property admin from deleting staff at another property", async () => {
+    const { body } = await gql(
+      DELETE_TEAM_MEMBER,
+      { accountId: staffBId },
+      { cookie: propertyAdminCookie },
+    );
+    expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("stops a property admin from deleting a PROPERTY_ADMIN", async () => {
+    const target = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: email("second-padmin"),
+      password,
+      displayName: "Second Property Admin",
+      role: "PROPERTY_ADMIN",
+    });
+    accountIds.push(target.id);
+
+    const { body } = await gql(
+      DELETE_TEAM_MEMBER,
+      { accountId: target.id },
+      { cookie: propertyAdminCookie },
+    );
+    expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("lets a group admin delete STAFF and PROPERTY_ADMIN anywhere in the group", async () => {
+    const staffTarget = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyB,
+      email: email("group-delete-staff"),
+      password,
+      displayName: "Group Delete Staff",
+      role: "STAFF",
+    });
+    const adminTarget = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyB,
+      email: email("group-delete-admin"),
+      password,
+      displayName: "Group Delete Admin",
+      role: "PROPERTY_ADMIN",
+    });
+    accountIds.push(staffTarget.id, adminTarget.id);
+
+    for (const accountId of [staffTarget.id, adminTarget.id]) {
+      const { body } = await gql<{ deleteTeamMember: boolean }>(
+        DELETE_TEAM_MEMBER,
+        { accountId },
+        { cookie: groupAdminCookie },
+      );
+      expect(body.errors).toBeUndefined();
+      expect(body.data?.deleteTeamMember).toBe(true);
+    }
+
+    const team = await gql<{ team: Array<{ id: string }> }>(TEAM, {}, { cookie: groupAdminCookie });
+    const ids = team.body.data?.team.map((member) => member.id) ?? [];
+    expect(ids).not.toContain(staffTarget.id);
+    expect(ids).not.toContain(adminTarget.id);
+  });
+
+  it("never lets an admin delete themselves or another GROUP_ADMIN", async () => {
+    const selfDelete = await gql(
+      DELETE_TEAM_MEMBER,
+      { accountId: propertyAdminId },
+      { cookie: propertyAdminCookie },
+    );
+    expect(selfDelete.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+
+    const groupAdminDelete = await gql(
+      DELETE_TEAM_MEMBER,
+      { accountId: secondGroupAdminId },
+      { cookie: groupAdminCookie },
+    );
+    expect(groupAdminDelete.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("forbids guests and staff from deleting anyone", async () => {
+    for (const cookie of [guestCookie, staffCookie]) {
+      const { body } = await gql(
+        DELETE_TEAM_MEMBER,
+        { accountId: staffAId },
+        { cookie },
+      );
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+});
+
+describe("property lifecycle", () => {
+  it("lets a group admin create a property with the seeded earn ladder", async () => {
+    const { body } = await gql<{ createProperty: PropertyView }>(
+      CREATE_PROPERTY,
+      {
+        name: "GraphQL Resort C",
+        slug: `gql-c-${suffix}`,
+        timezone: "Asia/Kolkata",
+        currency: "INR",
+        occupancyPct: 80,
+        baseCoinsPerDollar: 2,
+      },
+      { cookie: groupAdminCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    const property = body.data?.createProperty;
+    if (!property) throw new Error("createProperty returned no data");
+    mutationPropertyIds.push(property.id);
+
+    expect(property).toMatchObject({
+      slug: `gql-c-${suffix}`,
+      name: "GraphQL Resort C",
+      timezone: "Asia/Kolkata",
+      currency: "INR",
+      status: "ACTIVE",
+      offerTitle: null,
+      occupancyPct: 80,
+      baseCoinsPerDollar: 2,
+      boostMultiplier: 1,
+      effectiveCoinsPerDollar: 2,
+    });
+
+    // The new property is visible in the guest catalog and quotes from the
+    // seeded rules immediately.
+    const catalog = await gql<{ properties: Array<{ id: string }> }>(
+      PROPERTIES,
+      {},
+      { cookie: guestCookie },
+    );
+    expect(catalog.body.data?.properties.map((p) => p.id)).toContain(property.id);
+  });
+
+  it("forbids property admins, staff and guests from creating properties", async () => {
+    for (const cookie of [propertyAdminCookie, staffCookie, guestCookie]) {
+      const { body } = await gql(CREATE_PROPERTY, { name: "Blocked Property" }, { cookie });
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+
+  it("updates fields, status and occupancy, re-computing the boost band", async () => {
+    const property = await createPropertyAs("Updatable Resort");
+    const { body } = await gql<{ updateProperty: PropertyView }>(
+      UPDATE_PROPERTY,
+      {
+        propertyId: property.id,
+        name: "Updated Resort",
+        timezone: "America/Chicago",
+        status: "PAUSED",
+        occupancyPct: 25,
+        offerTitle: "Double coins this week",
+      },
+      { cookie: groupAdminCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    expect(body.data?.updateProperty).toMatchObject({
+      name: "Updated Resort",
+      timezone: "America/Chicago",
+      status: "PAUSED",
+      offerTitle: "Double coins this week",
+      occupancyPct: 25,
+      boostMultiplier: 3,
+    });
+
+    const events = await db
+      .select()
+      .from(schema.outbox)
+      .where(eq(schema.outbox.aggregateId, property.id));
+    expect(events.filter((event) => event.eventType === "property.updated")).toHaveLength(1);
+  });
+
+  it("archives a property: guests never see it, only a group admin opting in does", async () => {
+    const property = await createPropertyAs("Archivable Resort");
+    const archived = await gql(
+      UPDATE_PROPERTY,
+      { propertyId: property.id, status: "ARCHIVED" },
+      { cookie: groupAdminCookie },
+    );
+    expect(archived.body.errors).toBeUndefined();
+
+    // Non-group admins stay on the default filter even when they ask for
+    // archived properties.
+    for (const cookie of [guestCookie, propertyAdminCookie, staffCookie]) {
+      const { body } = await gql<{ properties: Array<{ id: string }> }>(
+        PROPERTIES,
+        { includeArchived: true },
+        { cookie },
+      );
+      expect(body.data?.properties.map((p) => p.id)).not.toContain(property.id);
+    }
+
+    const groupAdmin = await gql<{ properties: Array<{ id: string }> }>(
+      PROPERTIES,
+      { includeArchived: true },
+      { cookie: groupAdminCookie },
+    );
+    expect(groupAdmin.body.data?.properties.map((p) => p.id)).toContain(property.id);
+
+    const defaultView = await gql<{ properties: Array<{ id: string }> }>(
+      PROPERTIES,
+      {},
+      { cookie: groupAdminCookie },
+    );
+    expect(defaultView.body.data?.properties.map((p) => p.id)).not.toContain(property.id);
+  });
+
+  it("deletes a property with no history and removes it from the catalog", async () => {
+    const property = await createPropertyAs("Deletable Resort");
+    const { body } = await gql<{ deleteProperty: boolean }>(
+      DELETE_PROPERTY,
+      { propertyId: property.id },
+      { cookie: groupAdminCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    expect(body.data?.deleteProperty).toBe(true);
+
+    const rows = await db
+      .select()
+      .from(schema.properties)
+      .where(eq(schema.properties.id, property.id));
+    expect(rows).toHaveLength(0);
+    mutationPropertyIds.splice(mutationPropertyIds.indexOf(property.id), 1);
+  });
+
+  it("refuses to delete a property with reservation history", async () => {
+    const property = await createPropertyAs("Guarded Resort");
+    const venue = await createVenueAs(groupAdminCookie, property.id, "Guarded Venue");
+    await db.insert(schema.reservations).values({
+      accountId: guestId,
+      propertyId: property.id,
+      showId: venue.id,
+      status: "CONFIRMED",
+      seats: 1,
+      amountCents: 1_000,
+    });
+
+    const { body } = await gql(
+      DELETE_PROPERTY,
+      { propertyId: property.id },
+      { cookie: groupAdminCookie },
+    );
+    expect(body.errors?.[0]?.extensions?.code).toBe("invalid_state");
+
+    const rows = await db
+      .select()
+      .from(schema.properties)
+      .where(eq(schema.properties.id, property.id));
+    expect(rows).toHaveLength(1);
+  });
+
+  it("forbids property admins, staff and guests from deleting properties", async () => {
+    const property = await createPropertyAs("Forbidden Delete Resort");
+    for (const cookie of [propertyAdminCookie, staffCookie, guestCookie]) {
+      const { body } = await gql(
+        DELETE_PROPERTY,
+        { propertyId: property.id },
+        { cookie },
+      );
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+});
+
+describe("setPropertyCoinsOffer", () => {
+  it("sets the offer and the earn preview reflects the new rate", async () => {
+    const property = await createPropertyAs("Offer Resort", { baseCoinsPerDollar: 1.5 });
+    expect(property.baseCoinsPerDollar).toBe(1.5);
+
+    const { body } = await gql<{ setPropertyCoinsOffer: PropertyView }>(
+      SET_COINS_OFFER,
+      {
+        propertyId: property.id,
+        coinsPerDollar: 2.5,
+        boostMultiplier: 2,
+        offerTitle: "5 coins per dollar",
+      },
+      { cookie: groupAdminCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    expect(body.data?.setPropertyCoinsOffer).toMatchObject({
+      baseCoinsPerDollar: 2.5,
+      boostMultiplier: 2,
+      effectiveCoinsPerDollar: 5,
+      offerTitle: "5 coins per dollar",
+    });
+
+    // $1,000 ROOM spend: 2.5 base coins/$ (2,500) doubled by the 2x promo
+    // band (2,500) plus the $1,000 threshold bonus (750).
+    const preview = await gql<{
+      earnPreview: { basePoints: number; boostPoints: number; totalPoints: number };
+    }>(
+      EARN_PREVIEW,
+      { propertyId: property.id, category: "ROOM", amountCents: 100_000 },
+      { cookie: guestCookie },
+    );
+    expect(preview.body.errors).toBeUndefined();
+    expect(preview.body.data?.earnPreview).toMatchObject({
+      basePoints: 2_500,
+      boostPoints: 2_500,
+      totalPoints: 5_750,
+    });
+  });
+
+  it("validates coinsPerDollar and boostMultiplier", async () => {
+    const property = await createPropertyAs("Validated Offer Resort");
+    for (const coinsPerDollar of [0.4, 25]) {
+      const { body } = await gql(
+        SET_COINS_OFFER,
+        { propertyId: property.id, coinsPerDollar },
+        { cookie: groupAdminCookie },
+      );
+      expect(body.errors?.[0]?.extensions?.code).toBe("invalid_state");
+    }
+    const badBoost = await gql(
+      SET_COINS_OFFER,
+      { propertyId: property.id, coinsPerDollar: 1, boostMultiplier: 4 },
+      { cookie: groupAdminCookie },
+    );
+    expect(badBoost.body.errors?.[0]?.extensions?.code).toBe("invalid_state");
+  });
+
+  it("is group-admin only", async () => {
+    const property = await createPropertyAs("Offer Roles Resort");
+    for (const cookie of [propertyAdminCookie, staffCookie, guestCookie]) {
+      const { body } = await gql(
+        SET_COINS_OFFER,
+        { propertyId: property.id, coinsPerDollar: 1 },
+        { cookie },
+      );
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+});
+
+describe("propertyEarnings", () => {
+  it("sums revenue, points, staff headcount and revenue by kind", async () => {
+    const property = await createPropertyAs("Earnings Resort", { occupancyPct: 60 });
+    const venue = await createVenueAs(groupAdminCookie, property.id, "Earnings Venue", 50);
+
+    await db.insert(schema.reservations).values([
+      {
+        accountId: guestId,
+        propertyId: property.id,
+        showId: venue.id,
+        status: "CONFIRMED",
+        seats: 2,
+        amountCents: 8_000,
+      },
+      {
+        accountId: guestId,
+        propertyId: property.id,
+        showId: venue.id,
+        status: "CHECKED_IN",
+        seats: 1,
+        amountCents: 4_000,
+      },
+      {
+        accountId: guestId,
+        propertyId: property.id,
+        showId: venue.id,
+        status: "CANCELLED",
+        seats: 1,
+        amountCents: 4_000,
+      },
+    ]);
+    await db.insert(schema.loyaltyLedger).values([
+      {
+        accountId: guestId,
+        propertyId: property.id,
+        entryType: "CREDIT",
+        source: "ROOM",
+        points: 500,
+        tierCredits: 500,
+        multiplierBps: 10_000,
+        idempotencyKey: `earnings-credit-${suffix}`,
+      },
+      {
+        accountId: guestId,
+        propertyId: property.id,
+        entryType: "DEBIT",
+        source: "COMP",
+        points: 100,
+        tierCredits: 0,
+        multiplierBps: 10_000,
+        idempotencyKey: `earnings-debit-${suffix}`,
+      },
+    ]);
+    const staff = await createTeamMember(db, {
+      groupId,
+      propertyId: property.id,
+      email: email("earnings-staff"),
+      password,
+      displayName: "Earnings Staff",
+      role: "STAFF",
+    });
+    accountIds.push(staff.id);
+
+    const { body } = await gql<{
+      propertyEarnings: {
+        property: { id: string; slug: string };
+        grossRevenueCents: number;
+        checkedInRevenueCents: number;
+        totalBookings: number;
+        checkedInCount: number;
+        pointsIssued: number;
+        pointsRedeemed: number;
+        activeStaffCount: number;
+        upcomingEventsCount: number;
+        revenueByKind: Array<{ kind: string; revenueCents: number; bookings: number }>;
+      };
+    }>(PROPERTY_EARNINGS, { propertyId: property.id }, { cookie: groupAdminCookie });
+
+    expect(body.errors).toBeUndefined();
+    expect(body.data?.propertyEarnings).toMatchObject({
+      grossRevenueCents: 12_000,
+      checkedInRevenueCents: 4_000,
+      totalBookings: 2,
+      checkedInCount: 1,
+      pointsIssued: 500,
+      pointsRedeemed: 100,
+      activeStaffCount: 1,
+      upcomingEventsCount: 1,
+    });
+    expect(body.data?.propertyEarnings.property).toMatchObject({
+      id: property.id,
+      slug: property.slug,
+    });
+    const showKind = body.data?.propertyEarnings.revenueByKind.find((row) => row.kind === "SHOW");
+    expect(showKind).toMatchObject({ revenueCents: 12_000, bookings: 2 });
+  });
+
+  it("pins a property admin to its own property and rejects foreign reads", async () => {
+    const own = await gql<{ propertyEarnings: { property: { id: string } } }>(
+      PROPERTY_EARNINGS,
+      { propertyId: propertyA },
+      { cookie: propertyAdminCookie },
+    );
+    expect(own.body.errors).toBeUndefined();
+    expect(own.body.data?.propertyEarnings.property.id).toBe(propertyA);
+
+    const foreign = await gql(PROPERTY_EARNINGS, { propertyId: propertyB }, {
+      cookie: propertyAdminCookie,
+    });
+    expect(foreign.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("forbids staff and guests", async () => {
+    for (const cookie of [staffCookie, guestCookie]) {
+      const { body } = await gql(PROPERTY_EARNINGS, { propertyId: propertyA }, { cookie });
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+});
+
+describe("groupDashboard", () => {
+  it("rolls up the group and flags a low-revenue property", async () => {
+    const venue = await createVenueAs(groupAdminCookie, propertyA, "Dashboard Venue", 20);
+    await db.insert(schema.reservations).values([
+      {
+        accountId: guestId,
+        propertyId: propertyA,
+        showId: venue.id,
+        status: "CONFIRMED",
+        seats: 2,
+        amountCents: 20_000,
+      },
+      {
+        accountId: guestId,
+        propertyId: propertyA,
+        showId: venue.id,
+        status: "CHECKED_IN",
+        seats: 1,
+        amountCents: 10_000,
+      },
+    ]);
+
+    const { body } = await gql<{
+      groupDashboard: {
+        totalRevenueCents: number;
+        totalBookings: number;
+        totalActiveProperties: number;
+        properties: Array<{
+          property: { id: string };
+          revenueCents: number;
+          checkedInRevenueCents: number;
+          bookings: number;
+          checkedInCount: number;
+          revenueSharePct: number;
+          isLowRevenue: boolean;
+        }>;
+      };
+    }>(GROUP_DASHBOARD, {}, { cookie: groupAdminCookie });
+
+    expect(body.errors).toBeUndefined();
+    const dashboard = body.data?.groupDashboard;
+    if (!dashboard) throw new Error("groupDashboard returned no data");
+
+    expect(dashboard.totalBookings).toBeGreaterThanOrEqual(2);
+    expect(dashboard.totalRevenueCents).toBeGreaterThanOrEqual(30_000);
+    expect(dashboard.totalActiveProperties).toBeGreaterThanOrEqual(2);
+
+    const propertyARow = dashboard.properties.find((row) => row.property.id === propertyA);
+    if (!propertyARow) throw new Error("property A missing from the dashboard");
+    expect(propertyARow.isLowRevenue).toBe(false);
+    expect(propertyARow.revenueCents).toBeGreaterThanOrEqual(30_000);
+    expect(propertyARow.bookings).toBeGreaterThanOrEqual(2);
+    expect(propertyARow.checkedInCount).toBeGreaterThanOrEqual(1);
+    expect(propertyARow.revenueSharePct).toBeGreaterThan(0);
+
+    const propertyBRow = dashboard.properties.find((row) => row.property.id === propertyB);
+    if (!propertyBRow) throw new Error("property B missing from the dashboard");
+    expect(propertyBRow.isLowRevenue).toBe(true);
+  });
+
+  it("is group-admin only", async () => {
+    for (const cookie of [propertyAdminCookie, staffCookie, guestCookie]) {
+      const { body } = await gql(GROUP_DASHBOARD, {}, { cookie });
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+});
+
+describe("auditLogs", () => {
+  it("scopes a property admin strictly to its own property", async () => {
+    await createVenueAs(propertyAdminCookie, propertyA, "Audit Venue A");
+    await createVenueAs(groupAdminCookie, propertyB, "Audit Venue B");
+
+    const own = await gql<{
+      auditLogs: Array<{ id: string; eventType: string; propertyId: string | null }>;
+    }>(AUDIT_LOGS, { limit: 200 }, { cookie: propertyAdminCookie });
+    expect(own.body.errors).toBeUndefined();
+    const entries = own.body.data?.auditLogs ?? [];
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.some((entry) => entry.eventType === "show.created")).toBe(true);
+    for (const entry of entries) {
+      expect(entry.propertyId === null || entry.propertyId === propertyA).toBe(true);
+    }
+
+    const foreign = await gql(AUDIT_LOGS, { propertyId: propertyB }, {
+      cookie: propertyAdminCookie,
+    });
+    expect(foreign.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("lets a group admin filter by property or read the whole group", async () => {
+    const scoped = await gql<{
+      auditLogs: Array<{ eventType: string; propertyId: string | null }>;
+    }>(AUDIT_LOGS, { propertyId: propertyB, limit: 200 }, { cookie: groupAdminCookie });
+    expect(scoped.body.errors).toBeUndefined();
+    const entries = scoped.body.data?.auditLogs ?? [];
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.some((entry) => entry.eventType === "show.created")).toBe(true);
+    for (const entry of entries) {
+      expect(entry.propertyId).toBe(propertyB);
+    }
+
+    const whole = await gql<{ auditLogs: Array<{ id: string }> }>(
+      AUDIT_LOGS,
+      {},
+      { cookie: groupAdminCookie },
+    );
+    expect(whole.body.errors).toBeUndefined();
+    expect(whole.body.data?.auditLogs.length).toBeGreaterThan(0);
+  });
+
+  it("forbids staff and guests", async () => {
+    for (const cookie of [staffCookie, guestCookie]) {
+      const { body } = await gql(AUDIT_LOGS, {}, { cookie });
+      expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+    }
+  });
+});
+
+describe("propertyReservations", () => {
+  it("lists a property's reservations with guest and venue detail", async () => {
+    const venue = await createVenueAs(groupAdminCookie, propertyA, "Reservation List Venue", 20);
+    const [created] = await db
+      .insert(schema.reservations)
+      .values({
+        accountId: guestId,
+        propertyId: propertyA,
+        showId: venue.id,
+        status: "CONFIRMED",
+        seats: 2,
+        amountCents: 6_000,
+      })
+      .returning();
+    if (!created) throw new Error("reservation insert failed");
+
+    const { body } = await gql<{
+      propertyReservations: Array<{
+        id: string;
+        propertyId: string;
+        showId: string;
+        showTitle: string;
+        showKind: string;
+        startsAt: string;
+        accountId: string;
+        guestName: string;
+        guestEmail: string;
+        seats: number;
+        amountCents: number;
+        status: string;
+        pointsQuoted: number | null;
+        pointsEarned: number | null;
+        createdAt: string;
+        checkedInAt: string | null;
+      }>;
+    }>(PROPERTY_RESERVATIONS, {}, { cookie: staffCookie });
+
+    expect(body.errors).toBeUndefined();
+    const rows = body.data?.propertyReservations ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+
+    const row = rows.find((candidate) => candidate.id === created.id);
+    if (!row) throw new Error("inserted reservation missing from the list");
+    expect(row).toMatchObject({
+      propertyId: propertyA,
+      showId: venue.id,
+      showTitle: "Reservation List Venue",
+      showKind: "SHOW",
+      accountId: guestId,
+      guestEmail: email("guest"),
+      seats: 2,
+      amountCents: 6_000,
+      status: "CONFIRMED",
+      pointsQuoted: null,
+      pointsEarned: null,
+      checkedInAt: null,
+    });
+    expect(row.guestName.length).toBeGreaterThan(0);
+    expect(row.startsAt).toBeTruthy();
+    expect(row.createdAt).toBeTruthy();
+  });
+
+  it("filters to a single show", async () => {
+    const venue = await createVenueAs(groupAdminCookie, propertyA, "Filtered Show Venue", 10);
+    const [created] = await db
+      .insert(schema.reservations)
+      .values({
+        accountId: guestId,
+        propertyId: propertyA,
+        showId: venue.id,
+        status: "CONFIRMED",
+        seats: 1,
+        amountCents: 2_000,
+      })
+      .returning();
+    if (!created) throw new Error("reservation insert failed");
+
+    const { body } = await gql<{
+      propertyReservations: Array<{ id: string; showId: string }>;
+    }>(
+      PROPERTY_RESERVATIONS,
+      { propertyId: propertyA, showId: venue.id },
+      { cookie: propertyAdminCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    const rows = body.data?.propertyReservations ?? [];
+    expect(rows.some((row) => row.id === created.id)).toBe(true);
+    for (const row of rows) {
+      expect(row.showId).toBe(venue.id);
+    }
+  });
+
+  it("pins staff to their own property and forbids guests", async () => {
+    const foreign = await gql(
+      PROPERTY_RESERVATIONS,
+      { propertyId: propertyB },
+      { cookie: staffCookie },
+    );
+    expect(foreign.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+
+    const guest = await gql(PROPERTY_RESERVATIONS, {}, { cookie: guestCookie });
+    expect(guest.body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("lets a group admin target any property or default to the group's first", async () => {
+    const scoped = await gql<{
+      propertyReservations: Array<{ id: string; propertyId: string }>;
+    }>(PROPERTY_RESERVATIONS, { propertyId: propertyB }, { cookie: groupAdminCookie });
+    expect(scoped.body.errors).toBeUndefined();
+    for (const row of scoped.body.data?.propertyReservations ?? []) {
+      expect(row.propertyId).toBe(propertyB);
+    }
+
+    const byDefault = await gql<{
+      propertyReservations: Array<{ id: string; propertyId: string }>;
+    }>(PROPERTY_RESERVATIONS, {}, { cookie: groupAdminCookie });
+    expect(byDefault.body.errors).toBeUndefined();
+    const defaultPropertyIds = new Set(
+      (byDefault.body.data?.propertyReservations ?? []).map((row) => row.propertyId),
+    );
+    expect(defaultPropertyIds.size).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("staff venue hosting", () => {
+  it("lets staff create and update events at their own property", async () => {
+    const { body } = await gql<{
+      createVenue: { id: string; propertyId: string; title: string; remaining: number };
+    }>(
+      CREATE_VENUE,
+      {
+        propertyId: propertyA,
+        title: "Staff Hosted Show",
+        kind: "SHOW",
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        capacity: 12,
+        priceCents: 1_500,
+      },
+      { cookie: staffCookie },
+    );
+    expect(body.errors).toBeUndefined();
+    const venue = body.data?.createVenue;
+    if (!venue) throw new Error("staff createVenue returned no data");
+    expect(venue).toMatchObject({ propertyId: propertyA, title: "Staff Hosted Show", remaining: 12 });
+    showIds.push(venue.id);
+
+    const updated = await gql<{ updateVenue: { title: string } }>(
+      UPDATE_VENUE,
+      { venueId: venue.id, title: "Staff Edited Show" },
+      { cookie: staffCookie },
+    );
+    expect(updated.body.errors).toBeUndefined();
+    expect(updated.body.data?.updateVenue.title).toBe("Staff Edited Show");
+  });
+
+  it("forbids staff from creating events at another property", async () => {
+    const { body } = await gql(
+      CREATE_VENUE,
+      {
+        propertyId: propertyB,
+        title: "Cross Property Staff Show",
+        kind: "SHOW",
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        capacity: 5,
+        priceCents: 500,
+      },
+      { cookie: staffCookie },
+    );
+    expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("forbids staff from editing another property's venue", async () => {
+    const venue = await createVenueAs(groupAdminCookie, propertyB, "Staff Foreign Venue");
+    const { body } = await gql(
+      UPDATE_VENUE,
+      { venueId: venue.id, title: "Staff Cross Edit" },
+      { cookie: staffCookie },
+    );
+    expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
+  });
+
+  it("keeps deleteVenue admin-only for staff", async () => {
+    const venue = await createVenueAs(staffCookie, propertyA, "Staff Delete Attempt");
+    const { body } = await gql(DELETE_VENUE, { venueId: venue.id }, { cookie: staffCookie });
+    expect(body.errors?.[0]?.extensions?.code).toBe("forbidden");
   });
 });

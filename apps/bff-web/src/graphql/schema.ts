@@ -9,34 +9,54 @@ import {
   checkInReservation,
   claimIdempotency,
   completeIdempotency,
+  createProperty,
   createReservation,
   createTeamMember,
   createVenue,
   debitWallet,
+  deleteProperty,
+  deleteTeamMember,
   deleteVenue,
+  getGroupDashboard,
   getLimits,
+  getPropertyEarnings,
   getWallet,
+  listAuditLogs,
   listLedger,
-  topUpWallet,
+  listPropertiesWithRates,
+  listPropertyReservations,
   listReservations,
   listTeam,
   quoteForPurchase,
+  readPropertyWithRates,
   recordSpend,
   registerGuest,
   schema as tables,
   sessionCookie,
   setLimits,
+  setPropertyCoinsOffer,
   setTeamMemberActive,
   signSession,
+  topUpWallet,
   updateProfile,
+  updateProperty,
   updateTeamMember,
   updateVenue,
   writeOutbox,
 } from "@resort/core";
-import type { TeamMember } from "@resort/core";
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import type {
+  AuditLogEntry,
+  GroupDashboard,
+  PropertyDashboard,
+  PropertyEarnings,
+  PropertyReservation,
+  PropertyWithRates,
+  RevenueByKind,
+  TeamMember,
+} from "@resort/core";
+import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
-import type { GraphQLContext, PropertyRecord } from "./context.js";
+import type { GraphQLContext } from "./context.js";
 import { apiError, isUniqueViolation, mapDomainError } from "./errors.js";
 import { issuePassToken, verifyPassToken } from "./pass-token.js";
 
@@ -77,7 +97,10 @@ const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const builder = new SchemaBuilder<{
   Context: GraphQLContext;
-  Scalars: { DateTime: { Input: Date; Output: Date | string } };
+  Scalars: {
+    DateTime: { Input: Date; Output: Date | string };
+    Json: { Input: unknown; Output: unknown };
+  };
 }>({});
 
 const DateTimeScalar = builder.scalarType("DateTime", {
@@ -99,6 +122,9 @@ const AccountRoleEnum = builder.enumType("AccountRole", {
 });
 const AccountStatusEnum = builder.enumType("AccountStatus", {
   values: ["ACTIVE", "SUSPENDED", "DELETED"] as const,
+});
+const PropertyStatusEnum = builder.enumType("PropertyStatus", {
+  values: ["ACTIVE", "PAUSED", "ARCHIVED"] as const,
 });
 const ReservationStatusEnum = builder.enumType("ReservationStatus", {
   values: ["HELD", "CONFIRMED", "CHECKED_IN", "CANCELLED"] as const,
@@ -189,12 +215,19 @@ const LedgerEntryType = builder.objectRef<LedgerEntryRow>("LedgerEntry").impleme
   }),
 });
 
-const PropertyType = builder.objectRef<PropertyRecord>("Property").implement({
+const PropertyType = builder.objectRef<PropertyWithRates>("Property").implement({
   fields: (t) => ({
     id: t.exposeID("id"),
     slug: t.exposeString("slug"),
     name: t.exposeString("name"),
+    timezone: t.exposeString("timezone"),
+    currency: t.exposeString("currency"),
+    status: t.field({ type: PropertyStatusEnum, resolve: (property) => property.status }),
+    offerTitle: t.exposeString("offerTitle", { nullable: true }),
     occupancyPct: t.exposeFloat("occupancyPct", { nullable: true }),
+    baseCoinsPerDollar: t.exposeFloat("baseCoinsPerDollar"),
+    boostMultiplier: t.exposeFloat("boostMultiplier"),
+    effectiveCoinsPerDollar: t.exposeFloat("effectiveCoinsPerDollar"),
   }),
 });
 
@@ -332,6 +365,125 @@ const RedeemResultType = builder.objectRef<RedeemResultView>("RedeemResult").imp
   }),
 });
 
+const JsonScalar = builder.scalarType("Json", {
+  serialize: (value: unknown) => value,
+});
+
+const RevenueByKindType = builder.objectRef<RevenueByKind>("RevenueByKind").implement({
+  fields: (t) => ({
+    kind: t.field({ type: VenueKindEnum, resolve: (entry) => entry.kind }),
+    revenueCents: t.exposeInt("revenueCents"),
+    bookings: t.exposeInt("bookings"),
+  }),
+});
+
+const PropertyEarningsType = builder.objectRef<PropertyEarnings>("PropertyEarnings").implement({
+  fields: (t) => ({
+    property: t.field({
+      type: PropertyType,
+      nullable: true,
+      resolve: (earnings, _args, context) => context.propertyLoader.load(earnings.propertyId),
+    }),
+    grossRevenueCents: t.exposeInt("grossRevenueCents"),
+    checkedInRevenueCents: t.exposeInt("checkedInRevenueCents"),
+    totalBookings: t.exposeInt("totalBookings"),
+    checkedInCount: t.exposeInt("checkedInCount"),
+    pointsIssued: t.exposeInt("pointsIssued"),
+    pointsRedeemed: t.exposeInt("pointsRedeemed"),
+    activeStaffCount: t.exposeInt("activeStaffCount"),
+    upcomingEventsCount: t.exposeInt("upcomingEventsCount"),
+    revenueByKind: t.field({
+      type: [RevenueByKindType],
+      resolve: (earnings) => earnings.revenueByKind,
+    }),
+  }),
+});
+
+type PropertyDashboardView = PropertyDashboard & {
+  checkedInRevenueCents: number;
+  checkedInCount: number;
+  upcomingEventsCount: number;
+  revenueSharePct: number;
+};
+
+const PropertyDashboardType = builder.objectRef<PropertyDashboardView>(
+  "PropertyDashboard",
+).implement({
+  fields: (t) => ({
+    property: t.field({
+      type: PropertyType,
+      nullable: true,
+      resolve: (row, _args, context) => context.propertyLoader.load(row.propertyId),
+    }),
+    revenueCents: t.exposeInt("revenueCents"),
+    checkedInRevenueCents: t.exposeInt("checkedInRevenueCents"),
+    bookings: t.exposeInt("totalBookings"),
+    checkedInCount: t.exposeInt("checkedInCount"),
+    pointsIssued: t.exposeInt("pointsIssued"),
+    activeStaffCount: t.exposeInt("activeStaffCount"),
+    upcomingEventsCount: t.exposeInt("upcomingEventsCount"),
+    revenueSharePct: t.exposeFloat("revenueSharePct"),
+    isLowRevenue: t.exposeBoolean("isLowRevenue"),
+  }),
+});
+
+type GroupDashboardView = GroupDashboard & {
+  totalActiveProperties: number;
+  properties: PropertyDashboardView[];
+};
+
+const GroupDashboardType = builder.objectRef<GroupDashboardView>("GroupDashboard").implement({
+  fields: (t) => ({
+    totalRevenueCents: t.exposeInt("totalRevenueCents"),
+    totalBookings: t.exposeInt("totalBookings"),
+    totalPointsIssued: t.exposeInt("totalPointsIssued"),
+    totalActiveProperties: t.exposeInt("totalActiveProperties"),
+    averageRevenueCents: t.exposeFloat("averageRevenueCents"),
+    properties: t.field({ type: [PropertyDashboardType], resolve: (dashboard) => dashboard.properties }),
+  }),
+});
+
+const AuditLogEntryType = builder.objectRef<AuditLogEntry>("AuditLogEntry").implement({
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    eventType: t.exposeString("eventType"),
+    aggregateType: t.exposeString("aggregateType"),
+    aggregateId: t.exposeID("aggregateId", { nullable: true }),
+    propertyId: t.exposeID("propertyId", { nullable: true }),
+    actorId: t.exposeID("actorId", { nullable: true }),
+    summary: t.exposeString("summary"),
+    payload: t.field({ type: JsonScalar, resolve: (entry) => entry.payload }),
+    createdAt: t.field({ type: DateTimeScalar, resolve: (entry) => entry.createdAt }),
+  }),
+});
+
+const PropertyReservationType = builder.objectRef<PropertyReservation>(
+  "PropertyReservation",
+).implement({
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    propertyId: t.exposeID("propertyId"),
+    showId: t.exposeID("showId"),
+    showTitle: t.exposeString("showTitle"),
+    showKind: t.field({ type: VenueKindEnum, resolve: (row) => row.showKind }),
+    startsAt: t.field({ type: DateTimeScalar, resolve: (row) => row.showStartsAt }),
+    accountId: t.exposeID("accountId"),
+    guestName: t.field({ type: "String", resolve: (row) => row.guestDisplayName }),
+    guestEmail: t.field({ type: "String", resolve: (row) => row.guestEmail }),
+    seats: t.exposeInt("seats"),
+    amountCents: t.exposeInt("amountCents"),
+    status: t.field({ type: ReservationStatusEnum, resolve: (row) => row.status }),
+    pointsQuoted: t.exposeInt("pointsQuoted", { nullable: true }),
+    pointsEarned: t.exposeInt("pointsEarned", { nullable: true }),
+    createdAt: t.field({ type: DateTimeScalar, resolve: (row) => row.createdAt }),
+    checkedInAt: t.field({
+      type: DateTimeScalar,
+      nullable: true,
+      resolve: (row) => row.checkedInAt,
+    }),
+  }),
+});
+
 async function run<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
@@ -386,6 +538,86 @@ function assertPropertyScope(account: AuthenticatedAccount, propertyId: string):
 
 function canActOnProperty(account: AuthenticatedAccount, propertyId: string): boolean {
   return account.role === "GROUP_ADMIN" || account.propertyId === propertyId;
+}
+
+function requireGroupAdmin(context: GraphQLContext): AuthenticatedAccount {
+  const account = requireAccount(context);
+  if (account.role !== "GROUP_ADMIN") {
+    throw apiError("forbidden", "Group admin role required");
+  }
+  return account;
+}
+
+/**
+ * The group rollup from core plus the per-property columns the dashboard grid
+ * needs that are not in the core projection: checked-in totals, upcoming event
+ * count and the revenue share (computed here, not cached anywhere).
+ */
+async function buildGroupDashboard(
+  context: GraphQLContext,
+  groupId: string,
+): Promise<GroupDashboardView> {
+  const dashboard = await getGroupDashboard(context.db, { groupId });
+  const ids = dashboard.properties.map((property) => property.propertyId);
+
+  const [checkedInRows, upcomingRows] = await Promise.all([
+    ids.length === 0
+      ? Promise.resolve([] as Array<{ propertyId: string; total: number; count: number }>)
+      : context.db
+          .select({
+            propertyId: tables.reservations.propertyId,
+            total: sql<number>`coalesce(sum(${tables.reservations.amountCents}), 0)::int`,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(tables.reservations)
+          .where(
+            and(
+              inArray(tables.reservations.propertyId, ids),
+              eq(tables.reservations.status, "CHECKED_IN"),
+            ),
+          )
+          .groupBy(tables.reservations.propertyId),
+    ids.length === 0
+      ? Promise.resolve([] as Array<{ propertyId: string; count: number }>)
+      : context.db
+          .select({
+            propertyId: tables.shows.propertyId,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(tables.shows)
+          .where(
+            and(
+              inArray(tables.shows.propertyId, ids),
+              gt(tables.shows.startsAt, new Date()),
+            ),
+          )
+          .groupBy(tables.shows.propertyId),
+  ]);
+
+  const checkedInByProperty = new Map(checkedInRows.map((row) => [row.propertyId, row]));
+  const upcomingByProperty = new Map(upcomingRows.map((row) => [row.propertyId, row]));
+
+  const properties: PropertyDashboardView[] = dashboard.properties.map((property) => {
+    const checkedIn = checkedInByProperty.get(property.propertyId);
+    const upcoming = upcomingByProperty.get(property.propertyId);
+    return {
+      ...property,
+      checkedInRevenueCents: checkedIn?.total ?? 0,
+      checkedInCount: checkedIn?.count ?? 0,
+      upcomingEventsCount: upcoming?.count ?? 0,
+      revenueSharePct:
+        dashboard.totalRevenueCents > 0
+          ? Number(((property.revenueCents / dashboard.totalRevenueCents) * 100).toFixed(2))
+          : 0,
+    };
+  });
+
+  return {
+    ...dashboard,
+    totalActiveProperties: dashboard.properties.filter((property) => property.status === "ACTIVE")
+      .length,
+    properties,
+  };
 }
 
 function isBookingResult(value: unknown): value is BookingResultView {
@@ -529,16 +761,129 @@ builder.queryType({
 
     properties: t.field({
       type: [PropertyType],
+      args: { includeArchived: t.arg.boolean({ required: false }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          // Only a GROUP_ADMIN may lift the archive filter. Everyone else —
+          // guests, staff, property admins — sees live properties even if
+          // they pass `includeArchived: true`.
+          const includeArchived =
+            context.account?.role === "GROUP_ADMIN" && (args.includeArchived ?? false);
+          return listPropertiesWithRates(context.db, { includeArchived });
+        }),
+    }),
+
+    propertyEarnings: t.field({
+      type: PropertyEarningsType,
+      description:
+        "Live earnings for one property. PROPERTY_ADMIN is pinned to its own property; GROUP_ADMIN may read any property in the group, defaulting to the group's first property when the argument is omitted.",
+      args: { propertyId: t.arg.id({ required: false }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireAdmin(context);
+          let propertyId: string;
+          if (account.role === "PROPERTY_ADMIN") {
+            if (!account.propertyId) throw apiError("forbidden", "Admin has no property scope");
+            if (args.propertyId != null && args.propertyId !== account.propertyId) {
+              throw apiError("forbidden", "Property admins may only view their own property");
+            }
+            propertyId = account.propertyId;
+          } else if (args.propertyId != null) {
+            propertyId = args.propertyId;
+          } else {
+            const [first] = await context.db
+              .select({ id: tables.properties.id })
+              .from(tables.properties)
+              .where(eq(tables.properties.groupId, account.groupId))
+              .orderBy(asc(tables.properties.slug))
+              .limit(1);
+            if (!first) throw apiError("not_found", "Group has no properties");
+            propertyId = first.id;
+          }
+          await assertPropertyInGroup(context, propertyId, account.groupId);
+          return getPropertyEarnings(context.db, {
+            groupId: account.groupId,
+            propertyId,
+          });
+        }),
+    }),
+
+    groupDashboard: t.field({
+      type: GroupDashboardType,
+      description: "Group-wide rollup with a per-property low-revenue signal. GROUP_ADMIN only.",
       resolve: (_parent, _args, context) =>
         run(async () => {
-          const ids = await context.db
-            .select({ id: tables.properties.id })
-            .from(tables.properties)
-            .orderBy(asc(tables.properties.slug));
-          const records = await context.propertyLoader.loadMany(ids.map((row) => row.id));
-          return records.filter(
-            (record): record is PropertyRecord => record !== null && !(record instanceof Error),
-          );
+          const account = requireGroupAdmin(context);
+          return buildGroupDashboard(context, account.groupId);
+        }),
+    }),
+
+    auditLogs: t.field({
+      type: [AuditLogEntryType],
+      description:
+        "Merged audit trail (outbox + Mongo event log). PROPERTY_ADMIN is pinned to its own property; GROUP_ADMIN may scope to one property or read the whole group.",
+      args: {
+        propertyId: t.arg.id({ required: false }),
+        limit: t.arg.int({ required: false, defaultValue: 50 }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireAdmin(context);
+          let propertyId = args.propertyId ?? null;
+
+          if (account.role === "PROPERTY_ADMIN") {
+            if (!account.propertyId) throw apiError("forbidden", "Admin has no property scope");
+            if (propertyId != null && propertyId !== account.propertyId) {
+              throw apiError("forbidden", "Property admins may only view their own property");
+            }
+            propertyId = account.propertyId;
+          } else if (propertyId != null) {
+            await assertPropertyInGroup(context, propertyId, account.groupId);
+          }
+
+          const limit = Math.min(Math.max(args.limit ?? 50, 1), 200);
+          return listAuditLogs(context.db, { groupId: account.groupId, propertyId, limit });
+        }),
+    }),
+
+    propertyReservations: t.field({
+      type: [PropertyReservationType],
+      description:
+        "Reservations for one property (optionally one show) with guest and venue detail. STAFF and PROPERTY_ADMIN are pinned to their own property; GROUP_ADMIN defaults to the group's first property.",
+      args: {
+        propertyId: t.arg.id({ required: false }),
+        showId: t.arg.id({ required: false }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireStaff(context);
+          let propertyId = args.propertyId ?? null;
+
+          if (account.role === "GROUP_ADMIN") {
+            if (propertyId == null) {
+              const [first] = await context.db
+                .select({ id: tables.properties.id })
+                .from(tables.properties)
+                .where(eq(tables.properties.groupId, account.groupId))
+                .orderBy(asc(tables.properties.slug))
+                .limit(1);
+              if (!first) throw apiError("not_found", "No property available in this group");
+              propertyId = first.id;
+            } else {
+              await assertPropertyInGroup(context, propertyId, account.groupId);
+            }
+          } else {
+            if (!account.propertyId) throw apiError("forbidden", "Staff has no property scope");
+            if (propertyId != null && propertyId !== account.propertyId) {
+              throw apiError("forbidden", "Staff may only view their own property");
+            }
+            propertyId = account.propertyId;
+          }
+
+          return listPropertyReservations(context.db, {
+            propertyId,
+            ...(args.showId == null ? {} : { showId: args.showId }),
+          });
         }),
     }),
 
@@ -965,6 +1310,145 @@ builder.mutationType({
         }),
     }),
 
+    deleteTeamMember: t.field({
+      type: "Boolean",
+      nullable: false,
+      description:
+        "Soft-delete a STAFF or PROPERTY_ADMIN. PROPERTY_ADMIN may delete STAFF at its own property only; GROUP_ADMIN may delete STAFF or PROPERTY_ADMIN anywhere in the group. Never self, never GROUP_ADMIN.",
+      args: { accountId: t.arg.id({ required: true }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireAdmin(context);
+          const [target] = await context.db
+            .select()
+            .from(tables.accounts)
+            .where(eq(tables.accounts.id, args.accountId));
+          if (!target || target.groupId !== account.groupId) {
+            throw apiError("not_found", "Account not found");
+          }
+          if (target.id === account.id) {
+            throw apiError("forbidden", "You cannot delete your own account");
+          }
+          if (target.role !== "STAFF" && target.role !== "PROPERTY_ADMIN") {
+            throw apiError("forbidden", "Only staff and property admins can be deleted here");
+          }
+          if (account.role === "PROPERTY_ADMIN") {
+            if (!account.propertyId) throw apiError("forbidden", "Admin has no property scope");
+            if (target.role !== "STAFF") {
+              throw apiError("forbidden", "Property admins may only delete staff accounts");
+            }
+            if (target.propertyId !== account.propertyId) {
+              throw apiError(
+                "forbidden",
+                "Property admins may only delete staff at their own property",
+              );
+            }
+          }
+
+          await deleteTeamMember(context.db, {
+            groupId: account.groupId,
+            actorId: account.id,
+            scopePropertyId: account.role === "GROUP_ADMIN" ? null : account.propertyId,
+            accountId: target.id,
+          });
+          return true;
+        }),
+    }),
+
+    createProperty: t.field({
+      type: PropertyType,
+      description:
+        "Create a property with its full earn ladder (rules, boost bands, thresholds). GROUP_ADMIN only.",
+      args: {
+        name: t.arg.string({ required: true }),
+        slug: t.arg.string({ required: false }),
+        timezone: t.arg.string({ required: false }),
+        currency: t.arg.string({ required: false }),
+        occupancyPct: t.arg.float({ required: false }),
+        baseCoinsPerDollar: t.arg.float({ required: false }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireGroupAdmin(context);
+          return createProperty(context.db, {
+            groupId: account.groupId,
+            name: args.name,
+            slug: args.slug ?? undefined,
+            timezone: args.timezone ?? undefined,
+            currency: args.currency ?? undefined,
+            occupancyPct: args.occupancyPct ?? undefined,
+            baseCoinsPerDollar: args.baseCoinsPerDollar ?? undefined,
+          });
+        }),
+    }),
+
+    updateProperty: t.field({
+      type: PropertyType,
+      description: "Edit a property's profile, status or occupancy. GROUP_ADMIN only.",
+      args: {
+        propertyId: t.arg.id({ required: true }),
+        name: t.arg.string({ required: false }),
+        timezone: t.arg.string({ required: false }),
+        currency: t.arg.string({ required: false }),
+        status: t.arg({ type: PropertyStatusEnum, required: false }),
+        occupancyPct: t.arg.float({ required: false }),
+        offerTitle: t.arg.string({ required: false }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireGroupAdmin(context);
+          return updateProperty(context.db, {
+            groupId: account.groupId,
+            propertyId: args.propertyId,
+            name: args.name ?? undefined,
+            timezone: args.timezone ?? undefined,
+            currency: args.currency ?? undefined,
+            status: args.status ?? undefined,
+            occupancyPct: args.occupancyPct ?? undefined,
+            offerTitle: args.offerTitle ?? undefined,
+          });
+        }),
+    }),
+
+    deleteProperty: t.field({
+      type: "Boolean",
+      nullable: false,
+      description:
+        "Hard-delete a property with no reservation or ledger history. GROUP_ADMIN only; archive it instead when history exists.",
+      args: { propertyId: t.arg.id({ required: true }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireGroupAdmin(context);
+          return deleteProperty(context.db, {
+            groupId: account.groupId,
+            propertyId: args.propertyId,
+          });
+        }),
+    }),
+
+    setPropertyCoinsOffer: t.field({
+      type: PropertyType,
+      description:
+        "Set the coins-per-dollar offer for all non-gaming categories plus an optional promo boost. GROUP_ADMIN only.",
+      args: {
+        propertyId: t.arg.id({ required: true }),
+        coinsPerDollar: t.arg.float({ required: true }),
+        boostMultiplier: t.arg.float({ required: false }),
+        offerTitle: t.arg.string({ required: false }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireGroupAdmin(context);
+          return setPropertyCoinsOffer(context.db, {
+            groupId: account.groupId,
+            propertyId: args.propertyId,
+            coinsPerDollar: args.coinsPerDollar,
+            boostMultiplier: args.boostMultiplier ?? undefined,
+            offerTitle: args.offerTitle ?? undefined,
+          });
+        }),
+    }),
+
     changePassword: t.field({
       type: "Boolean",
       nullable: false,
@@ -1003,7 +1487,7 @@ builder.mutationType({
     createVenue: t.field({
       type: ShowType,
       description:
-        "GROUP_ADMIN at any property in the group; PROPERTY_ADMIN only at its own property. Writes the show and show.created together.",
+        "STAFF or PROPERTY_ADMIN at their own property; GROUP_ADMIN at any property in the group. Writes the show and show.created together.",
       args: {
         propertyId: t.arg.id({ required: true }),
         title: t.arg.string({ required: true }),
@@ -1014,9 +1498,12 @@ builder.mutationType({
       },
       resolve: (_parent, args, context) =>
         run(async () => {
-          const account = requireAdmin(context);
-          if (account.role === "PROPERTY_ADMIN" && account.propertyId !== args.propertyId) {
-            throw apiError("forbidden", "Property admins may only create venues at their own property");
+          const account = requireStaff(context);
+          if (
+            (account.role === "STAFF" || account.role === "PROPERTY_ADMIN") &&
+            (!account.propertyId || account.propertyId !== args.propertyId)
+          ) {
+            throw apiError("forbidden", "Staff may only create venues at their own property");
           }
 
           await assertPropertyInGroup(context, args.propertyId, account.groupId);
@@ -1036,7 +1523,7 @@ builder.mutationType({
       type: ShowType,
       nullable: false,
       description:
-        "Edit a venue's title, kind, start time, capacity or price. The slug is stable. GROUP_ADMIN anywhere in the group; PROPERTY_ADMIN only at its own property. A capacity below the seats already sold is refused.",
+        "Edit a venue's title, kind, start time, capacity or price. The slug is stable. STAFF or PROPERTY_ADMIN only at their own property; GROUP_ADMIN anywhere in the group. A capacity below the seats already sold is refused.",
       args: {
         venueId: t.arg.id({ required: true }),
         title: t.arg.string({ required: false }),
@@ -1047,14 +1534,17 @@ builder.mutationType({
       },
       resolve: (_parent, args, context) =>
         run(async () => {
-          const account = requireAdmin(context);
+          const account = requireStaff(context);
           const [show] = await context.db
             .select()
             .from(tables.shows)
             .where(eq(tables.shows.id, args.venueId));
           if (!show) throw apiError("not_found", "Venue not found");
-          if (account.role === "PROPERTY_ADMIN" && account.propertyId !== show.propertyId) {
-            throw apiError("forbidden", "Property admins may only edit venues at their own property");
+          if (
+            (account.role === "STAFF" || account.role === "PROPERTY_ADMIN") &&
+            (!account.propertyId || account.propertyId !== show.propertyId)
+          ) {
+            throw apiError("forbidden", "Staff may only edit venues at their own property");
           }
           await assertPropertyInGroup(context, show.propertyId, account.groupId);
 
@@ -1288,12 +1778,9 @@ builder.mutationType({
               },
             });
 
-            return {
-              id: property.id,
-              slug: property.slug,
-              name: property.name,
-              occupancyPct: args.occupancyPct,
-            };
+            const rates = await readPropertyWithRates(tx, args.propertyId);
+            if (!rates) throw apiError("not_found", "Property not found");
+            return rates;
           });
         }),
     }),
