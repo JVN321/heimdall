@@ -68,6 +68,17 @@ pnpm --filter @resort/mfe-limits dev
 Open **http://localhost:3000** and sign in with a demo account.
 Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
 
+## Test it
+
+```bash
+pnpm test:all     # gates + 75 unit/integration + mobile unit + stack + API + UI
+pnpm test         # unit/integration only
+pnpm smoke:api    # needs the stack (12 checks, --cdc for the event spine)
+pnpm smoke:ui     # headless Chrome E2E (15 checks)
+```
+
+Full instructions and troubleshooting: **[RUNBOOK.md](./RUNBOOK.md)**.
+
 | Port | Service |
 | --- | --- |
 | 3000 | web shell (proxies `/graphql` → 4001, `/events` → 4010) |
@@ -104,7 +115,8 @@ packages/
 
 | File | Purpose |
 | --- | --- |
-| `PROGRESS.md` | state, gaps, remaining estimates |
+| `RUNBOOK.md` | run, demo, test and troubleshoot |
+| `PROGRESS.md` | state, gaps, test matrix, remaining estimates |
 | `ARCHITECTURE.md` | design + §8 as-built (ports, APIs, workers) |
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |

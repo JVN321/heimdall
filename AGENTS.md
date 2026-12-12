@@ -26,6 +26,7 @@ in the same commit as the change, not later.
 | Deviation or accepted gap | `PROGRESS.md` §4 + the lane log |
 | New dependency | `ARCHITECTURE.md` §3/§4 and the package that owns it |
 | Brand / demo credentials | `README.md` |
+| Run/test commands, troubleshooting | `RUNBOOK.md` |
 
 No doc = not done. Keep entries short, factual, dated (IST), and never rewrite history:
 append a correction instead.
@@ -44,6 +45,10 @@ pnpm observe:up     # + grafana/otel-lgtm (profile "observe")
 pnpm db:reset && pnpm db:seed   # pristine demo data
 pnpm cdc:register && pnpm cdc:smoke  # connector + 3-hop CDC proof
 pnpm gate:0 / gate:p1 / gate:p4      # phase gates
+pnpm stack:up / stack:down           # local stack (logs in .run/logs)
+pnpm smoke:api / smoke:ui            # API + headless-Chrome E2E
+pnpm test:all                        # gates + unit + stack + API + UI
+
 ```
 
 ## Swarm protocol (required for long-running work)

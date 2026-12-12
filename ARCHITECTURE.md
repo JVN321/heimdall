@@ -630,9 +630,11 @@ Measured: broker hop **462–932 ms** (warm–cold) in `pnpm cdc:smoke` (3/3 hop
 pnpm gate:0    typecheck:scripts + typecheck + lint + test + doctor:env
 pnpm gate:p1   db:reset + db:seed + core DB tests + earn tests
 pnpm gate:p4   cdc:register + cdc:smoke (broker, mongo, valkey)
+pnpm test:all  gates + 75 unit/integration + mobile unit + stack + 12 API + 15 UI checks
 ```
 
-Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 13/13, build 13/13**.
+Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 75/75, build 13/13**;
+API smoke 12/12; UI E2E 15/15 (headless Chrome). `RUNBOOK.md` owns the operational detail.
 PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/events`,
 `remoteEntry.js`). APK: `android/app/build/outputs/apk/debug/app-debug.apk` (Heimdall).
 

@@ -470,3 +470,35 @@ Rebuild: `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pn
 **Tags:** `phase-5`, `phase-6`. Remaining: P7 legacy, P8 observability, P9 security, P10 demo.
 
 ---
+
+## 2026-12-12 17:55 IST — runbook, stack scripts, real UI/mobile tests
+
+**Scripts**
+- `scripts/stack.sh up|down|status`: containers → db reset/seed → cdc register → 7 app
+  processes with PID files and `.run/logs/*.log`; waits for every port; stops process groups.
+- `scripts/smoke-api.sh`: 12 checks incl. login cookie, wallet 12,400/GOLD, properties,
+  mobile bearer, PWA assets, SSE, optional CDC.
+- `scripts/e2e-ui.mjs`: dependency-free CDP driver for headless Chrome (15 checks).
+- `scripts/test-all.sh`: gates → unit → build → mobile unit → stack → API → UI.
+
+**Tests added** (previously UI/mobile had zero automated tests)
+- web-shell offline pass parser (4)
+- mfe-loyalty tier/boost math (6)
+- mfe-shows matrix + pass list (6)
+- mfe-limits parse/guards/keys (6)
+- mobile `assemble-www` (3) — refactored to an exported function with a CLI guard
+- `vitest` pinned as a devDependency in the five app packages
+
+**Bugs found by the tests**
+1. `mfe-shows` test destructuring tripped `noUncheckedIndexedAccess`; fixed with a const tuple.
+2. E2E SSE selector looked for a leaf node, but the live dot has a child span; switched to
+   `[role="status"]` text.
+3. `db:reset` dropped the tables inside the CDC publication, leaving it empty → Debezium
+   streamed nothing until `ALTER PUBLICATION`. Reset now re-arms the publication after migrate.
+4. `stack.sh` restarted too fast and hit its own dying ports; stop now waits/kills the group and
+   `up` waits for all app ports to be free.
+
+**Results:** unit **75**, API **12/12**, UI **15/15**, mobile **3/3**, APK build ✅.
+`bash scripts/test-all.sh` → exit 0, "All Heimdall checks passed."
+
+---

@@ -15,6 +15,21 @@ try {
   );
   console.log("› applying migrations");
   await migrate(drizzle(sql), { migrationsFolder: "drizzle/migrations" });
+
+  // A schema rebuild drops the tables inside the CDC publication, leaving it
+  // empty. Re-point it at the outbox so Debezium keeps streaming after a reset.
+  console.log("› re-arming CDC publication");
+  await sql.unsafe(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'resort_publication') THEN
+        CREATE PUBLICATION resort_publication FOR TABLE outbox;
+      ELSE
+        ALTER PUBLICATION resort_publication SET TABLE outbox;
+      END IF;
+    END $$;
+  `);
+
   console.log("✔ database reset and migrated");
 } finally {
   await sql.end();

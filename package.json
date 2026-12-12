@@ -31,7 +31,14 @@
     "cdc:register": "tsx scripts/cdc/register.ts",
     "cdc:smoke": "tsx scripts/cdc/smoke.ts",
     "gate:p4": "pnpm cdc:register && pnpm cdc:smoke",
-    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit"
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit",
+    "stack:up": "bash scripts/stack.sh up",
+    "stack:down": "bash scripts/stack.sh down",
+    "stack:status": "bash scripts/stack.sh status",
+    "smoke:api": "bash scripts/smoke-api.sh",
+    "smoke:ui": "node scripts/e2e-ui.mjs",
+    "test:mobile": "pnpm --filter @resort/mobile test",
+    "test:all": "bash scripts/test-all.sh"
   },
   "dependencies": {
     "@resort/core": "workspace:*"

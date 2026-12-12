@@ -10,12 +10,7 @@ import { cp, mkdir, rm, stat } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const appDir = resolve(scriptDir, "..");
-const appsDir = resolve(appDir, "..");
-const wwwDir = resolve(appDir, "www");
-
-const REMOTES = ["mfe-loyalty", "mfe-shows", "mfe-limits"];
+export const REMOTES = ["mfe-loyalty", "mfe-shows", "mfe-limits"];
 
 async function requireDir(path, label) {
   try {
@@ -29,11 +24,13 @@ async function requireDir(path, label) {
   }
 }
 
-async function main() {
+/**
+ * Copies the shell to www/ and each remote to www/remotes/<name>/.
+ * Fails before touching www/ when the shell entry is missing.
+ */
+export async function assembleWww({ appsDir, wwwDir }) {
   const shellDist = resolve(appsDir, "web-shell", "dist");
 
-  // The shell entry is the one hard requirement: without it the APK would
-  // launch to a blank WebView, so fail before touching www/.
   await requireDir(shellDist, "web-shell dist");
   try {
     const index = await stat(resolve(shellDist, "index.html"));
@@ -75,7 +72,15 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  const appDir = resolve(scriptDir, "..");
+  assembleWww({
+    appsDir: resolve(appDir, ".."),
+    wwwDir: resolve(appDir, "www"),
+  }).catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}

@@ -29,6 +29,8 @@ If it is not here, it does not exist.
 - [x] P5 T7: 8/8 smoke pass, manifest + SW, title Heimdall (2026-12-12)
 - [x] P6: final APK 14.3 MB, app_name Heimdall, www remotes embedded (2026-12-12)
 - [x] Final live check: shell 200, manifest/SW 200, login+wallet via proxy (2026-12-12)
+- [x] RUNBOOK + stack/smoke/test scripts committed (2026-12-12)
+- [x] Tests: unit 75/75, API 12/12, UI 15/15, mobile 3/3, `test:all` green (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress

@@ -22,6 +22,7 @@
 | Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
 | Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
 | Demo + slides + video | ⏳ not started | — |
+| Automated tests | ✅ 75 unit + 12 API + 15 UI | `pnpm test:all` green |
 
 **Prototype verdict:** the web app runs end-to-end on the seeded data (login → wallet → booking → check-in → limits → live SSE), and the Android APK is built. **Nothing blocks a demo.** Remaining work is P7–P10: legacy hardening, observability, security CI, and the submission package.
 
@@ -81,7 +82,28 @@ pnpm --filter @resort/mfe-limits dev         # :3003
 
 ---
 
-## 4. Known gaps (accepted for the prototype)
+## 4. Tests — current pass state
+
+Run everything: `pnpm test:all` (gates → unit → mobile unit → stack up → API smoke → UI smoke).
+
+| Suite | Count | Result | Command |
+| --- | --- | --- | --- |
+| Unit + integration | **75** | ✅ | `pnpm test` |
+| API smoke (incl. CDC) | **12** | ✅ | `pnpm smoke:api --cdc` |
+| UI E2E (headless Chrome/CDP) | **15** | ✅ | `pnpm smoke:ui` |
+| Mobile `www` assembly | **3** | ✅ | `pnpm --filter @resort/mobile test` |
+| Android APK build | 1 | ✅ | `pnpm --filter @resort/mobile run build:android` |
+
+Per package: core 33 · bff-web 8 · bff-mobile 6 · workers 3 · web-shell 4 · mfe-loyalty 6 ·
+mfe-shows 6 · mfe-limits 6 · mobile 3.
+
+UI E2E checks: title, login cookie, wallet 12,400/GOLD, ×3 badge, venue list, group-wide limits,
+SSE `Live`, manifest + SW, offline drawer, empty state, zero uncaught exceptions.
+
+**Not covered yet:** visual regression, cross-browser (Chromium only), native camera/biometric on
+a device, load tests (P8), security scans (P9).
+
+## 5. Known gaps (accepted for the prototype)
 
 1. **BFFs read catalog tables with Drizzle directly** — core has no read API yet. Rule says only
    `packages/core` talks to Postgres; follow-up is a core read module.
@@ -94,10 +116,11 @@ pnpm --filter @resort/mfe-limits dev         # :3003
 8. **Internal npm scope is `@resort/*`**, compose project name and DB `resort` unchanged, app id
    `com.resort.rewards`; product brand is **Heimdall** (rename is cosmetic, deferred).
 9. **JAX-WS not installed** — `apps/legacy-soap` currently uses the JDK HttpServer stub.
+10. **No visual-regression or cross-browser suite**; E2E is Chromium-only, native device tests are deferred.
 
 ---
 
-## 5. Document map (root = source of truth)
+## 6. Document map (root = source of truth)
 
 | File | Purpose |
 | --- | --- |
@@ -105,12 +128,13 @@ pnpm --filter @resort/mfe-limits dev         # :3003
 | `ARCHITECTURE.md` | design + §8 as-built (ports, APIs, workers, deviations) |
 | `PROGRESS.md` | this file — state, gaps, estimates |
 | `PROBLEM_STATEMENT.md` | the hackathon brief, verbatim |
+| `RUNBOOK.md` | run, demo, test and troubleshoot commands |
 | `AGENTS.md` | build contract + swarm protocol |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phase ladder and lanes |
 | `docs/state/LOGBOOK.md` | append-only journal |
 | `.swarm/plans/` · `.swarm/logs/` | planner packets, lane logs, run log |
 
-## 6. Update rules
+## 7. Update rules
 
 - Every gate: update `PROGRESS.md` snapshot + `docs/state/LOGBOOK.md`.
 - Every schema/API/port change: update `ARCHITECTURE.md` §8 in the same commit.

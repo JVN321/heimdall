@@ -35,4 +35,5 @@ Thumbs.db
 !.vscode/extensions.json
 
 # local data
+.run/
 infra/compose/volumes/
