@@ -349,6 +349,7 @@ async function main() {
   if (!(await login("staff@demo.resort"))) throw new Error("staff login failed");
   await setViewport(390, 844, true);
   await setTheme("dark");
+  await evalJs("window.location.hash = ''; true");
   await reloadAndWait("Scan a pass");
   await shot("staff-desk-dark-390");
   if (await clickText("Events")) {
@@ -359,6 +360,7 @@ async function main() {
 
   // Property admin: Dashboard / Team / Events / Logs + Account sheet.
   if (!(await login("padmin@demo.resort"))) throw new Error("padmin login failed");
+  await evalJs("window.location.hash = ''; true");
   await reloadAndWait("Property dashboard");
   await shot("padmin-dashboard-dark-390");
   if (await clickText("Team")) {
@@ -395,6 +397,7 @@ async function main() {
 
   // Group admin: Group Overview + Properties (mobile + desktop).
   if (!(await login("admin@demo.resort"))) throw new Error("group admin login failed");
+  await evalJs("window.location.hash = ''; true");
   await reloadAndWait("Group overview");
   await shot("group-overview-dark-390");
   if (await clickText("Properties")) {

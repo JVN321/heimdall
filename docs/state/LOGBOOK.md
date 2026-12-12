@@ -759,3 +759,10 @@ Verified cleanly: `pnpm test` across 13 packages (core 103, bff-web 83, bff-mobi
 - Balanced `packages/ui/src/backgrounds/GrainientPattern.tsx` shader fields across the full viewport with restrained dark-mode luminosity (`rampPos <= 0.58`) so bright highlights never wash out foreground text.
 - Raised frosted-glass blur to `36px–40px` (`packages/ui/src/tokens.ts`, `shell/theme.ts`, `AppBar.tsx`, `theme.tsx`) and anchored dark cards on `rgba(18, 15, 24, 0.64)` obsidian glaze with `--hd-ink-400` (`#B6AFC4`) for crisp text legibility.
 - Rebuilt workspace + Android APK (`BUILD SUCCESSFUL`), refreshed `docs/screens/*.png`, and verified `typecheck`/`lint`/`test` (13/13), `smoke:ui` (37/37), and `verify:wiring` (14/14).
+
+## 2026-12-13 00:22 IST — Mobile viewport compaction (fit screens without scrolling)
+
+- Added responsive mobile layout compaction rules (`@media (max-width: 640px)` and `@media (max-width: 799px)`) across `packages/ui/src/tokens.ts` and `apps/web-shell/src/shell/theme.ts`: tighter card/input/button/tabbar sizing, explicit 2-column mobile KPI & form grids, and compact app-bar/shell padding.
+- Updated `LoginScreen.tsx` to always render the compact single-row brand header below `800px` with tightened vertical spacing so both Sign-In and Sign-Up fit inside a `390×844` viewport without vertical scroll.
+- Tightened `HomeScreen.tsx` (inline wallet trigger + 2-column `.hd-home-pair` for `Next booking` & `Play limits`) and `shared.tsx` (`PageHeader` + `Kpi`) plus MFE spacing facades (`mfe-loyalty`, `mfe-shows`, `mfe-limits`); fixed `scripts/screens.mjs` to reset hash before each role login capture.
+- Rebuilt web bundles + Android APK (`BUILD SUCCESSFUL`), removed unused import warning in `HomeScreen.tsx` (0 ESLint warnings), refreshed `docs/screens/*.png`, and verified `typecheck`/`lint`/`test`/`build` (13/13), `smoke:ui` (37/37), and `verify:wiring` (14/14).
