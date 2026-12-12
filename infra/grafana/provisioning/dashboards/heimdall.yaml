@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: Heimdall
+    orgId: 1
+    folder: Heimdall
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/heimdall-dashboards
+      foldersFromFilesStructure: false

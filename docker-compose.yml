@@ -152,6 +152,7 @@ services:
 
   # Single-container Grafana + Tempo + Loki + Prometheus + OTel Collector.
   # Opt-in: `pnpm observe:up` (profile "observe") to keep ~700 MB free while coding.
+  # Provisioning is file-mounted so dashboards/alerts live in git, not in the volume.
   otel-lgtm:
     image: grafana/otel-lgtm:latest
     container_name: resort-otel-lgtm
@@ -163,6 +164,10 @@ services:
       - "4318:4318"
     volumes:
       - grafanadata:/data
+      - ./infra/grafana/provisioning/datasources/heimdall.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/heimdall.yaml:ro,z
+      - ./infra/grafana/provisioning/dashboards/heimdall.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/heimdall.yaml:ro,z
+      - ./infra/grafana/provisioning/alerting/heimdall.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/heimdall.yaml:ro,z
+      - ./infra/grafana/dashboards:/otel-lgtm/heimdall-dashboards:ro,z
 
 volumes:
   pgdata:

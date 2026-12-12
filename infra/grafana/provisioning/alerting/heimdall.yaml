@@ -1,0 +1,213 @@
+# Heimdall alert rules, mounted into grafana/otel-lgtm at
+# /otel-lgtm/grafana/conf/provisioning/alerting/heimdall.yaml
+#
+# Two rules, both deterministic to trigger (see docs/OBSERVABILITY.md):
+#   1. HTTP p95 above 800 ms for 2 minutes  (scripts/observe-drill.mjs --p95)
+#   2. No SSE client for 2 minutes, or consumer event age above 60 s
+#      (close every UI tab; open one tab to resolve)
+#
+# `noDataState: OK` on the latency rule: an idle platform is not a slow one.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: heimdall-demo
+    receivers:
+      - uid: heimdall-demo-webhook
+        type: webhook
+        settings:
+          url: http://127.0.0.1:4319/heimdall-alerts
+          httpMethod: POST
+        disableResolveMessage: false
+
+policies:
+  - orgId: 1
+    receiver: heimdall-demo
+    group_by:
+      - grafana_folder
+      - alertname
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: heimdall-demo
+    folder: Heimdall
+    interval: 30s
+    rules:
+      - uid: heimdall-http-p95
+        title: Heimdall HTTP p95 above 800 ms
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: heimdall-prometheus
+            relativeTimeRange:
+              from: 600
+              to: 0
+            model:
+              editorMode: code
+              expr: histogram_quantile(0.95, sum by (le, service_name) (rate(http_server_duration_milliseconds_bucket{service_name=~"bff-web|bff-mobile"}[5m])))
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              legendFormat: "{{service_name}}"
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              settings:
+                mode: dropNN
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 800
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        dashboardUid: heimdall-red
+        panelId: 6
+        noDataState: OK
+        executionErrorState: Error
+        for: 2m
+        isPaused: false
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: Heimdall HTTP p95 is above 800 ms
+          description: p95 over the last 5 minutes exceeded 800 ms for one of the BFFs for 2 minutes.
+          runbook_url: docs/OBSERVABILITY.md#alert-1--http-p95-above-800-ms
+        notification_settings:
+          receiver: heimdall-demo
+          group_by:
+            - alertname
+          group_wait: 10s
+          group_interval: 1m
+          repeat_interval: 4h
+
+      - uid: heimdall-sse-clients
+        title: Heimdall live feed has no listeners or is lagging
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: heimdall-prometheus
+            relativeTimeRange:
+              from: 600
+              to: 0
+            model:
+              editorMode: code
+              # 1 when no SSE client is connected, or the newest consumed event
+              # is older than 60 s; 0 when the live feed is healthy. `or vector(0)`
+              # keeps the rule evaluating when the (event-driven) age series has
+              # gone stale after five idle minutes, instead of flapping to NoData.
+              expr: clamp_max(((sum(sse_clients) == bool 0) or vector(0)) + ((max(kafka_event_age_seconds) > bool 60) or vector(0)), 1)
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              legendFormat: "live-feed-breach"
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              settings:
+                mode: dropNN
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        dashboardUid: heimdall-red
+        panelId: 4
+        noDataState: OK
+        executionErrorState: Error
+        for: 2m
+        isPaused: false
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: No SSE client is connected (or consumers are older than 60 s)
+          description: The sse-fanout gauge is zero for 2 minutes, or the newest consumed event is older than 60 s. Open one Heimdall tab to resolve the first case.
+          runbook_url: docs/OBSERVABILITY.md#alert-2--no-sse-clients--consumer-lag
+        notification_settings:
+          receiver: heimdall-demo
+          group_by:
+            - alertname
+          group_wait: 10s
+          group_interval: 1m
+          repeat_interval: 4h

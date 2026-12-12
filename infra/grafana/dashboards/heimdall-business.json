@@ -1,0 +1,180 @@
+{
+  "uid": "heimdall-business",
+  "title": "Heimdall — business events",
+  "description": "Loyalty and responsible-gaming counters derived from the domain event stream (consumer group `metrics`), not from UI clicks.",
+  "tags": ["heimdall", "business", "otel"],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-3h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Points credited (window)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(increase(wallet_points_credited_total[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Reservations created (window)",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(increase(booking_reservations_total{reservation_status=\"created\"}[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Limit locks (window)",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(increase(limit_lock_events_total{limit_event=\"locked\"}[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Cache hits (window)",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "noValue": "not wired" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(increase(cache_hit_total[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Points credited / min by source",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "bars", "lineWidth": 1, "fillOpacity": 30 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum"] } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum by (wallet_source) (rate(wallet_points_credited_total[$__rate_interval])) * 60",
+          "legendFormat": "{{wallet_source}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Reservation lifecycle / min",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum by (reservation_status) (rate(booking_reservations_total[$__rate_interval])) * 60",
+          "legendFormat": "{{reservation_status}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Limit events / min",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 15 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "bars", "lineWidth": 1, "fillOpacity": 30 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum by (limit_event) (rate(limit_lock_events_total[$__rate_interval])) * 60",
+          "legendFormat": "{{limit_event}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Cache hit / miss rate",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 15 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(rate(cache_hit_total[$__rate_interval]))",
+          "legendFormat": "hit"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(rate(cache_miss_total[$__rate_interval]))",
+          "legendFormat": "miss"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "SSE clients",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "sum(sse_clients)",
+          "legendFormat": "clients"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Consumer event age (s)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "heimdall-prometheus" },
+          "expr": "max by (messaging_consumer_group_name) (kafka_event_age_seconds)",
+          "legendFormat": "{{messaging_consumer_group_name}}"
+        }
+      ]
+    }
+  ]
+}
