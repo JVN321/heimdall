@@ -56,6 +56,7 @@ import type {
 } from "@resort/core";
 import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
+import { ANALYTICS_TTL_SECONDS, CATALOG_TTL_SECONDS, cacheKeys, getWebCache } from "./cache.js";
 import type { GraphQLContext } from "./context.js";
 import { apiError, isUniqueViolation, mapDomainError } from "./errors.js";
 import { issuePassToken, verifyPassToken } from "./pass-token.js";
@@ -769,7 +770,12 @@ builder.queryType({
           // they pass `includeArchived: true`.
           const includeArchived =
             context.account?.role === "GROUP_ADMIN" && (args.includeArchived ?? false);
-          return listPropertiesWithRates(context.db, { includeArchived });
+          const groupId = context.account?.groupId ?? "public";
+          return getWebCache(context.config).withCache(
+            cacheKeys.properties(groupId, includeArchived),
+            CATALOG_TTL_SECONDS,
+            () => listPropertiesWithRates(context.db, { includeArchived }),
+          );
         }),
     }),
 
@@ -801,10 +807,15 @@ builder.queryType({
             propertyId = first.id;
           }
           await assertPropertyInGroup(context, propertyId, account.groupId);
-          return getPropertyEarnings(context.db, {
-            groupId: account.groupId,
-            propertyId,
-          });
+          return getWebCache(context.config).withCache(
+            cacheKeys.propertyEarnings(propertyId),
+            ANALYTICS_TTL_SECONDS,
+            () =>
+              getPropertyEarnings(context.db, {
+                groupId: account.groupId,
+                propertyId,
+              }),
+          );
         }),
     }),
 
@@ -814,7 +825,11 @@ builder.queryType({
       resolve: (_parent, _args, context) =>
         run(async () => {
           const account = requireGroupAdmin(context);
-          return buildGroupDashboard(context, account.groupId);
+          return getWebCache(context.config).withCache(
+            cacheKeys.groupDashboard(account.groupId),
+            ANALYTICS_TTL_SECONDS,
+            () => buildGroupDashboard(context, account.groupId),
+          );
         }),
     }),
 
@@ -894,11 +909,17 @@ builder.queryType({
         run(async () => {
           const property = await context.propertyLoader.load(args.propertyId);
           if (!property) throw apiError("not_found", "Property not found");
-          return context.db
-            .select()
-            .from(tables.shows)
-            .where(eq(tables.shows.propertyId, args.propertyId))
-            .orderBy(asc(tables.shows.startsAt));
+          // `remaining` is part of the row; reservation.* events evict it.
+          return getWebCache(context.config).withCache(
+            cacheKeys.shows(args.propertyId),
+            CATALOG_TTL_SECONDS,
+            () =>
+              context.db
+                .select()
+                .from(tables.shows)
+                .where(eq(tables.shows.propertyId, args.propertyId))
+                .orderBy(asc(tables.shows.startsAt)),
+          );
         }),
     }),
 
@@ -912,18 +933,23 @@ builder.queryType({
             const property = await context.propertyLoader.load(propertyId);
             if (!property) throw apiError("not_found", "Property not found");
           }
-          return context.db
-            .select()
-            .from(tables.perks)
-            .where(
-              propertyId
-                ? and(
-                    eq(tables.perks.active, true),
-                    or(isNull(tables.perks.propertyId), eq(tables.perks.propertyId, propertyId)),
-                  )
-                : eq(tables.perks.active, true),
-            )
-            .orderBy(asc(tables.perks.name));
+          return getWebCache(context.config).withCache(
+            cacheKeys.perks(propertyId),
+            CATALOG_TTL_SECONDS,
+            () =>
+              context.db
+                .select()
+                .from(tables.perks)
+                .where(
+                  propertyId
+                    ? and(
+                        eq(tables.perks.active, true),
+                        or(isNull(tables.perks.propertyId), eq(tables.perks.propertyId, propertyId)),
+                      )
+                    : eq(tables.perks.active, true),
+                )
+                .orderBy(asc(tables.perks.name)),
+          );
         }),
     }),
 
@@ -941,12 +967,18 @@ builder.queryType({
           const property = await context.propertyLoader.load(args.propertyId);
           if (!property) throw apiError("not_found", "Property not found");
           const wallet = context.account ? await getWallet(context.db, context.account.id) : null;
-          return quoteForPurchase(context.db, {
-            propertyId: args.propertyId,
-            category: args.category,
-            amountCents: args.amountCents,
-            tier: wallet?.tier ?? "SILVER",
-          });
+          const tier = wallet?.tier ?? "SILVER";
+          return getWebCache(context.config).withCache(
+            cacheKeys.earnPreview(args.propertyId, args.category, args.amountCents, tier),
+            CATALOG_TTL_SECONDS,
+            () =>
+              quoteForPurchase(context.db, {
+                propertyId: args.propertyId,
+                category: args.category,
+                amountCents: args.amountCents,
+                tier,
+              }),
+          );
         }),
     }),
 

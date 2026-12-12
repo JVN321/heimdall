@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Legacy Cage — Heimdall</title>
+    <style>
+      :root {
+        --page: #08080a;
+        --surface: #111116;
+        --surface-2: #17171e;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --text: #f5f5f7;
+        --muted: #a8a8b3;
+        --accent: #f97316;
+        --accent-soft: rgba(249, 115, 22, 0.14);
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.12);
+        --radius: 14px;
+        --control: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 48px) 48px;
+        background:
+          radial-gradient(900px 520px at 12% -10%, rgba(249, 115, 22, 0.1), transparent 60%),
+          radial-gradient(800px 600px at 100% 0%, rgba(120, 53, 15, 0.18), transparent 55%),
+          linear-gradient(180deg, #0a0a0d 0%, var(--page) 45%, #060607 100%);
+        color: var(--text);
+        font:
+          15px/1.5 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+
+      .shell {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        border: 1px solid rgba(249, 115, 22, 0.45);
+        background: linear-gradient(145deg, rgba(249, 115, 22, 0.32), rgba(249, 115, 22, 0.06));
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(20px, 2.4vw, 26px);
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+
+      .sub {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .endpoint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font:
+          12px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        border: 1px solid var(--border);
+        background: rgba(17, 17, 22, 0.72);
+        border-radius: 999px;
+        padding: 7px 12px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px var(--accent-soft);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
+        gap: clamp(16px, 2.4vw, 24px);
+        align-items: start;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.8);
+        overflow: hidden;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .card-head h2 {
+        margin: 0;
+        font-size: 14px;
+        letter-spacing: 0.02em;
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      form {
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      @media (max-width: 460px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+
+      input,
+      select {
+        width: 100%;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--control);
+        background: var(--surface-2);
+        color: var(--text);
+        padding: 10px 11px;
+        font: inherit;
+        outline: none;
+        transition:
+          border-color 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      input::placeholder {
+        color: #6f6f7a;
+      }
+
+      input:focus-visible,
+      select:focus-visible,
+      button:focus-visible {
+        border-color: rgba(249, 115, 22, 0.75);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      .inline {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+      }
+
+      button {
+        font: inherit;
+        font-weight: 650;
+        border-radius: var(--control);
+        border: 1px solid transparent;
+        padding: 11px 14px;
+        cursor: pointer;
+        transition:
+          background 120ms ease,
+          border-color 120ms ease,
+          transform 80ms ease;
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .primary {
+        background: var(--accent);
+        color: #130a03;
+      }
+
+      .primary:hover:not(:disabled) {
+        background: #fb8a3c;
+      }
+
+      .ghost {
+        background: var(--surface-2);
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+
+      .ghost:hover:not(:disabled) {
+        border-color: rgba(249, 115, 22, 0.5);
+      }
+
+      details > summary {
+        list-style: none;
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      details > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      details[open] > summary {
+        margin-bottom: 12px;
+      }
+
+      .status {
+        min-height: 18px;
+        font-size: 12px;
+        color: var(--muted);
+        padding: 0 18px 14px;
+      }
+
+      .status.error {
+        color: #fca5a5;
+      }
+
+      .response {
+        padding: 18px;
+        display: grid;
+        gap: 16px;
+      }
+
+      .empty {
+        border: 1px dashed var(--border-strong);
+        border-radius: 12px;
+        padding: 22px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+      }
+
+      .hero {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .points {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .points strong {
+        font-size: clamp(34px, 5vw, 46px);
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+
+      .points span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border: 1px solid var(--border-strong);
+        color: var(--muted);
+      }
+
+      .pill.locked {
+        color: #fecaca;
+        background: var(--danger-soft);
+        border-color: rgba(239, 68, 68, 0.45);
+      }
+
+      .pill.open {
+        color: #bbf7d0;
+        background: rgba(34, 197, 94, 0.1);
+        border-color: rgba(34, 197, 94, 0.35);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (max-width: 620px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .stat {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 11px 12px;
+      }
+
+      .stat dt {
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+
+      .stat dd {
+        margin: 4px 0 0;
+        font-size: 16px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .idline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      code {
+        font:
+          11px/1.5 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        background: #0c0c10;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 3px 7px;
+        color: #d4d4dd;
+        overflow-wrap: anywhere;
+      }
+
+      .events {
+        display: grid;
+        gap: 1px;
+        background: var(--border);
+      }
+
+      .event {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 0.7fr)) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 11px 18px;
+        background: var(--surface);
+        font-size: 12px;
+      }
+
+      .event > :nth-child(n + 2) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .event .game {
+        min-width: 0;
+      }
+
+      .event .game strong {
+        display: block;
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .event .game span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .event + .event {
+        border-top: 1px solid var(--border);
+      }
+
+      .event-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 0.7fr)) auto;
+        gap: 12px;
+        padding: 9px 18px;
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .event-head > :nth-child(n + 2) {
+        text-align: right;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      @media (max-width: 620px) {
+        .event,
+        .event-head {
+          grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.7fr)) auto;
+        }
+
+        .event .spent,
+        .event-head .spent {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <div class="mark" aria-hidden="true">H</div>
+          <div>
+            <h1>Legacy Cage</h1>
+            <p class="sub">Game play ingress for the legacy floor terminal</p>
+          </div>
+        </div>
+        <div class="endpoint">
+          <span class="dot" aria-hidden="true"></span>
+          POST <span id="endpointLabel">http://localhost:4002/api/v1/legacy/game-play</span>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="card" aria-labelledby="form-title">
+          <div class="card-head">
+            <h2 id="form-title">New game play</h2>
+            <span class="hint">One transaction · spend, credit, event</span>
+          </div>
+
+          <form id="playForm" autocomplete="off">
+            <div class="row">
+              <label>
+                Member email
+                <input
+                  id="memberEmail"
+                  name="memberEmail"
+                  type="email"
+                  list="members"
+                  value="guest@demo.resort"
+                  required
+                />
+              </label>
+              <label>
+                Property slug
+                <input
+                  id="propertySlug"
+                  name="propertySlug"
+                  list="properties"
+                  value="marina-bay"
+                  required
+                />
+              </label>
+            </div>
+
+            <datalist id="members">
+              <option value="guest@demo.resort"></option>
+              <option value="vip@demo.resort"></option>
+            </datalist>
+            <datalist id="properties">
+              <option value="marina-bay">Palm Cove Goa</option>
+              <option value="riverbend">Godavari Grand Hyderabad</option>
+              <option value="summit">Himalayan Crest Manali</option>
+            </datalist>
+
+            <div class="row">
+              <label>
+                Game
+                <select id="game" name="game">
+                  <option>Blackjack</option>
+                  <option>Roulette</option>
+                  <option>Baccarat</option>
+                  <option>Poker</option>
+                  <option>Slots</option>
+                  <option>Sic Bo</option>
+                </select>
+              </label>
+              <label>
+                Stake (₹)
+                <input
+                  id="stakeRupees"
+                  name="stakeRupees"
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  value="500"
+                  required
+                />
+              </label>
+            </div>
+
+            <label>
+              Points override
+              <input
+                id="points"
+                name="points"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="Automatic — 1 coin per ₹1"
+              />
+            </label>
+
+            <details id="connection">
+              <summary>Connection</summary>
+              <div class="row">
+                <label>
+                  API base
+                  <input id="apiBase" name="apiBase" value="http://localhost:4002" />
+                </label>
+                <label>
+                  Legacy key
+                  <input
+                    id="legacyKey"
+                    name="legacyKey"
+                    type="password"
+                    value="demo-legacy-cage-key"
+                  />
+                </label>
+              </div>
+            </details>
+
+            <div class="inline">
+              <button id="sendBtn" class="primary" type="submit">Send game play</button>
+              <button id="replayBtn" class="ghost" type="button" disabled>Replay last</button>
+            </div>
+          </form>
+
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <div style="display: grid; gap: 16px; min-width: 0">
+          <section class="card" aria-labelledby="response-title">
+            <div class="card-head">
+              <h2 id="response-title">Last response</h2>
+              <span id="responseTime" class="hint">—</span>
+            </div>
+            <div id="responsePanel" class="response">
+              <div class="empty">Send a game play to see the wallet and limit snapshot.</div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="events-title">
+            <div class="card-head">
+              <h2 id="events-title">Recent events</h2>
+              <span id="eventCount" class="hint">0 plays</span>
+            </div>
+            <div id="eventsPanel">
+              <div class="empty" style="margin: 18px; border: 0">No plays in this session yet.</div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const API_PATH = "/api/v1/legacy/game-play";
+        const MAX_EVENTS = 12;
+        const STORAGE_KEY = "heimdall.legacy-cage.v1";
+
+        const form = document.querySelector("#playForm");
+        const memberEmail = document.querySelector("#memberEmail");
+        const propertySlug = document.querySelector("#propertySlug");
+        const game = document.querySelector("#game");
+        const stakeRupees = document.querySelector("#stakeRupees");
+        const pointsInput = document.querySelector("#points");
+        const apiBase = document.querySelector("#apiBase");
+        const legacyKey = document.querySelector("#legacyKey");
+        const sendBtn = document.querySelector("#sendBtn");
+        const replayBtn = document.querySelector("#replayBtn");
+        const statusEl = document.querySelector("#status");
+        const responsePanel = document.querySelector("#responsePanel");
+        const responseTime = document.querySelector("#responseTime");
+        const eventsPanel = document.querySelector("#eventsPanel");
+        const eventCount = document.querySelector("#eventCount");
+        const endpointLabel = document.querySelector("#endpointLabel");
+
+        /** @type {{id: string, at: string, game: string, stakeCents: number, points: number, gamesPlayed: number, spentTodayCents: number, remainingCents: number | null, locked: boolean}[]} */
+        let events = [];
+        /** @type {{url: string, headers: Record<string, string>, body: string} | null} */
+        let lastRequest = null;
+
+        const money = new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 0,
+        });
+        const number = new Intl.NumberFormat("en-IN");
+
+        function empty(value) {
+          return value === null || value === undefined ? "No cap" : money.format(value / 100);
+        }
+
+        function newKey() {
+          if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+            return globalThis.crypto.randomUUID();
+          }
+          return "cage-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+        }
+
+        function setStatus(message, tone) {
+          statusEl.textContent = message || "";
+          statusEl.classList.toggle("error", tone === "error");
+        }
+
+        function persist() {
+          const snapshot = {
+            memberEmail: memberEmail.value,
+            propertySlug: propertySlug.value,
+            game: game.value,
+            stakeRupees: stakeRupees.value,
+            apiBase: apiBase.value,
+            legacyKey: legacyKey.value,
+            events,
+          };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+          } catch {
+            /* storage is a convenience; the tool still works without it */
+          }
+        }
+
+        function restore() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const saved = JSON.parse(raw);
+            if (typeof saved.memberEmail === "string") memberEmail.value = saved.memberEmail;
+            if (typeof saved.propertySlug === "string") propertySlug.value = saved.propertySlug;
+            if (typeof saved.game === "string") game.value = saved.game;
+            if (typeof saved.stakeRupees === "string") stakeRupees.value = saved.stakeRupees;
+            if (typeof saved.apiBase === "string") apiBase.value = saved.apiBase;
+            if (typeof saved.legacyKey === "string") legacyKey.value = saved.legacyKey;
+            if (Array.isArray(saved.events)) events = saved.events.slice(0, MAX_EVENTS);
+          } catch {
+            /* ignore a corrupt snapshot */
+          }
+        }
+
+        function renderEndpoint() {
+          const base = apiBase.value.trim().replace(/\/+$/, "") || "http://localhost:4002";
+          endpointLabel.textContent = base + API_PATH;
+        }
+
+        function renderResponse(play, at) {
+          responseTime.textContent = at;
+          const lockedPill = play.locked
+            ? '<span class="pill locked">Locked</span>'
+            : '<span class="pill open">Open</span>';
+
+          responsePanel.innerHTML = `
+            <div class="hero">
+              <div class="points"><strong>${number.format(play.points)}</strong><span>coins credited</span></div>
+              ${lockedPill}
+            </div>
+            <dl class="grid">
+              <div class="stat"><dt>Games played</dt><dd>${number.format(play.gamesPlayed)}</dd></div>
+              <div class="stat"><dt>Spent today</dt><dd>${money.format(play.spentTodayCents / 100)}</dd></div>
+              <div class="stat"><dt>Remaining</dt><dd>${empty(play.remainingCents)}</dd></div>
+              <div class="stat"><dt>Account</dt><dd class="mono" style="font-size: 11px">${play.accountId.slice(0, 8)}…</dd></div>
+            </dl>
+            <div class="idline"><span>Event</span><code>${play.eventId}</code></div>
+          `;
+        }
+
+        function renderError(payload) {
+          const error = payload && payload.error ? payload.error : null;
+          const message = error
+            ? `${error.code || "error"} — ${error.message || "Request failed"}`
+            : "The ingress returned an unreadable response.";
+          responseTime.textContent = new Date().toLocaleTimeString("en-IN", { hour12: false });
+          responsePanel.innerHTML = `<div class="empty" style="border-color: rgba(239,68,68,.45); color:#fca5a5">${escapeHtml(message)}</div>`;
+        }
+
+        function escapeHtml(value) {
+          return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+        }
+
+        function renderEvents() {
+          eventCount.textContent = `${events.length} ${events.length === 1 ? "play" : "plays"}`;
+          if (events.length === 0) {
+            eventsPanel.innerHTML =
+              '<div class="empty" style="margin: 18px; border: 0">No plays in this session yet.</div>';
+            return;
+          }
+
+          const rows = events
+            .map(
+              (event) => `
+                <div class="event">
+                  <div class="game">
+                    <strong>${escapeHtml(event.game)}</strong>
+                    <span>${escapeHtml(event.at)} · ${escapeHtml(event.id.slice(0, 8))}</span>
+                  </div>
+                  <div>${money.format(event.stakeCents / 100)}</div>
+                  <div class="spent">${money.format(event.spentTodayCents / 100)}</div>
+                  <div>+${number.format(event.points)}</div>
+                  <div>${
+                    event.locked
+                      ? '<span class="pill locked">Locked</span>'
+                      : '<span class="pill open">Open</span>'
+                  }</div>
+                </div>`,
+            )
+            .join("");
+
+          eventsPanel.innerHTML = `
+            <div class="event-head">
+              <div>Game</div>
+              <div>Stake</div>
+              <div class="spent">Spent</div>
+              <div>Coins</div>
+              <div>Status</div>
+            </div>
+            <div class="events">${rows}</div>
+          `;
+        }
+
+        function addEvent(play, at) {
+          events.unshift({
+            id: play.eventId,
+            at,
+            game: game.value,
+            stakeCents: Math.round(Number(stakeRupees.value) * 100),
+            points: play.points,
+            gamesPlayed: play.gamesPlayed,
+            spentTodayCents: play.spentTodayCents,
+            remainingCents: play.remainingCents,
+            locked: play.locked,
+          });
+          events = events.slice(0, MAX_EVENTS);
+          renderEvents();
+          persist();
+        }
+
+        async function send(request, label) {
+          sendBtn.disabled = true;
+          replayBtn.disabled = true;
+          setStatus(label || "Sending game play…");
+
+          try {
+            const res = await fetch(request.url, {
+              method: "POST",
+              headers: request.headers,
+              body: request.body,
+            });
+            const payload = await res.json().catch(() => null);
+
+            if (!res.ok) {
+              renderError(payload);
+              setStatus(
+                `HTTP ${res.status} — ${payload && payload.error ? payload.error.message : "request failed"}`,
+                "error",
+              );
+              return;
+            }
+
+            lastRequest = request;
+            replayBtn.disabled = false;
+            const at = new Date().toLocaleTimeString("en-IN", { hour12: false });
+            renderResponse(payload, at);
+            addEvent(payload, at);
+            setStatus(
+              `Credited ${number.format(payload.points)} coins · ${number.format(payload.gamesPlayed)} games played`,
+            );
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            renderError({ error: { code: "network_error", message } });
+            setStatus(`Network error — ${message}`, "error");
+          } finally {
+            sendBtn.disabled = false;
+            replayBtn.disabled = lastRequest === null;
+          }
+        }
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          renderEndpoint();
+
+          const base = apiBase.value.trim().replace(/\/+$/, "");
+          const key = legacyKey.value.trim();
+          if (!base || !key) {
+            setStatus("API base and legacy key are required.", "error");
+            return;
+          }
+
+          const rupees = Number(stakeRupees.value);
+          if (!Number.isFinite(rupees) || rupees <= 0) {
+            setStatus("Stake must be a positive amount in rupees.", "error");
+            return;
+          }
+
+          const payload = {
+            memberEmail: memberEmail.value.trim(),
+            propertySlug: propertySlug.value.trim(),
+            game: game.value,
+            stakeCents: Math.round(rupees * 100),
+          };
+          const points = pointsInput.value.trim();
+          if (points) payload.points = Number(points);
+
+          const idempotencyKey = newKey();
+          const request = {
+            url: base + API_PATH,
+            headers: {
+              "content-type": "application/json",
+              "x-legacy-key": key,
+              "x-idempotency-key": idempotencyKey,
+            },
+            body: JSON.stringify(payload),
+          };
+
+          persist();
+          send(request, "Sending game play…");
+        });
+
+        replayBtn.addEventListener("click", () => {
+          if (!lastRequest) return;
+          send(lastRequest, "Replaying the same idempotency key…");
+        });
+
+        apiBase.addEventListener("input", renderEndpoint);
+        for (const input of [memberEmail, propertySlug, game, stakeRupees, apiBase, legacyKey]) {
+          input.addEventListener("change", persist);
+        }
+
+        restore();
+        renderEndpoint();
+        renderEvents();
+      })();
+    </script>
+  </body>
+</html>

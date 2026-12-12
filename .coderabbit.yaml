@@ -1,0 +1,125 @@
+# CodeRabbit review guidance for Heimdall (Brief #06).
+# Schema: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+early_access: false
+tone_instructions: >-
+  Be direct and technical. Prioritise correctness, security and data integrity over
+  style. Cite the file and line. Do not restate the diff; say what must change and why.
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - main
+
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/.turbo/**"
+    - "!**/.run/**"
+    - "!packages/contracts/generated/**"
+    - "!docs/security/reports/**"
+    - "!pnpm-lock.yaml"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        - One concern per PR. Flag unrelated edits, drive-by refactors and reformatting
+          of untouched files.
+        - Lane ownership: a PR may only change the files of its stated lane. Do not
+          approve edits to another lane's paths, and treat
+          `packages/contracts/generated/**` and `drizzle/migrations/**` as frozen
+          unless the PR is explicitly the owner of that lane.
+        - No `any`, `as any` or `as unknown as T` anywhere.
+        - Never commit a secret, token, password or private key. Demo placeholders belong
+          in `.env.example`, not `.env`.
+        - Behaviour changes require a test; bug fixes require a regression test.
+        - A change to schema, API, port, worker edge or script must update
+          ARCHITECTURE.md §8 "As built" in the same PR.
+        - Do not weaken authentication, authorisation, cookies or CORS to make a test or
+          demo pass.
+
+    - path: "**/*.{ts,tsx}"
+      instructions: |
+        - Block `any`, `as any` and `as unknown as T`. Parse at boundaries with Zod and
+          use the inferred type; `unknown` requires a narrowing guard.
+        - Named exports only (default exports are allowed only in route files).
+        - Errors are Result-style at boundaries; throw only for programmer error.
+        - Every bug fix needs a regression test in a colocated `*.test.ts`.
+        - Never build SQL with template interpolation or string concatenation. Tagged
+          `sql\`...\`` templates and `$1` parameters are the only accepted forms.
+        - Do not add a dependency without a line in ARCHITECTURE.md §3/§4.
+
+    - path: "apps/mfe-*/**"
+      instructions: |
+        - MFEs must not import each other (`@resort/mfe-*` or relative paths into a
+          sibling app). Cross-MFE data goes through props, contracts or the BFF.
+        - Client bundles are public: never read `VITE_*SECRET`, tokens, passwords or
+          private keys here. Secrets belong in `apps/bff-*`.
+        - Reuse `packages/ui` shadcn primitives before adding bespoke controls.
+        - Keep the primary view usable above the fold on a 390x844 phone.
+
+    - path: "packages/core/**"
+      instructions: |
+        - Only `packages/core` may talk to Postgres/Mongo/Valkey/Kafka, and only via
+          parameterized queries.
+        - Every state change is one transaction containing an `outbox` row.
+        - Never write `loyalty_wallets` without a matching `loyalty_ledger` row.
+        - `play_limits` is group-wide; never add `property_id` to it.
+        - Gaming spend is never boosted; boost only ROOM/DINING/SHOW/TABLE/SPA.
+
+    - path: "packages/domain/**"
+      instructions: |
+        - No Node-only imports and no database, queue or cache drivers here.
+        - Pure functions and types only; parsing belongs at the boundary.
+
+    - path: "packages/contracts/**"
+      instructions: |
+        - Frozen outside its owner lane. Treat generated files as read-only.
+        - Any contract change must update the producer and consumer in the same PR and
+          note the change in ARCHITECTURE.md §8.
+
+    - path: "apps/bff-*/**"
+      instructions: |
+        - Only BFFs may import `@resort/core`; verify input with Zod before use.
+        - Do not weaken auth, cookies or CORS to make a feature easier.
+        - Check the outbox row is written in the same transaction as the state change.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        - Pin every third-party action to a full commit SHA; tags and branches are not
+          accepted.
+        - Keep top-level `permissions: contents: read` and grant writes per job only.
+        - Never interpolate `${{ github.event.* }}` or PR-controlled strings into `run:`.
+        - A security scan job must not be made non-blocking without an entry in
+          docs/security/SCAN-REPORT.md.
+
+    - path: "**/*.test.{ts,tsx}"
+      instructions: |
+        - Tests must assert behaviour, not implementation details.
+        - A test that cannot fail is not a test; check the negative path too.
+        - Do not delete or skip a failing test to make CI pass.
+
+    - path: "docs/**"
+      instructions: |
+        - The root docs are the source of truth. If a change touches schema, API, port,
+          worker edge or script, ARCHITECTURE.md §8 "As built" must change in the same PR.
+        - Never rewrite history in LOGBOOK.md; append a dated correction instead.
+
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+
+chat:
+  auto_reply: true

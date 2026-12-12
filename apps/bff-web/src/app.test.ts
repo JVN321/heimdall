@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import type { Db, Sql } from "@resort/core";
-import { createDb } from "@resort/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb, loadConfig } from "@resort/core";
+import { logger } from "@resort/observability";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "./app.js";
+import { closeWebCaches, getWebCache } from "./graphql/cache.js";
 import { PERSISTED_QUERIES } from "./graphql/persisted-queries.js";
 
 type GraphQLBody<T> = {
@@ -118,6 +120,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await closeWebCaches();
   await sql.end();
 });
 
@@ -290,4 +293,59 @@ describe("bff-web", () => {
     expect(limitsBody.errors).toBeUndefined();
     expect(limitsBody.data?.limits.spentTodayCents).toBe(18_500);
   });
+
+  it("serves the second properties query from cache and records hit/miss", async (ctx) => {
+    const config = { ...loadConfig(), CACHE_ENABLED: true };
+    const cache = getWebCache(config);
+
+    let ready = false;
+    for (let attempt = 0; attempt < 60 && !ready; attempt += 1) {
+      ready = await cache.ping();
+      if (!ready) await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    if (!ready) {
+      ctx.skip();
+      return;
+    }
+
+    const cachedApp = createApp({ db, config });
+    const info = vi.spyOn(logger, "info");
+
+    try {
+      // Discover the real key from a warm-up read, then delete it so the
+      // measured pair starts from a genuine miss (Valkey survives test runs).
+      await gql<PropertiesData>(PROPERTIES, {}, { cookie }, cachedApp);
+      const warm = info.mock.calls
+        .map((call) => call[0])
+        .filter(isCacheLog)
+        .find((entry) => entry.key.startsWith("v1:properties:group:"));
+      if (!warm) throw new Error("properties read did not log a cache entry");
+      await cache.del(warm.key);
+      info.mockClear();
+
+      const first = await gql<PropertiesData>(PROPERTIES, {}, { cookie }, cachedApp);
+      const second = await gql<PropertiesData>(PROPERTIES, {}, { cookie }, cachedApp);
+
+      expect(first.body.errors).toBeUndefined();
+      expect(second.body.errors).toBeUndefined();
+      expect(second.body.data?.properties).toEqual(first.body.data?.properties);
+
+      const sequence = info.mock.calls
+        .map((call) => call[0])
+        .filter(isCacheLog)
+        .filter((entry) => entry.key === warm.key)
+        .map((entry) => entry.cache);
+      expect(sequence).toEqual(["miss", "hit"]);
+    } finally {
+      info.mockRestore();
+    }
+  });
 });
+
+type CacheLogShape = { cache: "hit" | "miss"; key: string };
+
+function isCacheLog(value: unknown): value is CacheLogShape {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (record.cache === "hit" || record.cache === "miss") && typeof record.key === "string";
+}

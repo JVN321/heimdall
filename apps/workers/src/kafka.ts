@@ -1,8 +1,15 @@
 import { Kafka } from "kafkajs";
 import type { KafkaMessage } from "kafkajs";
+import {
+  linkFromTraceparent,
+  recordKafkaConsume,
+  withSpan,
+} from "@resort/observability";
 
 import { env } from "./env.js";
 import type { DomainEvent, DomainTopic } from "./env.js";
+
+type MessageHeaders = KafkaMessage["headers"];
 
 export function createKafka(clientId: string): Kafka {
   return new Kafka({ clientId, brokers: env.brokers, enforceRequestTimeout: false });
@@ -68,6 +75,33 @@ export function parseEvent(topic: string, message: KafkaMessage): DomainEvent | 
   };
 }
 
+function headerValue(headers: MessageHeaders, name: string): string | undefined {
+  const raw = headers?.[name];
+  if (raw === undefined) return undefined;
+  if (Array.isArray(raw)) {
+    const first = raw[0];
+    return first === undefined ? undefined : first.toString("utf8");
+  }
+  return raw.toString("utf8");
+}
+
+/**
+ * Producers that understand OTel put `traceparent` on the Kafka header;
+ * core can alternatively copy it into the outbox payload. Both are accepted,
+ * and a missing header simply yields an unlinked consumer span.
+ */
+export function readTraceparent(event: DomainEvent, headers: MessageHeaders): string | undefined {
+  const fromHeader = headerValue(headers, "traceparent");
+  if (fromHeader) return fromHeader;
+  return typeof event.payload.traceparent === "string" ? event.payload.traceparent : undefined;
+}
+
+export function eventAgeSeconds(event: DomainEvent): number | undefined {
+  const occurredAt = typeof event.payload.occurredAt === "string" ? Date.parse(event.payload.occurredAt) : Number.NaN;
+  if (!Number.isFinite(occurredAt)) return undefined;
+  return Math.max(0, (Date.now() - occurredAt) / 1000);
+}
+
 export type ConsumerHandle = {
   stop: () => Promise<void>;
 };
@@ -88,7 +122,34 @@ export async function runConsumer(options: {
     eachMessage: async ({ topic, message }) => {
       const event = parseEvent(topic, message);
       if (!event) return;
-      await options.handler(event);
+
+      const link = linkFromTraceparent(readTraceparent(event, message.headers));
+      const startedAt = performance.now();
+
+      // One span per consumed message; children (Mongo insert, Valkey scan,
+      // SOAP POST) nest under it via the active context. A producer link is
+      // emitted when the outbox carried a traceparent, never as a fake parent.
+      await withSpan(
+        `kafka.consume ${topic}`,
+        {
+          "messaging.system": "kafka",
+          "messaging.operation.type": "process",
+          "messaging.destination.name": topic,
+          "messaging.consumer.group.name": options.groupId,
+          "messaging.message.id": event.eventId,
+          "heimdall.event.type": event.type,
+        },
+        () => options.handler(event),
+        { kind: "consumer", links: link ? [link] : [] },
+      );
+
+      const age = eventAgeSeconds(event);
+      recordKafkaConsume({
+        topic,
+        groupId: options.groupId,
+        durationMs: performance.now() - startedAt,
+        eventAgeSeconds: age ?? Number.NaN,
+      });
     },
   });
 

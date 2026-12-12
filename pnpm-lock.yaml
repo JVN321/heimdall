@@ -447,6 +447,9 @@ importers:
       '@capacitor/core':
         specifier: ^9.2.0
         version: 9.2.0
+      '@capacitor/ios':
+        specifier: ^9.2.0
+        version: 9.2.0(@capacitor/core@9.2.0)
       '@capacitor/preferences':
         specifier: ^9.0.2
         version: 9.0.2(@capacitor/core@9.2.0)
@@ -542,6 +545,9 @@ importers:
       '@resort/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@resort/observability':
+        specifier: workspace:*
+        version: link:../observability
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.10.0)(postgres@4.3.0)
@@ -579,12 +585,21 @@ importers:
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
+      '@opentelemetry/exporter-metrics-otlp-http':
+        specifier: ^0.302.0
+        version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-trace-otlp-http':
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-http':
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
+      '@opentelemetry/resources':
+        specifier: ^3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics':
+        specifier: ^3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node':
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
@@ -659,6 +674,11 @@ packages:
 
   '@capacitor/core@9.2.0':
     resolution: {integrity: sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA==}
+
+  '@capacitor/ios@9.2.0':
+    resolution: {integrity: sha512-sX3RhBCYgggdPcHUkj/hmR23u47spBHZBOCUWDVKtJiFtLMvFye4aOBqx9rraeRcobfzn35Sr98QobsHA1aHqw==}
+    peerDependencies:
+      '@capacitor/core': ^9.2.0
 
   '@capacitor/preferences@9.0.2':
     resolution: {integrity: sha512-erygUSk9qOgDEmaKlxPGCtKjbVDnaO+EOBeNJCIycS5ohGKMipMz2pfCqPNQwqFT+DUVMVIZU11nq9t/h+k9pQ==}
@@ -3521,6 +3541,10 @@ snapshots:
   '@capacitor/core@9.2.0':
     dependencies:
       tslib: 2.9.1
+
+  '@capacitor/ios@9.2.0(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
 
   '@capacitor/preferences@9.0.2(@capacitor/core@9.2.0)':
     dependencies:

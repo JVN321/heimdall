@@ -1,3 +1,4 @@
+import { recordWalletCredit, withSpan } from "@resort/observability";
 import { eq, sql } from "drizzle-orm";
 
 import type { LedgerSource, Tier } from "@resort/contracts";
@@ -103,7 +104,19 @@ export async function creditWalletTx(
 }
 
 export async function creditWallet(db: Db, input: CreditInput): Promise<WalletMutation> {
-  return db.transaction((tx) => creditWalletTx(tx, input));
+  return withSpan(
+    "wallet.credit",
+    {
+      "wallet.account_id": input.accountId,
+      "wallet.points": input.points,
+      "wallet.source": input.source,
+    },
+    async () => {
+      const result = await db.transaction((tx) => creditWalletTx(tx, input));
+      recordWalletCredit(input.points, input.source);
+      return result;
+    },
+  );
 }
 
 export type DebitInput = Omit<CreditInput, "tierCredits" | "source"> & {

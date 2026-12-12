@@ -327,6 +327,53 @@ export const ledgerQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+export const legacyGamePlayRequestSchema = z
+  .object({
+    memberEmail: z.email(),
+    propertySlug: z.string().min(1).max(80),
+    game: z.string().min(1).max(80),
+    stakeCents: z.number().int().positive().max(10_000_000),
+    /** Override the default credit of one coin per ₹1 of stake. */
+    points: z.number().int().positive().max(1_000_000).optional(),
+    idempotencyKey: z.string().min(1).max(200).optional(),
+  })
+  .openapi("LegacyGamePlayRequest");
+
+export const legacyGamePlayResponseSchema = z
+  .object({
+    accountId: z.uuid(),
+    points: z.number().int(),
+    gamesPlayed: z.number().int(),
+    spentTodayCents: z.number().int(),
+    remainingCents: z.number().int().nullable(),
+    locked: z.boolean(),
+    eventId: z.uuid(),
+  })
+  .openapi("LegacyGamePlayResponse");
+
+export const legacyHeadersSchema = z.object({
+  "x-legacy-key": z
+    .string()
+    .min(1)
+    .optional()
+    .openapi({
+      param: { name: "x-legacy-key", in: "header" },
+      description: "Shared key issued to the legacy cage ingress. Invalid or missing means 401.",
+      example: "demo-legacy-cage-key",
+    }),
+  "x-idempotency-key": z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .openapi({
+      param: { name: "x-idempotency-key", in: "header" },
+      description:
+        "Retry key for one play; a replay returns the stored response and never re-credits.",
+      example: "cage-play-9f1c2b7e",
+    }),
+});
+
 export const venueQuerySchema = z.object({
   propertyId: z.uuid().optional(),
 });

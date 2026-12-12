@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
+import Redis from "ioredis";
 import { MongoClient } from "mongodb";
 import postgres from "postgres";
 
@@ -45,6 +46,22 @@ try {
     console.log("› Mongo unavailable; event log left as-is");
   } finally {
     await client.close().catch(() => undefined);
+  }
+
+  // Cache keys are derived from property/account ids that change on reset.
+  // Flush the demo cache so a fresh seed can never be served stale analytics.
+  const redis = new Redis(process.env.VALKEY_URL ?? "redis://localhost:6379", {
+    lazyConnect: true,
+    maxRetriesPerRequest: 1,
+  });
+  try {
+    await redis.connect();
+    await redis.flushdb();
+    console.log("› flushed Valkey cache");
+  } catch {
+    console.log("› Valkey unavailable; cache left as-is");
+  } finally {
+    redis.disconnect();
   }
 
   console.log("✔ database reset and migrated");

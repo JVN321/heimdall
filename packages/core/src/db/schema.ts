@@ -75,7 +75,7 @@ export const properties = pgTable(
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     timezone: text("timezone").notNull().default("UTC"),
-    currency: text("currency").notNull().default("USD"),
+    currency: text("currency").notNull().default("INR"),
     status: propertyStatusEnum("status").notNull().default("ACTIVE"),
     /** Marketing headline for the coins-per-dollar offer shown to guests. */
     offerTitle: text("offer_title"),

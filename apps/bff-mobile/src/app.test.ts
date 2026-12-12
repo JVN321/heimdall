@@ -1,15 +1,22 @@
 import { randomUUID } from "node:crypto";
 
-import { createDb } from "@resort/core";
+import { eq } from "drizzle-orm";
+import { createDb, schema } from "@resort/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createApp } from "./app.js";
 
+const LEGACY_KEY = "test-legacy-ingest-key";
 const { db, sql } = createDb();
-const app = createApp({ db, sessionSecret: "bff-mobile-test-secret-0123456789" });
+const app = createApp({
+  db,
+  sessionSecret: "bff-mobile-test-secret-0123456789",
+  legacyIngestKey: LEGACY_KEY,
+});
 
 let token = "";
 let marinaBayId = "";
+let legacyAccountId = "";
 
 function auth(extra: Record<string, string> = {}): Record<string, string> {
   return { authorization: `Bearer ${token}`, ...extra };
@@ -35,6 +42,22 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // The legacy describe creates its own member so cap assertions do not depend
+  // on the seeded guest's spend. Clean it before the pool closes.
+  if (legacyAccountId) {
+    await db
+      .delete(schema.idempotencyKeys)
+      .where(eq(schema.idempotencyKeys.accountId, legacyAccountId));
+    await db.delete(schema.outbox).where(eq(schema.outbox.aggregateId, legacyAccountId));
+    await db
+      .delete(schema.loyaltyLedger)
+      .where(eq(schema.loyaltyLedger.accountId, legacyAccountId));
+    await db.delete(schema.playLimits).where(eq(schema.playLimits.accountId, legacyAccountId));
+    await db
+      .delete(schema.loyaltyWallets)
+      .where(eq(schema.loyaltyWallets.accountId, legacyAccountId));
+    await db.delete(schema.accounts).where(eq(schema.accounts.id, legacyAccountId));
+  }
   await sql.end();
 });
 
@@ -114,8 +137,8 @@ describe("bff-mobile", () => {
     const marinaBay = body.properties.find((property) => property.slug === "marina-bay");
     if (!marinaBay) throw new Error("marina-bay missing from seed");
     expect(marinaBay).toMatchObject({
-      timezone: "Asia/Singapore",
-      currency: "USD",
+      timezone: "Asia/Kolkata",
+      currency: "INR",
       status: "ACTIVE",
       occupancyPct: 32,
       baseCoinsPerDollar: 1,
@@ -250,7 +273,7 @@ describe("staff endpoints", () => {
     };
     const mine = body.reservations.find((row) => row.guestEmail === "guest@demo.resort");
     expect(mine).toBeDefined();
-    expect(mine?.guestName).toBe("Ava Chen");
+    expect(mine?.guestName).toBe("Aarav Sharma");
     expect(mine?.status).toBe("CONFIRMED");
     expect(mine?.showTitle).toBeTruthy();
     for (const row of body.reservations) {
@@ -331,5 +354,222 @@ describe("staff endpoints", () => {
       }),
     });
     expect(guestAttempt.status).toBe(403);
+  });
+});
+
+describe("legacy cage ingress", () => {
+  const suffix = randomUUID().slice(0, 8);
+  const memberEmail = `legacy-${suffix}@demo.resort`;
+  const propertySlug = "marina-bay";
+  const LEGACY_PATH = "/api/v1/legacy/game-play";
+
+  let walletPoints = 0;
+
+  function headers(idempotencyKey?: string, key = LEGACY_KEY): Record<string, string> {
+    return {
+      "content-type": "application/json",
+      "x-legacy-key": key,
+      ...(idempotencyKey ? { "x-idempotency-key": idempotencyKey } : {}),
+    };
+  }
+
+  function body(overrides: Record<string, unknown> = {}): string {
+    return JSON.stringify({
+      memberEmail,
+      propertySlug,
+      game: "Blackjack",
+      stakeCents: 2_100,
+      ...overrides,
+    });
+  }
+
+  type LegacyPlay = {
+    accountId: string;
+    points: number;
+    gamesPlayed: number;
+    spentTodayCents: number;
+    remainingCents: number | null;
+    locked: boolean;
+    eventId: string;
+  };
+
+  beforeAll(async () => {
+    const [property] = await db
+      .select()
+      .from(schema.properties)
+      .where(eq(schema.properties.slug, propertySlug));
+    if (!property) throw new Error(`${propertySlug} missing from seed`);
+
+    const [account] = await db
+      .insert(schema.accounts)
+      .values({
+        groupId: property.groupId,
+        email: memberEmail,
+        displayName: "Legacy Cage Test",
+        passwordHash: "scrypt$deadbeef$deadbeef",
+        role: "GUEST",
+        cageMemberId: `CAGE-TEST-${suffix}`,
+      })
+      .returning();
+    if (!account) throw new Error("legacy test account insert failed");
+    legacyAccountId = account.id;
+
+    await db.insert(schema.loyaltyWallets).values({ accountId: account.id });
+    await db
+      .insert(schema.playLimits)
+      .values({ accountId: account.id, dailyCapCents: 5_000, spentTodayCents: 0 });
+  });
+
+  it("answers the simulator's CORS preflight without a bearer token", async () => {
+    const res = await app.request(LEGACY_PATH, {
+      method: "OPTIONS",
+      headers: {
+        origin: "http://localhost:8095",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type,x-legacy-key,x-idempotency-key",
+      },
+    });
+
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:8095");
+    expect(res.headers.get("access-control-allow-headers")).toContain("x-legacy-key");
+  });
+
+  it("rejects a missing or invalid legacy key with 401", async () => {
+    const missing = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: body(),
+    });
+    expect(missing.status).toBe(401);
+    expect(((await missing.json()) as { error: { code: string } }).error.code).toBe("unauthorized");
+
+    const wrong = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-bad`, "not-the-legacy-key"),
+      body: body(),
+    });
+    expect(wrong.status).toBe(401);
+  });
+
+  it("returns 404 for an unknown member or property", async () => {
+    const unknownMember = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-unknown-member`),
+      body: body({ memberEmail: `nobody-${suffix}@demo.resort` }),
+    });
+    expect(unknownMember.status).toBe(404);
+    expect(((await unknownMember.json()) as { error: { code: string } }).error.code).toBe(
+      "not_found",
+    );
+
+    const unknownProperty = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-unknown-property`),
+      body: body({ propertySlug: `missing-${suffix}` }),
+    });
+    expect(unknownProperty.status).toBe(404);
+  });
+
+  it("credits a play and returns the live limit snapshot", async () => {
+    const res = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-1`),
+      body: body(),
+    });
+    expect(res.status).toBe(200);
+
+    const play = (await res.json()) as LegacyPlay;
+    expect(play.accountId).toBe(legacyAccountId);
+    expect(play).toMatchObject({
+      points: 21,
+      gamesPlayed: 1,
+      spentTodayCents: 2_100,
+      remainingCents: 2_900,
+      locked: false,
+    });
+    expect(play.eventId).toMatch(/^[0-9a-f-]{36}$/);
+
+    const [wallet] = await db
+      .select()
+      .from(schema.loyaltyWallets)
+      .where(eq(schema.loyaltyWallets.accountId, legacyAccountId));
+    walletPoints = wallet?.points ?? -1;
+    expect(walletPoints).toBe(21);
+  });
+
+  it("replays the same key without double-crediting", async () => {
+    const res = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-1`),
+      body: body(),
+    });
+    expect(res.status).toBe(200);
+
+    const replay = (await res.json()) as LegacyPlay;
+    expect(replay).toMatchObject({
+      points: 21,
+      gamesPlayed: 1,
+      spentTodayCents: 2_100,
+      remainingCents: 2_900,
+      locked: false,
+    });
+
+    const [wallet] = await db
+      .select()
+      .from(schema.loyaltyWallets)
+      .where(eq(schema.loyaltyWallets.accountId, legacyAccountId));
+    expect(wallet?.points).toBe(walletPoints);
+
+    const ledger = await db
+      .select()
+      .from(schema.loyaltyLedger)
+      .where(eq(schema.loyaltyLedger.accountId, legacyAccountId));
+    expect(ledger).toHaveLength(1);
+  });
+
+  it("rejects a reused key with a different body", async () => {
+    const res = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-1`),
+      body: body({ stakeCents: 1_000 }),
+    });
+
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("invalid_state");
+  });
+
+  it("locks on the play that reaches the cap and blocks the next one", async () => {
+    const capped = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-2`),
+      body: body({ stakeCents: 2_900, game: "Roulette" }),
+    });
+    expect(capped.status).toBe(200);
+
+    const play = (await capped.json()) as LegacyPlay;
+    expect(play).toMatchObject({
+      points: 29,
+      gamesPlayed: 2,
+      spentTodayCents: 5_000,
+      remainingCents: 0,
+      locked: true,
+    });
+
+    const blocked = await app.request(LEGACY_PATH, {
+      method: "POST",
+      headers: headers(`legacy-${suffix}-3`),
+      body: body({ stakeCents: 100, game: "Slots" }),
+    });
+    expect(blocked.status).toBe(409);
+    const error = (await blocked.json()) as { error: { code: string; message: string } };
+    expect(error.error.code).toBe("invalid_state");
+    expect(error.error.message).toContain("locked");
+
+    const [wallet] = await db
+      .select()
+      .from(schema.loyaltyWallets)
+      .where(eq(schema.loyaltyWallets.accountId, legacyAccountId));
+    expect(wallet?.points).toBe(50);
   });
 });

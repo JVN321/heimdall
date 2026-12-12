@@ -70,7 +70,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: Req
       status: "ok",
       service: "bff-web",
       version: CORE_VERSION,
-      caps: { graphql: true, sse: false },
+      caps: { graphql: true, sse: false, cache: config.CACHE_ENABLED },
     }),
   );
 

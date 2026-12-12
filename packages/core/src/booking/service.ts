@@ -1,3 +1,4 @@
+import { recordReservation, withSpan } from "@resort/observability";
 import { eq, sql } from "drizzle-orm";
 
 import type { EarnCategory, LedgerSource } from "@resort/contracts";
@@ -60,7 +61,8 @@ export async function createReservation(db: Db, input: CreateReservationInput) {
     throw new RangeError("seats must be an integer between 1 and 8");
   }
 
-  return db.transaction(async (tx) => {
+  return withSpan("booking.create", { "booking.seats": input.seats }, async () => {
+    const result = await db.transaction(async (tx) => {
     const locked = await tx.execute<{
       id: string;
       propertyId: string;
@@ -130,11 +132,15 @@ export async function createReservation(db: Db, input: CreateReservationInput) {
     });
 
     return { reservation, quote, showTitle: show.title };
+    });
+    recordReservation("created", input.seats);
+    return result;
   });
 }
 
 export async function checkInReservation(db: Db, reservationId: string) {
-  return db.transaction(async (tx) => {
+  return withSpan("booking.check_in", { "booking.reservation_id": reservationId }, async () => {
+    const result = await db.transaction(async (tx) => {
     const rows = await tx.execute<{
       id: string;
       accountId: string;
@@ -200,11 +206,15 @@ export async function checkInReservation(db: Db, reservationId: string) {
     });
 
     return { reservation: updated, credited: points, alreadyCheckedIn: false };
+    });
+    recordReservation("checked_in", result.credited > 0 ? 1 : 0);
+    return result;
   });
 }
 
 export async function cancelReservation(db: Db, reservationId: string) {
-  return db.transaction(async (tx) => {
+  return withSpan("booking.cancel", { "booking.reservation_id": reservationId }, async () => {
+    const result = await db.transaction(async (tx) => {
     const rows = await tx.execute<{
       id: string;
       accountId: string;
@@ -269,6 +279,9 @@ export async function cancelReservation(db: Db, reservationId: string) {
     });
 
     return { reservation: updated, refunded };
+    });
+    recordReservation("cancelled", 1);
+    return result;
   });
 }
 

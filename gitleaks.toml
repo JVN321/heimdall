@@ -1,0 +1,41 @@
+# Gitleaks configuration for Heimdall.
+#
+# The default ruleset (AWS, GitHub, Slack, private keys, generic API keys, …)
+# stays enabled. The allowlist below covers values that are *intentionally*
+# committed for the local demo stack and must never be treated as live secrets.
+#
+# Run locally: pnpm security:scan  (or `gitleaks git . --config gitleaks.toml`)
+title = "Heimdall gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Demo-only credentials and generated artifacts"
+paths = [
+  # Documented, non-secret dev placeholders.
+  '''^\.env\.example$''',
+  # pnpm integrity hashes are not credentials.
+  '''^pnpm-lock\.yaml$''',
+  # Scanner output / fixtures may embed sample vulnerable strings.
+  '''^docs/security/reports/''',
+  # Local runtime state never committed (belt and braces).
+  '''^\.run/''',
+]
+
+# Values that appear in the demo seed and local compose file. These are public
+# by design; production deployments must set their own values.
+regexes = [
+  '''dev-only-change-me''',
+  '''resort:resort@localhost''',
+  '''POSTGRES_PASSWORD:\s*\$\{POSTGRES_PASSWORD:-resort\}''',
+  # Shared key for the local legacy cage simulator; documented in docs/06.
+  '''demo-legacy-cage-key''',
+]
+
+# The seed hashes the shared demo password; the plaintext is documented in
+# README.md and is not a secret.
+stopwords = [
+  "demo1234",
+  "resort",
+]

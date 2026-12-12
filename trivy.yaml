@@ -1,0 +1,41 @@
+# Trivy configuration for Heimdall.
+#
+# Two invocations use this file:
+#   trivy fs     --config trivy.yaml .          # dependency + secret scan
+#   trivy config --config trivy.yaml .          # IaC / config misconfiguration scan
+#
+# The CI gate fails on HIGH or CRITICAL. Run locally with `pnpm security:scan`.
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+  skip-dirs:
+    - node_modules
+    - .turbo
+    - .run
+    - .git
+    - dist
+    - build
+    - coverage
+    - docs/security/reports
+  skip-files:
+    - pnpm-lock.yaml.bak
+
+severity:
+  - HIGH
+  - CRITICAL
+
+exit-code: 1
+
+format: table
+
+vulnerability:
+  ignore-unfixed: true
+
+misconfig:
+  include-non-failures: false
+
+# Keep the cache inside the workspace in CI; the workflow mounts it.
+cache:
+  dir: .run/trivy-cache

@@ -148,7 +148,7 @@ function normalizeOccupancyPct(value: number): number {
 
 function normalizeCoinsPerDollar(value: number): number {
   if (!Number.isFinite(value) || value < 0.5 || value > 20) {
-    throw new InvalidStateError("Coins per dollar must be between 0.5 and 20");
+    throw new InvalidStateError("Coins per rupee must be between 0.5 and 20");
   }
   return value;
 }
@@ -278,7 +278,7 @@ export async function createProperty(
   const name = normalizeName(input.name);
   const slug = input.slug === undefined ? slugifyName(name) : normalizeSlug(input.slug);
   const timezone = (input.timezone ?? "UTC").trim() || "UTC";
-  const currency = normalizeCurrency(input.currency ?? "USD");
+  const currency = normalizeCurrency(input.currency ?? "INR");
   const occupancyPct = normalizeOccupancyPct(input.occupancyPct ?? 65);
   const baseCoinsPerDollar = normalizeCoinsPerDollar(input.baseCoinsPerDollar ?? 1);
   const baseRateBps = Math.round(baseCoinsPerDollar * 100);
@@ -411,18 +411,30 @@ export async function updateProperty(
       .for("update");
     if (!property || property.groupId !== input.groupId) throw new NotFoundError("Property");
 
-    const [updated] = await tx
-      .update(properties)
-      .set({
-        ...(name === undefined ? {} : { name }),
-        ...(timezone === undefined ? {} : { timezone }),
-        ...(currency === undefined ? {} : { currency }),
-        ...(input.status === undefined ? {} : { status: input.status }),
-        ...(input.offerTitle === undefined ? {} : { offerTitle: input.offerTitle }),
-      })
-      .where(eq(properties.id, property.id))
-      .returning();
-    if (!updated) throw new Error("property update returned nothing");
+    // Occupancy lives in `property_metrics`, so an occupancy-only patch must
+    // not issue an empty `UPDATE properties SET` (Postgres rejects it).
+    const hasPropertyFields =
+      name !== undefined ||
+      timezone !== undefined ||
+      currency !== undefined ||
+      input.status !== undefined ||
+      input.offerTitle !== undefined;
+    let updated = property;
+    if (hasPropertyFields) {
+      const [row] = await tx
+        .update(properties)
+        .set({
+          ...(name === undefined ? {} : { name }),
+          ...(timezone === undefined ? {} : { timezone }),
+          ...(currency === undefined ? {} : { currency }),
+          ...(input.status === undefined ? {} : { status: input.status }),
+          ...(input.offerTitle === undefined ? {} : { offerTitle: input.offerTitle }),
+        })
+        .where(eq(properties.id, property.id))
+        .returning();
+      if (!row) throw new Error("property update returned nothing");
+      updated = row;
+    }
 
     if (occupancyPct !== undefined) {
       await tx

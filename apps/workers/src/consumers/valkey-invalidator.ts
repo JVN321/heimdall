@@ -7,42 +7,83 @@ import type { ConsumerHandle } from "../kafka.js";
 
 /**
  * Cache invalidation is event-driven, never TTL guesswork. Keys are versioned
- * and tag-scanned; deleting is safer than overwriting (the next read re-warms).
+ * (`v1:`) and tag-scanned; deleting is safer than overwriting (the next read
+ * re-warms). Legacy unversioned patterns stay in the list because the first
+ * cache keys shipped without the prefix; they are harmless once nothing writes
+ * them.
  */
 async function patternsFor(event: DomainEvent): Promise<string[]> {
   const accountId = typeof event.payload.accountId === "string" ? event.payload.accountId : null;
   const showId = typeof event.payload.showId === "string" ? event.payload.showId : null;
+  const patterns: string[] = [];
 
   if (event.type.startsWith("wallet.")) {
-    return [accountId ? `wallet:${accountId}:*` : "wallet:*", accountId ? `ledger:${accountId}:*` : "ledger:*"];
+    patterns.push(
+      accountId ? `wallet:${accountId}:*` : "wallet:*",
+      accountId ? `ledger:${accountId}:*` : "ledger:*",
+      // Group analytics counts issued/redeemed points.
+      "v1:analytics:*",
+      "analytics:*",
+    );
   }
   if (event.type.startsWith("reservation.")) {
-    return [
+    patterns.push(
+      // Every show list carries `remaining` seats, so a booking/cancel evicts
+      // the property's entire show catalogue (not just the booked show).
+      "v1:shows:*",
       "shows:list:*",
       showId ? `show:${showId}:*` : "show:*",
       accountId ? `wallet:${accountId}:*` : "wallet:*",
       accountId ? `reservations:${accountId}:*` : "reservations:*",
-    ];
+      // Revenue, bookings and points issued move on every reservation event.
+      "v1:analytics:*",
+      "analytics:*",
+    );
   }
   if (event.type.startsWith("limit.")) {
-    return [accountId ? `limits:${accountId}:*` : "limits:*"];
+    patterns.push(accountId ? `limits:${accountId}:*` : "limits:*");
   }
   if (event.type.startsWith("show.")) {
-    return ["shows:list:*", "show:*"];
+    patterns.push(
+      "v1:shows:*",
+      "shows:list:*",
+      "show:*",
+      // Perks are surfaced next to the show/venue catalogue.
+      "v1:perks:*",
+      "perks:*",
+    );
   }
   if (event.type.startsWith("property.")) {
-    return ["property:*", "earn:*", "shows:list:*"];
+    patterns.push(
+      // A property edit changes its own catalogue row, earn quote, every
+      // show/perk card rendered from it and the revenue/enrollment analytics.
+      "v1:properties:*",
+      "v1:shows:*",
+      "v1:perks:*",
+      "v1:analytics:*",
+      "v1:earn:*",
+      "property:*",
+      "shows:list:*",
+      "earn:*",
+    );
   }
   if (event.type.startsWith("account.")) {
-    const patterns = ["session:*", "acct:status:*"];
+    patterns.push("session:*", "acct:status:*", "v1:analytics:*", "analytics:*");
     if (event.type === "account.deleted") {
       // Removing a team member reshapes the property's staffing and earn
       // surfaces, so every property-facing cache key is refreshed too.
-      patterns.push("property:*", "earn:*", "shows:list:*");
+      patterns.push(
+        "v1:properties:*",
+        "v1:shows:*",
+        "v1:perks:*",
+        "v1:earn:*",
+        "property:*",
+        "earn:*",
+        "shows:list:*",
+      );
     }
-    return patterns;
   }
-  return [];
+  return [...new Set(patterns)];
 }
 
 export async function startValkeyInvalidator(): Promise<ConsumerHandle> {

@@ -1,0 +1,187 @@
+# Heimdall repository-specific Semgrep rules.
+#
+# Enforced in `.github/workflows/security.yml` (job `semgrep`) and locally via
+# `pnpm security:scan`. Every rule is ERROR severity: a finding fails the gate.
+#
+# These rules encode AGENTS.md constraints. They are intentionally a small,
+# high-signal set; the broad `p/security-audit` registry ruleset runs alongside.
+rules:
+  - id: heimdall-no-explicit-any
+    languages: [typescript]
+    message: >-
+      Explicit `any` is banned (AGENTS.md architecture rules). Parse at the
+      boundary with Zod and use the inferred type, or `unknown` plus a guard.
+    severity: ERROR
+    metadata:
+      category: correctness
+      technology: [typescript]
+      confidence: HIGH
+      references: ["AGENTS.md#architecture-rules"]
+    patterns:
+      - pattern-regex: '(:\s*any(\[\])?(?=\s*[=;,)}>|&])|\bas\s+any\b|<any>|\bany\[\]|Array<any>)'
+
+  - id: heimdall-no-double-assertion
+    languages: [typescript]
+    message: >-
+      `as unknown as T` defeats the type system. Validate the value at the
+      boundary (Zod) instead of asserting through `unknown`.
+    severity: ERROR
+    metadata:
+      category: correctness
+      technology: [typescript]
+      confidence: HIGH
+      references: ["AGENTS.md#architecture-rules"]
+    pattern: $X as unknown as $T
+
+  - id: heimdall-no-sql-string-interpolation
+    languages: [typescript, javascript]
+    message: >-
+      SQL assembled with template interpolation or string concatenation is a
+      SQL-injection risk. Use parameterized queries (`$1`, drizzle `eq()`), never
+      interpolate values into SQL text.
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [postgres, typescript]
+      confidence: HIGH
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]
+      owasp: ["A03:2021 - Injection"]
+      references: ["https://owasp.org/Top10/A03_2021-Injection/"]
+    patterns:
+      - pattern-either:
+          # Untagged template literal containing a real SQL statement plus an
+          # interpolation. Tagged templates (`sql\`...\``) are parameterized and
+          # deliberately excluded by the negative lookbehind.
+          - pattern-regex: '(?i)(?<![\w$])`[^`]*\b(select\b[^`]{0,300}?\bfrom\s+(?:\$\{|\w+|["''(])|insert\s+into\s+(?:\$\{|\w+|["''(])|update\s+(?:\$\{|\w+|["''])[\w."]*\s+set\s+|delete\s+from\s+(?:\$\{|\w+|["''(])|merge\s+into\s+(?:\$\{|\w+|["''(])|truncate\s+table\s+)[^`]*\$\{'
+          - pattern-regex: '(?i)["''][^"'']*\b(select\b[^"'']{0,300}?\bfrom\s+(?:\$\{|\w+|["''(])|insert\s+into\s+(?:\$\{|\w+|["''(])|update\s+(?:\$\{|\w+|["''])[\w."]*\s+set\s+|delete\s+from\s+(?:\$\{|\w+|["''(])|merge\s+into\s+(?:\$\{|\w+|["''(])|truncate\s+table\s+)[^"'']*["'']\s*\+'
+          # Interpolated identifier directly after the clause (e.g. `from ${table}`).
+          - pattern-regex: '(?i)(?<![\w$])`[^`]*\b(select\b[^`]*\bfrom|insert\s+into|update|delete\s+from|merge\s+into)\s+\$\{'
+    paths:
+      exclude:
+        - "**/*.md"
+
+  - id: heimdall-no-client-secret-env
+    languages: [typescript, javascript]
+    message: >-
+      A secret-looking environment variable is read from a client bundle
+      (`apps/mfe-*`, `apps/web-shell`, `apps/mobile-capacitor`). Anything reachable
+      from the browser is public; keep secrets in `apps/bff-*` only.
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [vite, react]
+      confidence: MEDIUM
+      cwe: ["CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"]
+      references: ["https://vitejs.dev/guide/env-and-mode#env-variables"]
+    patterns:
+      - pattern-either:
+          - pattern: import.meta.env.$NAME
+          - pattern: process.env.$NAME
+          - pattern: import.meta.env["$NAME"]
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(VITE_)?.*(SECRET|PASSWORD|PRIVATE_KEY|SERVICE_ROLE|API_KEY|ACCESS_TOKEN).*$
+    paths:
+      include:
+        - "apps/mfe-*/**"
+        - "apps/web-shell/**"
+        - "apps/mobile-capacitor/**"
+
+  - id: heimdall-no-cross-mfe-import-loyalty
+    languages: [typescript]
+    message: >-
+      `apps/mfe-loyalty` must not import another MFE (`@resort/mfe-limits`,
+      `@resort/mfe-shows`, or a relative path into `apps/mfe-*`). Cross-MFE
+      communication goes through props, contracts or the BFF.
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [module-federation]
+      confidence: HIGH
+      references: ["AGENTS.md#architecture-rules"]
+    pattern-regex: '(from\s+["''][^"'']*(@resort/mfe-(limits|shows)|/mfe-(limits|shows)/)|require\(["''][^"'']*mfe-(limits|shows))'
+    paths:
+      include:
+        - "apps/mfe-loyalty/**"
+
+  - id: heimdall-no-cross-mfe-import-limits
+    languages: [typescript]
+    message: >-
+      `apps/mfe-limits` must not import another MFE (`@resort/mfe-loyalty`,
+      `@resort/mfe-shows`, or a relative path into `apps/mfe-*`).
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [module-federation]
+      confidence: HIGH
+      references: ["AGENTS.md#architecture-rules"]
+    pattern-regex: '(from\s+["''][^"'']*(@resort/mfe-(loyalty|shows)|/mfe-(loyalty|shows)/)|require\(["''][^"'']*mfe-(loyalty|shows))'
+    paths:
+      include:
+        - "apps/mfe-limits/**"
+
+  - id: heimdall-no-cross-mfe-import-shows
+    languages: [typescript]
+    message: >-
+      `apps/mfe-shows` must not import another MFE (`@resort/mfe-loyalty`,
+      `@resort/mfe-limits`, or a relative path into `apps/mfe-*`).
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [module-federation]
+      confidence: HIGH
+      references: ["AGENTS.md#architecture-rules"]
+    pattern-regex: '(from\s+["''][^"'']*(@resort/mfe-(loyalty|limits)|/mfe-(loyalty|limits)/)|require\(["''][^"'']*mfe-(loyalty|limits))'
+    paths:
+      include:
+        - "apps/mfe-shows/**"
+
+  - id: heimdall-no-cross-app-shell-import
+    languages: [typescript]
+    message: >-
+      `apps/web-shell` consumes remotes through module federation. It must not
+      import an MFE package or a sibling app path directly; shared code belongs
+      in `packages/*`.
+    severity: ERROR
+    metadata:
+      category: architecture
+      technology: [module-federation]
+      confidence: HIGH
+      references: ["AGENTS.md#architecture-rules"]
+    pattern-regex: '(from\s+["''][^"'']*(@resort/mfe-|\.\./+(mfe-|web-shell)/)|require\(["''][^"'']*(@resort/mfe-|\.\./+(mfe-|web-shell)/))'
+    paths:
+      include:
+        - "apps/web-shell/**"
+
+  - id: heimdall-no-eval
+    languages: [typescript, javascript]
+    message: >-
+      `eval` executes arbitrary strings. Parse data (JSON.parse, Zod) instead.
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [javascript]
+      confidence: HIGH
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"]
+      owasp: ["A03:2021 - Injection"]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: window.eval(...)
+      - pattern: globalThis.eval(...)
+
+  - id: heimdall-no-new-function
+    languages: [typescript, javascript]
+    message: >-
+      `new Function(...)` compiles a string into code and bypasses CSP. Use a
+      normal function or a parser.
+    severity: ERROR
+    metadata:
+      category: security
+      technology: [javascript]
+      confidence: HIGH
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"]
+      owasp: ["A03:2021 - Injection"]
+    pattern-either:
+      - pattern: new Function(...)
+      - pattern: new window.Function(...)
+      - pattern: new globalThis.Function(...)

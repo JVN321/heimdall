@@ -1,5 +1,21 @@
-export { loadConfig, kafkaBrokers } from "./config.js";
+export { DEFAULT_LEGACY_INGEST_KEY, loadConfig, kafkaBrokers } from "./config.js";
 export type { AppConfig } from "./config.js";
+
+export {
+  CACHE_KEY_VERSION,
+  cacheKey,
+  closeCache,
+  createCache,
+  getCache,
+} from "./cache/index.js";
+export type {
+  Cache,
+  CacheLog,
+  CacheLogEntry,
+  CacheMode,
+  CacheOptions,
+  CacheStats,
+} from "./cache/index.js";
 
 export * as schema from "./db/schema.js";
 export { createDb, DEFAULT_DATABASE_URL } from "./db/client.js";
@@ -46,11 +62,25 @@ export type { CreateReservationInput } from "./booking/service.js";
 export {
   getLimits,
   recordSpend,
+  recordSpendTx,
   resetDailySpend,
   setLimits,
   topUpCheck,
 } from "./limits/service.js";
-export type { SetLimitsInput, TopUpDecision } from "./limits/service.js";
+export type { SetLimitsInput, SpendResult, TopUpDecision } from "./limits/service.js";
+
+export {
+  GAME_PLAY_POINTS_PER_100_CENTS,
+  GamePlayConflictError,
+  GamePlayInProgressError,
+  GamePlayMemberNotFoundError,
+  GamePlayPropertyNotFoundError,
+  PlayBlockedError,
+  newGamePlayKey,
+  pointsForStake,
+  recordGamePlay,
+} from "./games/service.js";
+export type { GamePlayResult, PlayBlockedReason, RecordGamePlayInput } from "./games/service.js";
 
 export { hashPassword, verifyPassword } from "./auth/password.js";
 export { authenticate, findAccount } from "./auth/service.js";

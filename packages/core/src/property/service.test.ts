@@ -52,14 +52,14 @@ afterAll(async () => {
 });
 
 describe("createProperty", () => {
-  it("seeds defaults: 65% occupancy, 1 coin/$, UTC/USD, 8 rules, 3 bands, 9 thresholds", async () => {
+  it("seeds defaults: 65% occupancy, 1 coin/₹, UTC/INR, 8 rules, 3 bands, 9 thresholds", async () => {
     const property = await createProperty(db, { groupId, name: "  Test Resort  " });
     propertyIds.push(property.id);
 
     expect(property.name).toBe("Test Resort");
     expect(property.slug).toBe("test-resort");
     expect(property.timezone).toBe("UTC");
-    expect(property.currency).toBe("USD");
+    expect(property.currency).toBe("INR");
     expect(property.status).toBe("ACTIVE");
     expect(property.offerTitle).toBeNull();
     expect(property.occupancyPct).toBe(65);
@@ -237,6 +237,19 @@ describe("updateProperty", () => {
       currency: "EUR",
       occupancyPct: 40,
     });
+  });
+
+  it("updates occupancy alone without an empty properties UPDATE", async () => {
+    const property = await createProperty(db, { groupId, name: "Occupancy Only Resort" });
+    propertyIds.push(property.id);
+
+    const updated = await updateProperty(db, {
+      groupId,
+      propertyId: property.id,
+      occupancyPct: 41,
+    });
+    expect(updated.occupancyPct).toBe(41);
+    expect(updated.name).toBe("Occupancy Only Resort");
   });
 
   it("refuses empty patches, bad values and foreign properties", async () => {

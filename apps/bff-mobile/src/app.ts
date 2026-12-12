@@ -1,5 +1,7 @@
 import { CORE_VERSION } from "@resort/core";
+import { withSpan } from "@resort/observability";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { apiReference } from "@scalar/hono-api-reference";
 
@@ -7,6 +9,7 @@ import { bearerAuth } from "./api/auth.js";
 import { errorBody, validationHook } from "./api/errors.js";
 import { registerAuthRoutes } from "./api/routes/auth.js";
 import { registerCatalogRoutes } from "./api/routes/catalog.js";
+import { registerLegacyRoutes } from "./api/routes/legacy.js";
 import { registerLimitsRoutes } from "./api/routes/limits.js";
 import { registerLoyaltyRoutes } from "./api/routes/loyalty.js";
 import { registerReservationRoutes } from "./api/routes/reservations.js";
@@ -20,12 +23,47 @@ import type { AppDeps, AppEnv, AppType } from "./api/types.js";
 export function createApp(deps: AppDeps): AppType {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
+  // HTTP spans for the REST surface. The NodeSDK HTTP instrumentation covers
+  // bff-web, but this explicit server span guarantees the mobile BFF exports
+  // traces (and a traceparent for any outbox write inside the request).
+  app.use("*", async (c, next) => {
+    const route = c.req.path;
+    await withSpan(
+      `HTTP ${c.req.method} ${route}`,
+      { "http.request.method": c.req.method, "http.route": route },
+      async (span) => {
+        await next();
+        span.setAttribute("http.response.status_code", c.res.status);
+        c.header("x-trace-id", span.spanContext().traceId);
+      },
+      { kind: "server" },
+    );
+  });
+
   app.openAPIRegistry.registerComponent("securitySchemes", "bearerAuth", {
     type: "http",
     scheme: "bearer",
     bearerFormat: "HMAC-SHA256",
     description: "Session token issued by POST /api/v1/auth/login.",
   });
+
+  /*
+   * The legacy cage simulator is a stand-in for the casino floor system: it is
+   * served from :8095 and talks to this BFF with x-legacy-key, not a guest
+   * bearer token. CORS and the route are registered before the bearer
+   * middleware so only this path is exempt; every other /api/v1 route still
+   * requires a session.
+   */
+  app.use(
+    "/api/v1/legacy/*",
+    cors({
+      origin: ["http://localhost:8095", "http://127.0.0.1:8095"],
+      allowMethods: ["POST", "OPTIONS"],
+      allowHeaders: ["content-type", "x-legacy-key", "x-idempotency-key"],
+      maxAge: 86400,
+    }),
+  );
+  registerLegacyRoutes(app, deps);
 
   // Registered before the routes so every /api/v1 handler sees an account.
   app.use("/api/v1/*", bearerAuth(deps));
@@ -65,6 +103,7 @@ export function createApp(deps: AppDeps): AppType {
       { name: "Limits", description: "Responsible-gaming play limits" },
       { name: "Reservations", description: "Booking, check-in and cancellation" },
       { name: "Staff", description: "Front-desk operations" },
+      { name: "Legacy", description: "Legacy cage game-play ingress" },
       { name: "Demo", description: "Demo-only helpers" },
     ],
   });

@@ -46,6 +46,10 @@
     "smoke:admin": "node scripts/e2e-admin.mjs",
     "verify:wiring": "node scripts/verify-wiring.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
+    "legacy:cage": "node scripts/legacy-cage-server.mjs",
+    "security:scan": "bash scripts/security/run-scans.sh",
+    "test:cache": "node scripts/cache-proof.mjs",
+    "k6:smoke": "docker run --rm --network host -v \"$PWD/perf:/scripts:ro,z\" -e BASE_URL=http://localhost:4001 grafana/k6:0.54.0 run /scripts/k6-smoke.js",
     "diagram:arch": "node scripts/gen-architecture-diagram.mjs"
   },
   "dependencies": {

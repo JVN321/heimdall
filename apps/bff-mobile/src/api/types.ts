@@ -13,6 +13,8 @@ export type AppEnv = { Variables: AppVars };
 export type AppDeps = {
   db: Db;
   sessionSecret: string;
+  /** Shared key for the legacy cage ingress; defaults to LEGACY_INGEST_KEY or the demo key. */
+  legacyIngestKey?: string;
 };
 
 export type AppType = OpenAPIHono<AppEnv>;

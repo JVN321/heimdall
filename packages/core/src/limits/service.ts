@@ -1,8 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 
-import type { Db } from "../outbox/write.js";
+import type { Db, DbOrTx } from "../outbox/write.js";
 import { writeOutbox } from "../outbox/write.js";
 import { playLimits } from "../db/schema.js";
+
+export type SpendResult = {
+  limits: typeof playLimits.$inferSelect;
+  lockedNow: boolean;
+};
 
 export type SetLimitsInput = {
   dailyCapCents?: number | null;
@@ -10,10 +15,7 @@ export type SetLimitsInput = {
 };
 
 export async function getLimits(db: Db, accountId: string) {
-  const [limits] = await db
-    .select()
-    .from(playLimits)
-    .where(eq(playLimits.accountId, accountId));
+  const [limits] = await db.select().from(playLimits).where(eq(playLimits.accountId, accountId));
   return limits ?? null;
 }
 
@@ -56,53 +58,64 @@ export async function setLimits(db: Db, accountId: string, input: SetLimitsInput
 }
 
 /**
- * Records real-world spend (floor, cage, venue) and locks top-ups the moment
- * the cap is reached. The lock is server-side; the UI only reflects it.
+ * Records real-world spend inside a caller-owned transaction (the legacy cage
+ * game play uses this). Locks top-ups the moment the cap is reached. The lock
+ * is server-side; the UI only reflects it.
  */
-export async function recordSpend(db: Db, accountId: string, amountCents: number) {
+export async function recordSpendTx(
+  exec: DbOrTx,
+  accountId: string,
+  amountCents: number,
+): Promise<SpendResult> {
   if (!Number.isInteger(amountCents) || amountCents <= 0) {
     throw new RangeError("amountCents must be a positive integer");
   }
 
-  return db.transaction(async (tx) => {
-    const [limits] = await tx
-      .update(playLimits)
-      .set({
-        spentTodayCents: sql`${playLimits.spentTodayCents} + ${amountCents}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(playLimits.accountId, accountId))
-      .returning();
-    if (!limits) throw new Error(`No play limits row for account ${accountId}`);
+  const [limits] = await exec
+    .update(playLimits)
+    .set({
+      spentTodayCents: sql`${playLimits.spentTodayCents} + ${amountCents}`,
+      updatedAt: new Date(),
+    })
+    .where(eq(playLimits.accountId, accountId))
+    .returning();
+  if (!limits) throw new Error(`No play limits row for account ${accountId}`);
 
-    const shouldLock =
-      limits.dailyCapCents !== null &&
-      limits.spentTodayCents >= limits.dailyCapCents &&
-      !limits.locked;
+  const shouldLock =
+    limits.dailyCapCents !== null &&
+    limits.spentTodayCents >= limits.dailyCapCents &&
+    !limits.locked;
 
-    if (!shouldLock) return { limits, lockedNow: false };
+  if (!shouldLock) return { limits, lockedNow: false };
 
-    const [locked] = await tx
-      .update(playLimits)
-      .set({ locked: true, lockedAt: new Date(), updatedAt: new Date() })
-      .where(eq(playLimits.accountId, accountId))
-      .returning();
-    if (!locked) throw new Error("lock update returned nothing");
+  const [locked] = await exec
+    .update(playLimits)
+    .set({ locked: true, lockedAt: new Date(), updatedAt: new Date() })
+    .where(eq(playLimits.accountId, accountId))
+    .returning();
+  if (!locked) throw new Error("lock update returned nothing");
 
-    await writeOutbox(tx, {
-      aggregateType: "limit",
-      aggregateId: accountId,
-      eventType: "limit.locked",
-      payload: {
-        accountId,
-        reason: "daily_cap_reached",
-        spentTodayCents: locked.spentTodayCents,
-        dailyCapCents: locked.dailyCapCents,
-      },
-    });
-
-    return { limits: locked, lockedNow: true };
+  await writeOutbox(exec, {
+    aggregateType: "limit",
+    aggregateId: accountId,
+    eventType: "limit.locked",
+    payload: {
+      accountId,
+      reason: "daily_cap_reached",
+      spentTodayCents: locked.spentTodayCents,
+      dailyCapCents: locked.dailyCapCents,
+    },
   });
+
+  return { limits: locked, lockedNow: true };
+}
+
+export async function recordSpend(
+  db: Db,
+  accountId: string,
+  amountCents: number,
+): Promise<SpendResult> {
+  return db.transaction((tx) => recordSpendTx(tx, accountId, amountCents));
 }
 
 export type TopUpDecision = { allowed: boolean; reason: string | null };

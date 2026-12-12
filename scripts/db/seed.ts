@@ -4,9 +4,14 @@ import { createDb, hashPassword, schema } from "@resort/core";
 
 /**
  * Deterministic demo data. Runs after `pnpm db:reset`, so it may assume an empty schema.
- * Three properties at different occupancy: Marina Bay 32% (3x boost), Riverbend 55%
- * (2x), Summit 78% (no boost). A Gold guest, a Silver VIP guest with a realistic
- * booking history, one group admin, one property staff and one property admin.
+ * Three Indian properties at different occupancy: Palm Cove Goa 32% (3x boost),
+ * Godavari Grand Hyderabad 55% (2x), Himalayan Crest Manali 78% (no boost). A Gold
+ * guest, a Silver VIP guest with a realistic booking history, one group admin, one
+ * property staff and one property admin per property.
+ *
+ * Property slugs (`marina-bay`, `riverbend`, `summit`) are internal identifiers kept
+ * stable for existing queries and guards; the user-facing names, timezones and
+ * currencies are Indian. Every `amountCents` value is paise: ₹1 = 100.
  */
 const { sql, db } = createDb();
 const now = Date.now();
@@ -22,9 +27,27 @@ try {
   const properties = await db
     .insert(schema.properties)
     .values([
-      { groupId: group.id, slug: "marina-bay", name: "Marina Bay Resort", timezone: "Asia/Singapore" },
-      { groupId: group.id, slug: "riverbend", name: "Riverbend Casino", timezone: "America/Chicago" },
-      { groupId: group.id, slug: "summit", name: "Summit Peaks Lodge", timezone: "America/Denver" },
+      {
+        groupId: group.id,
+        slug: "marina-bay",
+        name: "Palm Cove Goa",
+        timezone: "Asia/Kolkata",
+        currency: "INR",
+      },
+      {
+        groupId: group.id,
+        slug: "riverbend",
+        name: "Godavari Grand Hyderabad",
+        timezone: "Asia/Kolkata",
+        currency: "INR",
+      },
+      {
+        groupId: group.id,
+        slug: "summit",
+        name: "Himalayan Crest Manali",
+        timezone: "Asia/Kolkata",
+        currency: "INR",
+      },
     ])
     .returning();
   const bySlug = new Map(properties.map((p) => [p.slug, p]));
@@ -98,7 +121,7 @@ try {
       {
         groupId: group.id,
         email: "guest@demo.resort",
-        displayName: "Ava Chen",
+        displayName: "Aarav Sharma",
         passwordHash,
         role: "GUEST" as const,
         cageMemberId: "CAGE-DEMO-0001",
@@ -106,7 +129,7 @@ try {
       {
         groupId: group.id,
         email: "vip@demo.resort",
-        displayName: "Marcus Vale",
+        displayName: "Meera Iyer",
         passwordHash,
         role: "GUEST" as const,
         cageMemberId: "CAGE-DEMO-0002",
@@ -122,7 +145,7 @@ try {
         groupId: group.id,
         propertyId: marina.id,
         email: "staff@demo.resort",
-        displayName: "Marina Front Desk",
+        displayName: "Palm Cove Front Desk",
         passwordHash,
         role: "STAFF" as const,
       },
@@ -130,7 +153,7 @@ try {
         groupId: group.id,
         propertyId: marina.id,
         email: "padmin@demo.resort",
-        displayName: "Marina Property Admin",
+        displayName: "Palm Cove Property Admin",
         passwordHash,
         role: "PROPERTY_ADMIN" as const,
       },
@@ -138,7 +161,7 @@ try {
         groupId: group.id,
         propertyId: riverbend.id,
         email: "staff.riverbend@demo.resort",
-        displayName: "Riverbend Front Desk",
+        displayName: "Godavari Front Desk",
         passwordHash,
         role: "STAFF" as const,
       },
@@ -146,7 +169,7 @@ try {
         groupId: group.id,
         propertyId: riverbend.id,
         email: "padmin.riverbend@demo.resort",
-        displayName: "Riverbend Property Admin",
+        displayName: "Godavari Property Admin",
         passwordHash,
         role: "PROPERTY_ADMIN" as const,
       },
@@ -154,7 +177,7 @@ try {
         groupId: group.id,
         propertyId: summit.id,
         email: "staff.summit@demo.resort",
-        displayName: "Summit Front Desk",
+        displayName: "Himalayan Front Desk",
         passwordHash,
         role: "STAFF" as const,
       },
@@ -162,7 +185,7 @@ try {
         groupId: group.id,
         propertyId: summit.id,
         email: "padmin.summit@demo.resort",
-        displayName: "Summit Property Admin",
+        displayName: "Himalayan Property Admin",
         passwordHash,
         role: "PROPERTY_ADMIN" as const,
       },
@@ -185,7 +208,7 @@ try {
 
   // Ledger must sum to the wallet: 10,000 + 2,400 points, 50,000 + 12,000 credits.
   // The vip rows mirror the seeded check-ins so points issued per property are
-  // realistic: Marina 1,605 + gaming, Riverbend 450, Summit 90.
+  // realistic: Palm Cove 1,605 + gaming, Godavari 450, Himalayan 90.
   await db.insert(schema.loyaltyLedger).values([
     {
       accountId: guest.id,
@@ -284,7 +307,7 @@ try {
       {
         propertyId: marina.id,
         slug: "neon-tide",
-        title: "Neon Tide Live",
+        title: "Sunset Ragas",
         kind: "SHOW" as const,
         startsAt: new Date(now + 2 * day),
         capacity: 400,
@@ -294,7 +317,7 @@ try {
       {
         propertyId: marina.id,
         slug: "harbor-table",
-        title: "Harbor Table — Chef's Counter",
+        title: "Spice Route — Chef's Counter",
         kind: "DINING" as const,
         startsAt: new Date(now + 1 * day),
         capacity: 24,
@@ -304,7 +327,7 @@ try {
       {
         propertyId: marina.id,
         slug: "skyline-cabana",
-        title: "Skyline Pool Cabana",
+        title: "Poolside Cabana",
         kind: "CABANA" as const,
         startsAt: new Date(now + 3 * day),
         capacity: 12,
@@ -314,7 +337,7 @@ try {
       {
         propertyId: riverbend.id,
         slug: "river-jazz",
-        title: "River Jazz Sessions",
+        title: "River Ragas Sessions",
         kind: "SHOW" as const,
         startsAt: new Date(now + 2 * day),
         capacity: 220,
@@ -324,7 +347,7 @@ try {
       {
         propertyId: riverbend.id,
         slug: "smokehouse",
-        title: "Smokehouse Supper Club",
+        title: "Tandoor House Supper Club",
         kind: "DINING" as const,
         startsAt: new Date(now + 1 * day),
         capacity: 40,
@@ -334,7 +357,7 @@ try {
       {
         propertyId: summit.id,
         slug: "altitude-lounge",
-        title: "Altitude Lounge",
+        title: "Sky Lounge",
         kind: "TABLE" as const,
         startsAt: new Date(now + 1 * day),
         capacity: 16,
@@ -344,7 +367,7 @@ try {
       {
         propertyId: summit.id,
         slug: "starlight-deck",
-        title: "Starlight Deck Experience",
+        title: "Starlight Terrace",
         kind: "CABANA" as const,
         startsAt: new Date(now + 4 * day),
         capacity: 20,
@@ -364,9 +387,9 @@ try {
     throw new Error("show seed incomplete");
   }
 
-  // Realistic booking history under the second guest: Marina Bay healthy
-  // ($1,510 gross), Riverbend moderate ($640), Summit low ($180) so the group
-  // dashboard flags Summit for a coins-per-dollar boost.
+  // Realistic booking history under the second guest: Palm Cove healthy
+  // (₹1,510 gross), Godavari moderate (₹640), Himalayan low (₹180) so the group
+  // dashboard flags Himalayan Crest for a coins-per-rupee boost.
   await db.insert(schema.reservations).values([
     {
       accountId: vip.id,
@@ -454,15 +477,15 @@ try {
     },
     {
       propertyId: null,
-      name: "$50 Dining Credit",
+      name: "Dining Credit",
       description: "Redeemable at any resort restaurant.",
       category: "DINING" as const,
       pointCost: 3_000,
     },
     {
       propertyId: marina.id,
-      name: "Neon Tide Premium Pair",
-      description: "Two premium seats for Neon Tide Live.",
+      name: "Sunset Ragas Premium Pair",
+      description: "Two premium seats for Sunset Ragas.",
       category: "SHOW" as const,
       pointCost: 8_000,
     },
@@ -510,38 +533,38 @@ try {
   await db.insert(schema.outbox).values([
     event(8, "property", "property.updated", marina.id, marina.id, {
       displayName: "Group Admin",
-      title: "Marina Bay Resort",
+      title: "Palm Cove Goa",
       occupancyPct: 32,
     }),
     event(26, "show", "show.created", marina.id, marina.id, {
-      displayName: "Marina Property Admin",
-      title: "Neon Tide Live",
+      displayName: "Palm Cove Property Admin",
+      title: "Sunset Ragas",
     }),
     event(54, "reservation", "reservation.created", vip.id, riverbend.id, {
-      displayName: "Marcus Vale",
-      title: "River Jazz Sessions",
+      displayName: "Meera Iyer",
+      title: "River Ragas Sessions",
       seats: 2,
     }),
     event(96, "reservation", "reservation.checked_in", vip.id, marina.id, {
-      displayName: "Marcus Vale",
-      title: "Harbor Table — Chef's Counter",
+      displayName: "Meera Iyer",
+      title: "Spice Route — Chef's Counter",
       pointsEarned: 825,
     }),
     event(140, "account", "account.updated", staff.id, marina.id, {
-      displayName: "Marina Front Desk",
+      displayName: "Palm Cove Front Desk",
     }),
     event(190, "wallet", "wallet.credited", guest.id, summit.id, {
-      displayName: "Ava Chen",
+      displayName: "Aarav Sharma",
       points: 900,
     }),
     event(240, "property", "property.offer_updated", summit.id, summit.id, {
       displayName: "Group Admin",
-      title: "Summit Peaks Lodge",
+      title: "Himalayan Crest Manali",
     }),
   ]);
 
   console.log(
-    `✔ seeded ${properties.length} properties, ${accounts.length} accounts, ${shows.length} venues, 3 perks, 7 ledger rows, 6 reservations`,
+    `✔ seeded ${properties.length} properties (INR), ${accounts.length} accounts, ${shows.length} venues, 3 perks, 7 ledger rows, 6 reservations`,
   );
 } finally {
   await sql.end();

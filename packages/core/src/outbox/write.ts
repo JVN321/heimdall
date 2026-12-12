@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { injectTraceparent } from "@resort/observability";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import type * as schema from "../db/schema.js";
@@ -33,6 +34,7 @@ export type OutboxEvent = {
  */
 export async function writeOutbox(exec: DbOrTx, event: OutboxEvent): Promise<string> {
   const eventId = randomUUID();
+  const traceparent = injectTraceparent();
   await exec.insert(outbox).values({
     id: eventId,
     aggregateType: event.aggregateType,
@@ -46,6 +48,8 @@ export async function writeOutbox(exec: DbOrTx, event: OutboxEvent): Promise<str
       eventId,
       eventType: event.eventType,
       occurredAt: new Date().toISOString(),
+      // The worker links its consumer span back to this request.
+      ...(traceparent === undefined ? {} : { traceparent }),
     },
   });
   return eventId;
