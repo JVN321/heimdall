@@ -252,7 +252,7 @@ flowchart LR
   * `apps/mfe-shows` (`:3002`): Shows, dining & cabanas, booking **with earn preview + boost badge**, offline QR pass, plus `STAFF` Desk QR Camera Check-In + Arrivals Roster and Staff Events host/edit workspace.
   * `apps/mfe-limits` (`:3003`): Daily spend cap, session timer, stored-value wallet top-up, self-lock + compliance force-lock.
   * **Strict rules:** Remotes never import each other (enforced by `dependency-cruiser`); `react`, `react-dom`, and `@tanstack/react-query` are MF2 singletons. For offline Capacitor APKs, remote `dist/` bundles copy cleanly under `web-shell/dist/remotes/*`.
-  * **Surface layer:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass + React Bits `GrainientPattern` halftone gradient + standardized **shadcn/ui** primitives (`cn` + `cva` + semantic CSS custom properties) in `@resort/ui` (`docs/adr/0002-shadcn-and-reactbits-ui.md`, `docs/17-ROLE-AND-SHADCN-REDESIGN.md`). Frontend QR deps: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView).
+  * **Surface layer:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass + WebGL2 `GrainientPattern` flowing gradient & film-grain shader (no grid mesh) + standardized **shadcn/ui** primitives (`cn` + `cva` + semantic CSS custom properties) in `@resort/ui` (`docs/adr/0002-shadcn-and-reactbits-ui.md`, `docs/17-ROLE-AND-SHADCN-REDESIGN.md`). Frontend QR deps: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView).
 * **BFF Tier (`Hono 4` on Node 26):**
   * **Two thin client-tailored BFFs** over one shared domain package (`packages/core`) so zero business logic is duplicated:
     * `apps/bff-web` (`:4001`): Cookie (`HttpOnly; SameSite=Lax`) + Bearer token auth, GraphQL aggregation (incl. property/group analytics, property CRUD, team delete, audit logs), SSE `/events`.
@@ -717,7 +717,7 @@ Demo users (password `demo1234`): `guest@demo.resort`, `staff@demo.resort`, `pad
 | Concern | Where | Notes |
 | --- | --- | --- |
 | Tokens & shadcn/ui | `packages/ui/src/tokens.ts`, `lib/utils.ts`, `components/ui/` | Dark obsidian `#120f17`, white `#ffffff`, orange `#f97316` accents, frosted glass `var(--hd-glass)`, `cn` + `cva`, semantic CSS vars (`--background`, `--foreground`, `--primary`, `--border`, `--ring`), 12 shadcn primitives (`Button`, `Card`, `Badge`, `Input`, `Label`, `Select`, `Progress`, `Separator`, `Alert`, `Dialog`, `Tabs`, `Table`) |
-| Background | `packages/ui/src/backgrounds/GrainientPattern.tsx` | React Bits `#120f17 / #2a0f0a / #9a3412 / #f97316 / #fed7aa` gradient + geometric halftone grid (no waves) |
+| Background | `packages/ui/src/backgrounds/GrainientPattern.tsx` | Zero-dependency WebGL2 flowing gradient + procedural film-grain shader (`#120f17 / #2a0f0a / #9a3412 / #f97316 / #fed7aa`), no grid mesh |
 | Theme & Mark | `packages/ui/src/theme.tsx`, `BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; dark obsidian default, light mode supported |
 | Runtime transport | `packages/ui/src/runtime.ts` | API base (stored → native bridge → emulator default), derived SSE base, bearer token |
 | Role Shell | `apps/web-shell/src/shell/{Shell,nav,theme}.ts(x)`, `components/*`, `screens/*` | Role-isolated nav, `PropertyDashboardScreen`, `GroupDashboardScreen`, `PropertiesPanel`, `TeamPanel`, `EventsPanel`, `LogsPanel`, `PropertyPicker` with coins/$1 rates |

@@ -748,3 +748,8 @@ Implemented full role separation, React Bits Grainient + halftone design system,
 - **Artifacts & Docs:** Rebuilt bundled Capacitor `www` + `app-debug.apk` (15 MB), regenerated `docs/diagrams/heimdall-architecture.{excalidraw,svg}`, captured 25 dark/role screenshots (`pnpm screens`), added `docs/17-ROLE-AND-SHADCN-REDESIGN.md`, and updated `ARCHITECTURE.md`, `PROGRESS.md`, `README.md`, and `RUNBOOK.md`.
 
 Verified cleanly: `pnpm test` across 13 packages (core 103, bff-web 83, bff-mobile 9, workers 4, shell/MFEs/mobile), `test:pass` 18/18, `smoke:pass` 16/16, `smoke:features` 30/30, `smoke:api --cdc` 12/12, `smoke:ui` 37/37, `smoke:admin` 14/14, `verify:wiring` 14/14.
+
+## 2026-12-13 00:08 IST — Clean WebGL2 Grainient shader (remove background grid mesh)
+
+- Replaced the CSS/halftone dot-and-plus background grid mesh in `packages/ui/src/backgrounds/GrainientPattern.tsx` with a clean WebGL2 FBM gradient + procedural film-grain shader (`#120f17`, `#2a0f0a`, `#9a3412`, `#f97316`, `#fed7aa`) and smooth CSS gradient fallback.
+- Updated docs (`ADR-0002`, `docs/17`, `ARCHITECTURE.md`, `PROGRESS.md`, `README.md`, `STATUS.md`), rebuilt bundles/APK, refreshed screenshots, and re-ran full workspace + UI/wiring checks.

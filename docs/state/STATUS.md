@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**R7 Role-based workspaces, Grainient + halftone & shadcn/ui wave complete.** Next: P7 legacy,
+**R7 Role-based workspaces, WebGL2 Grainient shader & shadcn/ui wave complete.** Next: P7 legacy,
 P8 observability, P9 security (deferred), P10 demo.
 
 ## Green (verified, command + date)
@@ -52,7 +52,7 @@ P8 observability, P9 security (deferred), P10 demo.
 - [x] L7: `verify-wiring` 14/14; `pnpm test` 13/13; UI 27/27; API 11/11; pass 18/18 (2026-12-12)
 - [x] Web shell + 3 remotes build; APK rebuilt 15 MB (2026-12-12)
 - [x] Docs: 15/16, ARCHITECTURE §8.8/§8.9, README, RUNBOOK, PROGRESS, Excalidraw (2026-12-12)
-- [x] R7 U1: GrainientPattern (`#120f17` → `#f97316` halftone), 12 shadcn/ui primitives, white/orange frosted glass, production copy rule (2026-12-12)
+- [x] R7 U1: WebGL2 `GrainientPattern` shader (`#120f17` → `#f97316`, no grid mesh), 12 shadcn/ui primitives, white/orange frosted glass, production copy rule (2026-12-12)
 - [x] R7 B1–B2: `offer_title` migration `0002_slow_post.sql`, core property/analytics services (103), GraphQL (83), Mobile REST `/api/v1/staff/*` (9), Workers (4) (2026-12-12)
 - [x] R7 F1–F4: Role workspaces (Guest `coins/$1` picker, Staff Desk/Events only, Property Admin Dashboard/Team/Events/Logs, Group Admin Overview w/ low-revenue flag + Properties CRUD) (2026-12-12)
 - [x] R7 Verify: DeepSeek V4.1 Flash independent audit green (`typecheck`/`lint`/`test`/`build` 13/13, 243 tests, wiring 14/14, pass 18+16, features 30/30, API+CDC 12/12, UI 37/37, admin 14/14, APK 15 MB, 25 screenshots, Excalidraw 53 elements) (2026-12-12)

@@ -9,7 +9,7 @@
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| React Bits background | ✅ | `GrainientPattern` in `packages/ui/src/backgrounds/GrainientPattern.tsx` using `#120f17` → `#2a0f0a` → `#9a3412` → `#f97316` → `#fed7aa` with a geometric halftone grid (no wave animation) |
+| React Bits background | ✅ | `GrainientPattern` in `packages/ui/src/backgrounds/GrainientPattern.tsx` — clean WebGL2 flowing gradient + procedural film-grain shader (`#120f17` → `#2a0f0a` → `#9a3412` → `#f97316` → `#fed7aa`), no grid/dot mesh |
 | Palette & glass | ✅ | Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass (`var(--hd-glass)` + `backdrop-filter`) across shell, login, and all three MFEs |
 | Typography | ✅ | `Sora` display + `Manrope` body, zero italic styles |
 | shadcn/ui primitives | ✅ | `cn` (`clsx` + `tailwind-merge`), `class-variance-authority`, semantic CSS variables, and standardized components under `packages/ui/src/components/ui/` |

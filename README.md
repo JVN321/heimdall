@@ -77,7 +77,7 @@ pnpm --filter @resort/mfe-limits dev
 Open **http://localhost:3000** and sign in with a demo account.
 Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
 
-**Design:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass powered by React Bits `GrainientPattern` (halftone gradient) and standardized **shadcn/ui** primitives (`Sora` + `Manrope`, zero italics). See [`docs/adr/0002-shadcn-and-reactbits-ui.md`](./docs/adr/0002-shadcn-and-reactbits-ui.md) and [`docs/17-ROLE-AND-SHADCN-REDESIGN.md`](./docs/17-ROLE-AND-SHADCN-REDESIGN.md). Phone and desktop captures live in `docs/screens/` (`pnpm screens` regenerates them). A simplified editable architecture diagram is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
+**Design:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass over a clean WebGL2 `GrainientPattern` flowing gradient + film-grain shader and standardized **shadcn/ui** primitives (`Sora` + `Manrope`, zero italics). See [`docs/adr/0002-shadcn-and-reactbits-ui.md`](./docs/adr/0002-shadcn-and-reactbits-ui.md) and [`docs/17-ROLE-AND-SHADCN-REDESIGN.md`](./docs/17-ROLE-AND-SHADCN-REDESIGN.md). Phone and desktop captures live in `docs/screens/` (`pnpm screens` regenerates them). A simplified editable architecture diagram is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
 
 ## Test it
 

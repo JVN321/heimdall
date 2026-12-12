@@ -16,7 +16,7 @@
 | Mobile BFF (REST) | ✅ done | **9** tests, OpenAPI 3.1 + Scalar + ETag + `/api/v1/staff/*` + coins/$1 property rates |
 | CDC spine | ✅ done | Debezium → Redpanda, 4 workers (**4** tests incl. `domain.show.v1` + `account.deleted`), smoke 3/3 hops |
 | Web UI (shell + 3 MFEs) | ✅ done | Role-isolated workspaces (`GUEST`, `STAFF` Desk/Events, `PROPERTY_ADMIN`, `GROUP_ADMIN`), coins/$1 property picker |
-| UI Redesign (R7) | ✅ done | React Bits `GrainientPattern` (`#120f17` → `#f97316` + halftone matrix), white/orange frosted glass, shadcn/ui primitives |
+| UI Redesign (R7) | ✅ done | Clean WebGL2 `GrainientPattern` flowing gradient & film-grain shader (`#120f17` → `#f97316`, no grid mesh), white/orange frosted glass, shadcn/ui primitives |
 | Shell + Home + tabs (R1) | ✅ done | app bar, 5-tab phone nav, summary Home, theme switcher, account sheet |
 | Wallet / Book / Limits re-cut (R2–R4) | ✅ done | above-the-fold hero + one primary action per screen; 3 lanes gated |
 | QR pass + scan (R5) | ✅ done | real model-2 QR, `hd1:` HMAC token, replay/tamper/cross-property rejected, native bridge injected |
