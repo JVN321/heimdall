@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**P3 — bff-mobile green, bff-web in flight** · **P4 done** · **P5 T1 running** (Rspack MF2 foundation).
+**P3 complete (both BFFs green)** · **P4 done** · **P5 T1 running** (Rspack MF2 foundation).
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -15,12 +15,13 @@ If it is not here, it does not exist.
   - `wallet.smoke` → Mongo doc `_id` present; Valkey key deleted, `deleted=1`
 - [x] scripts typechecked (`pnpm typecheck:scripts`) (2026-12-12)
 - [x] P3 L3: bff-mobile typecheck + 6/6 tests + lint (2026-12-12)
+- [x] P3 L2: bff-web typecheck + 8/8 tests + lint; live curl login/wallet/properties (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress
 | Phase | Lane | Owner | Since | Notes |
 | --- | --- | --- | --- | --- |
-| P3 | L2 | DeepSeek child `ses_d9680202…` | 14:45 | bff-web GraphQL (Yoga/Pothos/cookies) |
+| P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
 | P5 | L4 | DeepSeek child `ses_d967654f…` | 15:26 | T1 Rspack 2 + MF2 foundation |
 
@@ -43,5 +44,6 @@ _none_
 | `phase-0` | P0 Ground truth | green (20/21 checks) | 2026-12-12 |
 | `phase-1` | P1 Schema + earn engine | green (14 tests) | 2026-12-12 |
 | `phase-2` | P2 Write path | green (31 tests) | 2026-12-12 |
+| `phase-3` | P3 BFF pair | green (14 tests total, live curl) | 2026-12-12 |
 | `phase-4` | P4 CDC spine | green (3/3 hops, 932 ms cold) | 2026-12-12 |
 | — | P5/P6 plan | Antigravity 8 packets saved | 2026-12-12 |

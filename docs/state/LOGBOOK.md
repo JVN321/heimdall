@@ -225,3 +225,29 @@ Run `pnpm db:reset && pnpm db:seed` before the pristine demo.
 **Next:** wait for L2 (bff-web), then tag `phase-3`; T1 (MF2) is still in flight.
 
 ---
+
+## 2026-12-12 15:42 IST — L2 (bff-web) green, phase-3 complete
+
+**Lane report:** GraphQL Yoga + Pothos at `/graphql`; cookie session; 4-operation persisted-query
+registry with strict mode; DataLoader per request; 8 tests green. Earn math asserted at
+**4,500 points** for Marina Bay ROOM / $1,000 (1,000 base + 250 tier, x3 = 3,750, + 750 threshold).
+
+**Manager gate:** typecheck 0, **8/8 tests**, lint 0. Reset + seed before the run.
+
+**Live proof (curl against the running server):**
+- `POST /graphql { login }` -> `{ email: guest@demo.resort, role: GUEST }` with HttpOnly cookie
+- `{ wallet }` -> `{ points: 12400, tier: GOLD, tierCredits: 62000 }`
+- `{ properties }` -> marina-bay 32, riverbend 55, summit 78
+- `bff-mobile POST /api/v1/auth/login` -> bearer token + account
+
+**Accepted deviations**
+1. `bff-web` reads `properties`/`shows`/`perks`/`property_metrics` with Drizzle directly (core has no
+   read API). Stretches the "only core talks to Postgres" rule; follow-up is a core read module.
+2. `PERSISTED_QUERIES` is read from `process.env` in the BFF (not in `loadConfig`). Move to core later.
+3. `bookShow` mints a per-request key if the header is missing; web client will always send one.
+4. Group-wide perks are tagged with the member's property because `loyalty_ledger.property_id` is NOT NULL.
+5. `/events` still 501 — T6 wires SSE into the shell directly from `:4010`.
+
+**Tag:** `phase-3`.
+
+---

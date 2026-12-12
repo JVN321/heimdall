@@ -23,7 +23,7 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | P0 | 40 | ~35 (est.) | `pnpm doctor:env` · **green** |
 | P1 | 90 | ~26 (est.) | `pnpm gate:p1` · **green** |
 | P2 | 90 | 5 | `pnpm test:core` |
-| P3 | 90 | ~25 (2 lanes) | `pnpm test:bff` |
+| P3 | 90 | ~55 (2 lanes) | `pnpm test:bff` · **green** |
 | P4 | 90 | ~30 | `pnpm gate:p4` · **green** |
 | P5 | 150 | 5 | T1 in flight |
 | P6 | 60 | 0 | `pnpm build:android` |
@@ -42,7 +42,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 13:33 | P0 | — | manager | deepseek | 3 | 1 | 0 | pass | `pnpm gate:0` green, tag `phase-0` |
 | 2026-12-12 14:25 | P1 | L0 | manager | deepseek | 22 | 9 | 2 | pass | schema 17 tables, seed, migration, earn docs alignment |
 | 2026-12-12 14:33 | P1 | L0 | manager | deepseek | 4 | 3 | 1 | pass | gate:p1 green (14 tests), tag `phase-1` |
-| 2026-12-12 14:50 | P3 | L2 | worker | deepseek | — | — | — | pending | bff-web GraphQL lane dispatched |
+| 2026-12-12 14:50 | P3 | L2 | worker | deepseek | 45 | 13 | 2 | pass | bff-web GraphQL, cookies, PQ, 8 tests |
+| 2026-12-12 15:42 | P3 | — | manager | deepseek | 6 | 3 | 0 | pass | live curl proof + phase-3 tag |
 | 2026-12-12 14:50 | P3 | L3 | worker | deepseek | 38 | 11 | 2 | pass | bff-mobile: 15 routes, 6 tests, OpenAPI/Scalar/ETag |
 | 2026-12-12 15:34 | P3 | L1 | manager | deepseek | 5 | 2 | 1 | pass | idempotency cause-chain fix + regression test |
 | 2026-12-12 15:05 | P4 | L6 | manager | deepseek | 18 | 7 | 3 | pass | Debezium + 4 workers + SSE + smoke 3/3 |
