@@ -35,7 +35,7 @@
 | Demo + slides + video | ⏳ not started | — |
 | Automated tests | ✅ 117 core + 85 bff-web + 16 bff-mobile + 8 workers + 27 UI + 60 mobile-layout + cache/security/observe proofs | `pnpm test` · `verify:mobile` · `verify:wiring` · `test:cache` · `smoke:*` |
 
-**Prototype verdict:** the web app runs end-to-end on the seeded data (login → wallet → booking → check-in → limits → live SSE), and the Android APK is built. **Nothing blocks a demo.** Remaining work is P7–P10: legacy hardening, observability, security CI, and the submission package.
+**Prototype verdict:** the web app runs end-to-end on the seeded data (login → wallet → booking → check-in → limits → live SSE), the Android APK is built, the iOS project is generated, and the rubric weak rows now have real cache/security/observability/legacy evidence. **Nothing blocks a demo.** Remaining work is P10 (deck, video, rehearsals) and the macOS/GitHub-hosted verification steps.
 
 ---
 
