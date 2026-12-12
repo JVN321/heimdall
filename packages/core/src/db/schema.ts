@@ -77,6 +77,8 @@ export const properties = pgTable(
     timezone: text("timezone").notNull().default("UTC"),
     currency: text("currency").notNull().default("USD"),
     status: propertyStatusEnum("status").notNull().default("ACTIVE"),
+    /** Marketing headline for the coins-per-dollar offer shown to guests. */
+    offerTitle: text("offer_title"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("properties_slug_uq").on(t.slug)],

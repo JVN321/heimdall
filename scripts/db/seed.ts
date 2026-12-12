@@ -3,7 +3,8 @@ import { createDb, hashPassword, schema } from "@resort/core";
 /**
  * Deterministic demo data. Runs after `pnpm db:reset`, so it may assume an empty schema.
  * Three properties at different occupancy: Marina Bay 32% (3x boost), Riverbend 55%
- * (2x), Summit 78% (no boost). One Gold guest, one group admin, one property staff.
+ * (2x), Summit 78% (no boost). A Gold guest, a Silver VIP guest with a realistic
+ * booking history, one group admin, one property staff and one property admin.
  */
 const { sql, db } = createDb();
 const now = Date.now();
@@ -102,6 +103,14 @@ try {
       },
       {
         groupId: group.id,
+        email: "vip@demo.resort",
+        displayName: "Marcus Vale",
+        passwordHash,
+        role: "GUEST" as const,
+        cageMemberId: "CAGE-DEMO-0002",
+      },
+      {
+        groupId: group.id,
         email: "admin@demo.resort",
         displayName: "Group Admin",
         passwordHash,
@@ -126,17 +135,22 @@ try {
     ])
     .returning();
   const guest = accounts.find((a) => a.email === "guest@demo.resort");
-  if (!guest) throw new Error("guest seed incomplete");
+  const vip = accounts.find((a) => a.email === "vip@demo.resort");
+  if (!guest || !vip) throw new Error("guest seed incomplete");
 
   await db.insert(schema.loyaltyWallets).values(
     accounts.map((account) =>
       account.id === guest.id
         ? { accountId: account.id, points: 12_400, tierCredits: 62_000, tier: "GOLD" as const }
-        : { accountId: account.id, points: 0, tierCredits: 0 },
+        : account.id === vip.id
+          ? { accountId: account.id, points: 4_145, tierCredits: 20_725, tier: "SILVER" as const }
+          : { accountId: account.id, points: 0, tierCredits: 0 },
     ),
   );
 
   // Ledger must sum to the wallet: 10,000 + 2,400 points, 50,000 + 12,000 credits.
+  // The vip rows mirror the seeded check-ins so points issued per property are
+  // realistic: Marina 1,605 + gaming, Riverbend 450, Summit 90.
   await db.insert(schema.loyaltyLedger).values([
     {
       accountId: guest.id,
@@ -163,78 +177,235 @@ try {
       refId: "seed-room-1",
       idempotencyKey: "seed:room:1",
     },
+    {
+      accountId: vip.id,
+      propertyId: marina.id,
+      entryType: "CREDIT" as const,
+      source: "GAMING" as const,
+      points: 2_000,
+      tierCredits: 10_000,
+      multiplierBps: 10_000,
+      refType: "seed",
+      refId: "seed-vip-gaming-1",
+      idempotencyKey: "seed:vip:gaming:1",
+    },
+    {
+      accountId: vip.id,
+      propertyId: marina.id,
+      entryType: "CREDIT" as const,
+      source: "SHOW" as const,
+      points: 1_080,
+      tierCredits: 5_400,
+      multiplierBps: 30_000,
+      moneyCents: 72_000,
+      refType: "seed",
+      refId: "seed-vip-show-1",
+      idempotencyKey: "seed:vip:show:1",
+    },
+    {
+      accountId: vip.id,
+      propertyId: marina.id,
+      entryType: "CREDIT" as const,
+      source: "SHOW" as const,
+      points: 525,
+      tierCredits: 2_625,
+      multiplierBps: 30_000,
+      moneyCents: 35_000,
+      refType: "seed",
+      refId: "seed-vip-cabana-1",
+      idempotencyKey: "seed:vip:cabana:1",
+    },
+    {
+      accountId: vip.id,
+      propertyId: riverbend.id,
+      entryType: "CREDIT" as const,
+      source: "DINING" as const,
+      points: 450,
+      tierCredits: 2_250,
+      multiplierBps: 15_000,
+      moneyCents: 30_000,
+      refType: "seed",
+      refId: "seed-vip-dining-1",
+      idempotencyKey: "seed:vip:dining:1",
+    },
+    {
+      accountId: vip.id,
+      propertyId: summit.id,
+      entryType: "CREDIT" as const,
+      source: "SHOW" as const,
+      points: 90,
+      tierCredits: 450,
+      multiplierBps: 10_000,
+      moneyCents: 18_000,
+      refType: "seed",
+      refId: "seed-vip-show-2",
+      idempotencyKey: "seed:vip:show:2",
+    },
   ]);
 
-  await db.insert(schema.shows).values([
+  const shows = await db
+    .insert(schema.shows)
+    .values([
+      {
+        propertyId: marina.id,
+        slug: "neon-tide",
+        title: "Neon Tide Live",
+        kind: "SHOW" as const,
+        startsAt: new Date(now + 2 * day),
+        capacity: 400,
+        remaining: 37,
+        priceCents: 12_000,
+      },
+      {
+        propertyId: marina.id,
+        slug: "harbor-table",
+        title: "Harbor Table — Chef's Counter",
+        kind: "DINING" as const,
+        startsAt: new Date(now + 1 * day),
+        capacity: 24,
+        remaining: 4,
+        priceCents: 22_000,
+      },
+      {
+        propertyId: marina.id,
+        slug: "skyline-cabana",
+        title: "Skyline Pool Cabana",
+        kind: "CABANA" as const,
+        startsAt: new Date(now + 3 * day),
+        capacity: 12,
+        remaining: 2,
+        priceCents: 35_000,
+      },
+      {
+        propertyId: riverbend.id,
+        slug: "river-jazz",
+        title: "River Jazz Sessions",
+        kind: "SHOW" as const,
+        startsAt: new Date(now + 2 * day),
+        capacity: 220,
+        remaining: 88,
+        priceCents: 8_500,
+      },
+      {
+        propertyId: riverbend.id,
+        slug: "smokehouse",
+        title: "Smokehouse Supper Club",
+        kind: "DINING" as const,
+        startsAt: new Date(now + 1 * day),
+        capacity: 40,
+        remaining: 12,
+        priceCents: 15_000,
+      },
+      {
+        propertyId: summit.id,
+        slug: "altitude-lounge",
+        title: "Altitude Lounge",
+        kind: "TABLE" as const,
+        startsAt: new Date(now + 1 * day),
+        capacity: 16,
+        remaining: 9,
+        priceCents: 10_000,
+      },
+      {
+        propertyId: summit.id,
+        slug: "starlight-deck",
+        title: "Starlight Deck Experience",
+        kind: "CABANA" as const,
+        startsAt: new Date(now + 4 * day),
+        capacity: 20,
+        remaining: 14,
+        priceCents: 18_000,
+      },
+    ])
+    .returning();
+  const showBySlug = new Map(shows.map((s) => [s.slug, s]));
+  const neonTide = showBySlug.get("neon-tide");
+  const harborTable = showBySlug.get("harbor-table");
+  const skylineCabana = showBySlug.get("skyline-cabana");
+  const riverJazz = showBySlug.get("river-jazz");
+  const smokehouse = showBySlug.get("smokehouse");
+  const starlightDeck = showBySlug.get("starlight-deck");
+  if (!neonTide || !harborTable || !skylineCabana || !riverJazz || !smokehouse || !starlightDeck) {
+    throw new Error("show seed incomplete");
+  }
+
+  // Realistic booking history under the second guest: Marina Bay healthy
+  // ($1,510 gross), Riverbend moderate ($640), Summit low ($180) so the group
+  // dashboard flags Summit for a coins-per-dollar boost.
+  await db.insert(schema.reservations).values([
     {
+      accountId: vip.id,
       propertyId: marina.id,
-      slug: "neon-tide",
-      title: "Neon Tide Live",
-      kind: "SHOW" as const,
-      startsAt: new Date(now + 2 * day),
-      capacity: 400,
-      remaining: 37,
-      priceCents: 12_000,
+      showId: neonTide.id,
+      status: "CHECKED_IN" as const,
+      seats: 6,
+      amountCents: 72_000,
+      earnMultiplierBps: 30_000,
+      pointsQuoted: 1_080,
+      pointsEarned: 1_080,
+      checkedInAt: new Date(now - 1 * day),
+      createdAt: new Date(now - 3 * day),
     },
     {
+      accountId: vip.id,
       propertyId: marina.id,
-      slug: "harbor-table",
-      title: "Harbor Table — Chef's Counter",
-      kind: "DINING" as const,
-      startsAt: new Date(now + 1 * day),
-      capacity: 24,
-      remaining: 4,
-      priceCents: 22_000,
+      showId: harborTable.id,
+      status: "CONFIRMED" as const,
+      seats: 2,
+      amountCents: 44_000,
+      earnMultiplierBps: 30_000,
+      pointsQuoted: 1_320,
+      createdAt: new Date(now - 2 * day),
     },
     {
+      accountId: vip.id,
       propertyId: marina.id,
-      slug: "skyline-cabana",
-      title: "Skyline Pool Cabana",
-      kind: "CABANA" as const,
-      startsAt: new Date(now + 3 * day),
-      capacity: 12,
-      remaining: 2,
-      priceCents: 35_000,
+      showId: skylineCabana.id,
+      status: "CHECKED_IN" as const,
+      seats: 1,
+      amountCents: 35_000,
+      earnMultiplierBps: 30_000,
+      pointsQuoted: 525,
+      pointsEarned: 525,
+      checkedInAt: new Date(now - 2 * day),
+      createdAt: new Date(now - 4 * day),
     },
     {
+      accountId: vip.id,
       propertyId: riverbend.id,
-      slug: "river-jazz",
-      title: "River Jazz Sessions",
-      kind: "SHOW" as const,
-      startsAt: new Date(now + 2 * day),
-      capacity: 220,
-      remaining: 88,
-      priceCents: 8_500,
+      showId: riverJazz.id,
+      status: "CONFIRMED" as const,
+      seats: 4,
+      amountCents: 34_000,
+      earnMultiplierBps: 15_000,
+      pointsQuoted: 255,
+      createdAt: new Date(now - 1 * day),
     },
     {
+      accountId: vip.id,
       propertyId: riverbend.id,
-      slug: "smokehouse",
-      title: "Smokehouse Supper Club",
-      kind: "DINING" as const,
-      startsAt: new Date(now + 1 * day),
-      capacity: 40,
-      remaining: 12,
-      priceCents: 15_000,
+      showId: smokehouse.id,
+      status: "CHECKED_IN" as const,
+      seats: 2,
+      amountCents: 30_000,
+      earnMultiplierBps: 15_000,
+      pointsQuoted: 450,
+      pointsEarned: 450,
+      checkedInAt: new Date(now - 1 * day),
+      createdAt: new Date(now - 2 * day),
     },
     {
+      accountId: vip.id,
       propertyId: summit.id,
-      slug: "altitude-lounge",
-      title: "Altitude Lounge",
-      kind: "TABLE" as const,
-      startsAt: new Date(now + 1 * day),
-      capacity: 16,
-      remaining: 9,
-      priceCents: 10_000,
-    },
-    {
-      propertyId: summit.id,
-      slug: "starlight-deck",
-      title: "Starlight Deck Experience",
-      kind: "CABANA" as const,
-      startsAt: new Date(now + 4 * day),
-      capacity: 20,
-      remaining: 14,
-      priceCents: 18_000,
+      showId: starlightDeck.id,
+      status: "CHECKED_IN" as const,
+      seats: 1,
+      amountCents: 18_000,
+      earnMultiplierBps: 10_000,
+      pointsQuoted: 90,
+      pointsEarned: 90,
+      checkedInAt: new Date(now - 2 * day),
+      createdAt: new Date(now - 3 * day),
     },
   ]);
 
@@ -271,7 +442,7 @@ try {
   });
 
   console.log(
-    `✔ seeded ${properties.length} properties, ${accounts.length} accounts, 7 venues, 3 perks, 2 ledger rows`,
+    `✔ seeded ${properties.length} properties, ${accounts.length} accounts, ${shows.length} venues, 3 perks, 7 ledger rows, 6 reservations`,
   );
 } finally {
   await sql.end();

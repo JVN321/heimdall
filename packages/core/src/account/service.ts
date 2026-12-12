@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 
 import type { AccountRole, AuthenticatedAccount } from "../auth/types.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
@@ -57,6 +57,14 @@ export type UpdateTeamMemberInput = {
   displayName?: string;
   role?: AccountRole;
   password?: string;
+};
+
+export type DeleteTeamMemberInput = {
+  groupId: string;
+  actorId: string;
+  /** The actor's property scope: null for GROUP_ADMIN, own property for PROPERTY_ADMIN. */
+  scopePropertyId: string | null;
+  accountId: string;
 };
 
 export type ChangePasswordInput = {
@@ -217,6 +225,7 @@ export async function listTeam(db: Db, input: ListTeamInput): Promise<TeamMember
   const filters = [
     eq(accounts.groupId, input.groupId),
     inArray(accounts.role, ["STAFF", "PROPERTY_ADMIN", "GROUP_ADMIN"]),
+    ne(accounts.status, "DELETED"),
   ];
   if (input.scopePropertyId) filters.push(eq(accounts.propertyId, input.scopePropertyId));
 
@@ -420,6 +429,68 @@ export async function updateTeamMember(
         passwordChanged: passwordHash !== undefined,
         changedFields,
         actorId: input.actorId,
+      },
+    });
+
+    return toTeamMember(updated);
+  });
+}
+
+/**
+ * Soft-delete a staff or property admin. The row stays (history, wallets and
+ * the event trail keep their FK targets) but the account can no longer sign in
+ * or appear in the roster. The email is renamed with a `#deleted-` suffix so
+ * the original address can be re-hired later without a unique-constraint
+ * collision. Guards: never self, never GUEST/GROUP_ADMIN, and a
+ * property-scoped actor may only delete STAFF inside their own property.
+ */
+export async function deleteTeamMember(
+  db: Db,
+  input: DeleteTeamMemberInput,
+): Promise<TeamMember> {
+  return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select()
+      .from(accounts)
+      .where(eq(accounts.id, input.accountId))
+      .for("update");
+    if (!target || target.groupId !== input.groupId) throw new NotFoundError("Account");
+    if (target.id === input.actorId) {
+      throw new InvalidStateError("You cannot delete your own account");
+    }
+    if (!MANAGED_ROLES.includes(target.role)) {
+      throw new InvalidStateError("Only staff and property admins can be deleted here");
+    }
+    if (input.scopePropertyId !== null) {
+      if (target.role !== "STAFF") {
+        throw new InvalidStateError("A property-scoped admin can only delete staff accounts");
+      }
+      if (target.propertyId !== input.scopePropertyId) {
+        throw new InvalidStateError("This account is outside your property scope");
+      }
+    }
+    if (target.status === "DELETED") {
+      throw new InvalidStateError("Account is already deleted");
+    }
+
+    const email = `${target.email}#deleted-${target.id.slice(0, 8)}`;
+    const [updated] = await tx
+      .update(accounts)
+      .set({ status: "DELETED", deletedAt: new Date(), email })
+      .where(eq(accounts.id, target.id))
+      .returning();
+    if (!updated) throw new Error("account update returned nothing");
+
+    await writeOutbox(tx, {
+      aggregateType: "account",
+      aggregateId: updated.id,
+      eventType: "account.deleted",
+      payload: {
+        accountId: updated.id,
+        groupId: updated.groupId,
+        propertyId: updated.propertyId,
+        actorId: input.actorId,
+        previousEmail: target.email,
       },
     });
 

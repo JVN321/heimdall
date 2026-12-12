@@ -15,6 +15,13 @@
       "when": 1797082738208,
       "tag": "0001_breezy_george_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797090544798,
+      "tag": "0002_slow_post",
+      "breakpoints": true
     }
   ]
 }

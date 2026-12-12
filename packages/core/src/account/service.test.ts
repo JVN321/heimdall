@@ -10,6 +10,7 @@ import {
   createDb,
   createTeamMember,
   createVenue,
+  deleteTeamMember,
   deleteVenue,
   listTeam,
   registerGuest,
@@ -995,6 +996,170 @@ describe("deleteVenue", () => {
 
     await expect(
       deleteVenue(db, { propertyId: propertyA, venueId: show.id }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("deleteTeamMember", () => {
+  it("soft-deletes a staff member, renames email, hides from listTeam and frees the email for re-hire", async () => {
+    const address = email("fire-me");
+    const member = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: address,
+      password: "staff-pass-1",
+      displayName: "Fire Me",
+      role: "STAFF",
+    });
+    accountIds.push(member.id);
+
+    const deleted = await deleteTeamMember(db, {
+      groupId,
+      actorId: groupAdminId,
+      scopePropertyId: null,
+      accountId: member.id,
+    });
+
+    expect(deleted.status).toBe("DELETED");
+    expect(deleted.email).toBe(`${address}#deleted-${member.id.slice(0, 8)}`);
+
+    const [stored] = await db
+      .select()
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, member.id));
+    expect(stored?.status).toBe("DELETED");
+    expect(stored?.deletedAt).not.toBeNull();
+
+    const team = await listTeam(db, { groupId });
+    expect(team.map((m) => m.id)).not.toContain(member.id);
+
+    const events = await db
+      .select()
+      .from(schema.outbox)
+      .where(eq(schema.outbox.aggregateId, member.id));
+    const deletes = events.filter((event) => event.eventType === "account.deleted");
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]?.payload).toMatchObject({
+      accountId: member.id,
+      propertyId: propertyA,
+      actorId: groupAdminId,
+      previousEmail: address,
+    });
+
+    // The original email is free again — a re-hire must not hit the unique index.
+    const rehired = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: address,
+      password: "staff-pass-2",
+      displayName: "Rehired",
+      role: "STAFF",
+    });
+    accountIds.push(rehired.id);
+    expect(rehired.email).toBe(address);
+    expect(rehired.status).toBe("ACTIVE");
+  });
+
+  it("cannot delete yourself", async () => {
+    await expect(
+      deleteTeamMember(db, {
+        groupId,
+        actorId: groupAdminId,
+        scopePropertyId: null,
+        accountId: groupAdminId,
+      }),
+    ).rejects.toBeInstanceOf(InvalidStateError);
+  });
+
+  it("never deletes GUEST or GROUP_ADMIN", async () => {
+    for (const accountId of [guestId, groupAdminId]) {
+      await expect(
+        deleteTeamMember(db, {
+          groupId,
+          actorId: groupAdminId,
+          scopePropertyId: null,
+          accountId,
+        }),
+      ).rejects.toBeInstanceOf(InvalidStateError);
+    }
+  });
+
+  it("keeps a property-scoped actor inside its property and off property admins", async () => {
+    // STAFF at property B is outside the property A admin's scope.
+    await expect(
+      deleteTeamMember(db, {
+        groupId,
+        actorId: propertyAdminId,
+        scopePropertyId: propertyA,
+        accountId: staffBId,
+      }),
+    ).rejects.toBeInstanceOf(InvalidStateError);
+
+    // A property-scoped actor may never delete another PROPERTY_ADMIN.
+    const otherAdmin = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: email("other-admin"),
+      password: "admin-pass-1",
+      displayName: "Other Property Admin",
+      role: "PROPERTY_ADMIN",
+    });
+    accountIds.push(otherAdmin.id);
+    await expect(
+      deleteTeamMember(db, {
+        groupId,
+        actorId: propertyAdminId,
+        scopePropertyId: propertyA,
+        accountId: otherAdmin.id,
+      }),
+    ).rejects.toBeInstanceOf(InvalidStateError);
+
+    // A group admin can still delete that property admin.
+    const deleted = await deleteTeamMember(db, {
+      groupId,
+      actorId: groupAdminId,
+      scopePropertyId: null,
+      accountId: otherAdmin.id,
+    });
+    expect(deleted.status).toBe("DELETED");
+  });
+
+  it("rejects an account that is already deleted", async () => {
+    const member = await createTeamMember(db, {
+      groupId,
+      propertyId: propertyA,
+      email: email("delete-twice"),
+      password: "staff-pass-1",
+      displayName: "Delete Twice",
+      role: "STAFF",
+    });
+    accountIds.push(member.id);
+
+    const input = {
+      groupId,
+      actorId: groupAdminId,
+      scopePropertyId: null,
+      accountId: member.id,
+    };
+    await deleteTeamMember(db, input);
+    await expect(deleteTeamMember(db, input)).rejects.toBeInstanceOf(InvalidStateError);
+  });
+
+  it("cannot target an account in another group", async () => {
+    const outsider = await insertAccount({
+      groupId: demoGroupId,
+      email: email("delete-outsider"),
+      displayName: "Delete Outsider",
+      role: "STAFF",
+    });
+
+    await expect(
+      deleteTeamMember(db, {
+        groupId,
+        actorId: groupAdminId,
+        scopePropertyId: null,
+        accountId: outsider.id,
+      }),
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 });

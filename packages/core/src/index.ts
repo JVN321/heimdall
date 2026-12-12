@@ -61,6 +61,7 @@ export type { AccountRole, AuthenticatedAccount } from "./auth/types.js";
 export {
   changePassword,
   createTeamMember,
+  deleteTeamMember,
   listTeam,
   registerGuest,
   setTeamMemberActive,
@@ -71,6 +72,7 @@ export type {
   AccountStatus,
   ChangePasswordInput,
   CreateTeamMemberInput,
+  DeleteTeamMemberInput,
   ListTeamInput,
   RegisterGuestInput,
   SetTeamMemberActiveInput,
@@ -88,5 +90,37 @@ export type {
 
 export { claimIdempotency, completeIdempotency } from "./idempotency/service.js";
 export type { ClaimInput, ClaimResult } from "./idempotency/service.js";
+
+export {
+  createProperty,
+  deleteProperty,
+  listPropertiesWithRates,
+  readPropertyWithRates,
+  setPropertyCoinsOffer,
+  updateProperty,
+} from "./property/service.js";
+export type {
+  CreatePropertyInput,
+  DeletePropertyInput,
+  ListPropertiesOptions,
+  PropertyWithRates,
+  SetPropertyCoinsOfferInput,
+  UpdatePropertyInput,
+} from "./property/service.js";
+
+export {
+  getGroupDashboard,
+  getPropertyEarnings,
+  listAuditLogs,
+  listPropertyReservations,
+} from "./analytics/service.js";
+export type {
+  AuditLogEntry,
+  GroupDashboard,
+  PropertyDashboard,
+  PropertyEarnings,
+  PropertyReservation,
+  RevenueByKind,
+} from "./analytics/service.js";
 
 export const CORE_VERSION = "0.1.0";
