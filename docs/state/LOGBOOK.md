@@ -815,3 +815,23 @@ seed rows with eventIds, and the old `$` labels in smoke scripts.
 
 Gates: workspace typecheck/lint/test 13/13 (on a clean seed), `smoke:ui` 38/38,
 `verify:wiring` 19/19, `verify:mobile` 60/60 ×2, `test:cache` PASS, APK + iOS sync built.
+
+## 2026-12-13 03:55 IST — Rubric checker follow-ups
+
+K1 scored the wave 80/100 and listed 8 gaps. Fixed in-place:
+- bff-mobile now exports explicit Hono server spans (verified `HTTP GET /api/v1/properties` in
+  Tempo) and outbox `traceparent` links worker consumer spans.
+- Light accent darkened to `#C2410C` (4.89:1 on ivory); `screens.mjs` dispatches the theme event
+  and captures light before spend.
+- `domain.cage.v1` added to SSE fan-out; a cage play emits `wallet.credited` + `game.play`.
+- User-facing `$`/`USD` leftovers removed; schema/property default is `INR`.
+- k6 smoke added (`perf/k6-smoke.js`, `docs/PERF-PROOF.md`): 10 VUs ×10 s, 360 requests,
+  0 failed, p95 292.9 ms.
+- `observe-check` now scans multiple consumer traces for producer links; cache/bff-mobile
+  metrics pass.
+- Remaining honest gaps: iOS compile (macOS), GitHub-hosted CodeQL/CodeRabbit, real JAX-WS
+  WSDL, physical-camera QR photo. Post-fix indicative score 84/100.
+
+Gates: forced typecheck/lint/test 13/13, `smoke:ui` 38/38, wiring 19/19, mobile 60/60 ×2,
+pass 18/18 + 16/16, cache proof PASS, k6 0 failed; APK + iOS sync rebuilt. Commits `600e1fd`,
+`de2f6df`, `3ed92f1`, `5a8dc96`.
