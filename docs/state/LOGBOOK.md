@@ -107,3 +107,36 @@ Lane L0 only; children can start once `packages/contracts` freezes.
 
 ---
 
+## 2026-12-12 14:33 IST — P1 complete (schema + earning engine)
+
+**Delivered**
+- `packages/core/src/db/schema.ts`: 17 tables — resort_groups, properties, property_metrics,
+  accounts, passkeys, loyalty_wallets, loyalty_ledger, earn_rules, boost_bands, earn_thresholds,
+  shows, perks, reservations (frozen earn snapshot), play_limits (no property_id), idempotency_keys,
+  outbox, processed_events. 9 enums, checks for non-negative points and 1x–3x boost range.
+- `packages/core/src/earn/quote.ts`: pure `pickRule` / `pickBoostBand` / `pickThreshold` /
+  `quoteEarn`; same function will power quote and commit.
+- `scripts/db/reset.ts` + `scripts/db/seed.ts`: 3 properties (32% / 55% / 78% occupancy),
+  3 accounts (guest Gold 12,400 pts / 62,000 credits, group admin, marina staff), 7 venues,
+  3 perks, seeded ledger that sums exactly to the wallet.
+- `packages/core/src/db/db.test.ts`: ledger sum, idempotency replay rejected, negative wallet
+  rejected by check constraint, play_limits has no property_id, outbox row written.
+- Migration: `drizzle/migrations/0000_stale_hellfire_club.sql`.
+
+**Gate:** `pnpm gate:p1` → reset + seed + 5 DB tests + 9 earn tests, all green.
+
+**Bugs found and fixed**
+1. `pickBoostBand` sorted descending, returning 1.5x at 32% instead of 3x. Now sorts ascending
+   (tightest band above occupancy). Caught by the band-selection test — the reason tests exist.
+2. `db:reset` dropped `public` but not the `drizzle` schema where the migration journal lives,
+   so `migrate` thought everything was applied and the seed hit `42P01`. Reset now drops both.
+
+**Docs aligned:** base rates in `ARCHITECTURE.md` corrected to 1 pt/$ (so the 3,750-pt
+$1,000 / 3x / threshold example is arithmetically true), tier bonus to 25/50/100 bps.
+
+**Tag:** `phase-1`.
+**Next:** P2 — write path (wallet credit/debit with ledger + outbox in one transaction, booking,
+limits, auth session, idempotency middleware).
+
+---
+

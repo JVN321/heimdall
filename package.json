@@ -20,14 +20,27 @@
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f --tail=50",
     "observe:up": "docker compose --profile observe up -d --wait",
-    "gate:0": "pnpm typecheck && pnpm lint && pnpm test && pnpm doctor:env"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:reset": "tsx scripts/db/reset.ts",
+    "db:seed": "tsx scripts/db/seed.ts",
+    "test:earn": "pnpm --filter @resort/core exec vitest run src/earn",
+    "test:db": "pnpm --filter @resort/core exec vitest run src/db",
+    "gate:0": "pnpm typecheck && pnpm lint && pnpm test && pnpm doctor:env",
+    "gate:p1": "pnpm db:reset && pnpm db:seed && pnpm test:db && pnpm test:earn"
+  },
+  "dependencies": {
+    "@resort/core": "workspace:*"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "dependency-cruiser": "^18.9.1",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "postgres": "^4.3.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "turbo": "^2.11.14",

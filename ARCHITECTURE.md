@@ -335,10 +335,10 @@ A **resort group** operates N **properties** (casinos). Real programs (MGM Rewar
 
 | Source | Reported by | Base rate (demo defaults) | Category |
 | --- | --- | --- | --- |
-| **Hotel folio** (room, resort fee, minibar) | PMS → `domain.property.v1`, or our `reservations` | 10 pts / \$1 | `ROOM` |
-| **Dining / spa / retail** | POS ingest (service token) | 10 pts / \$1 | `DINING` · `SPA` |
-| **Shows, tables, cabanas** | Our `reservations`, credited at `CHECKED_IN` | 5 pts / \$1 | `SHOW` · `TABLE` |
-| **Rated slot/table play** | Legacy cage via SOAP / `domain.cage.v1` | 1 pt / \$5 coin-in · 10 pts / \$1 theo | `GAMING` |
+| **Hotel folio** (room, resort fee, minibar) | PMS → `domain.property.v1`, or our `reservations` | 1 pt / \$1 | `ROOM` |
+| **Dining / spa / retail** | POS ingest (service token) | 1 pt / \$1 | `DINING` · `SPA` |
+| **Shows, tables, cabanas** | Our `reservations`, credited at `CHECKED_IN` | 0.5 pts / \$1 | `SHOW` · `TABLE` |
+| **Rated slot/table play** | Legacy cage via SOAP / `domain.cage.v1` | 1 pt / \$5 coin-in · 1 pt / \$1 theo | `GAMING` |
 | **Promotions** | Marketing rules (signup, birthday, 2× nights) | flat or multiplier | `PROMO` |
 | **Admin comp** | `A_CompAdj` (audited, reason required) | flat | `COMP` |
 
@@ -348,7 +348,7 @@ Formula:
 points = floor(money_cents × (base_rate_bps + tier_bonus_bps) × multiplier_bps / 100_000_000)
 ```
 
-`100 bps = 1 point per $1` (so 10 pts/\$1 = `1000`), `10_000 multiplier_bps = 1×`. Tier is computed from **rolling 12-month tier credits**, group-wide: Silver 0 · Gold 25k · Platinum 75k · Chairman 200k, with `tier_bonus` adding bps on top of base.
+`100 bps = 1 point per $1` (so 1 pt/\$1 = `100`), `10_000 multiplier_bps = 1×`. Tier is computed from **rolling 12-month tier credits**, group-wide: Silver 0 · Gold 25k · Platinum 75k · Chairman 200k, with `tier_bonus` adding bps on top of base.
 
 ### 5.3 The new requirement: demand-based boost for quiet casinos
 
@@ -389,7 +389,7 @@ quoteEarn({ propertyId, category, amountCents, tier, at })
 | Surface | Shape |
 | --- | --- |
 | **Web browse / cart** | GraphQL `earnPreview(propertyId, category, amountCents)` → "Up to **3×** points at Marina Bay" badge |
-| **Web checkout** | "You'll earn **3,750 pts** — 10 pts/\$1 × 3× low-occupancy (= 3,000) + \$1k threshold bonus (750)" (itemised, not a single mystery number) |
+| **Web checkout** | "You'll earn **3,750 pts** — 1 pt/\$1 × 3× low-occupancy (= 3,000) + \$1k threshold bonus (750)" (itemised, not a single mystery number) |
 | **Web confirmation** | Mutation payload `earn { totalPoints, multiplierBps, boostLabel, adjusted }` → toast "+3,750 pts · Gold 68% → 71%" |
 | **Mobile browse** | `GET /api/v1/properties/{slug}/earn-rates` (ETag-cached, offline-safe) |
 | **Mobile checkout** | `POST /api/v1/earn/quote`, then the `201` booking body carries `earn{...}` |
@@ -431,7 +431,7 @@ CREATE TABLE earn_rules (
   property_id   uuid NOT NULL REFERENCES properties(id),
   category      text NOT NULL CHECK (category IN ('ROOM','DINING','SHOW','TABLE','SPA','GAMING','PROMO','COMP')),
   base_rate_bps integer NOT NULL CHECK (base_rate_bps >= 0),
-  tier_bonus    jsonb NOT NULL DEFAULT '{}',   -- {"GOLD":2500,"PLATINUM":5000} extra bps
+  tier_bonus    jsonb NOT NULL DEFAULT '{}',   -- {"GOLD":25,"PLATINUM":50,"CHAIRMAN":100} extra bps
   valid_from    timestamptz NOT NULL DEFAULT now(),
   valid_to      timestamptz,
   UNIQUE (property_id, category, valid_from)

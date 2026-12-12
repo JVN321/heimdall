@@ -1,0 +1,268 @@
+import { createDb, hashPassword, schema } from "@resort/core";
+
+/**
+ * Deterministic demo data. Runs after `pnpm db:reset`, so it may assume an empty schema.
+ * Three properties at different occupancy: Marina Bay 32% (3x boost), Riverbend 55%
+ * (2x), Summit 78% (no boost). One Gold guest, one group admin, one property staff.
+ */
+const { sql, db } = createDb();
+const now = Date.now();
+const day = 86_400_000;
+
+try {
+  const [group] = await db
+    .insert(schema.resortGroups)
+    .values({ name: "Aurelia Resorts" })
+    .returning();
+  if (!group) throw new Error("group insert returned nothing");
+
+  const properties = await db
+    .insert(schema.properties)
+    .values([
+      { groupId: group.id, slug: "marina-bay", name: "Marina Bay Resort", timezone: "Asia/Singapore" },
+      { groupId: group.id, slug: "riverbend", name: "Riverbend Casino", timezone: "America/Chicago" },
+      { groupId: group.id, slug: "summit", name: "Summit Peaks Lodge", timezone: "America/Denver" },
+    ])
+    .returning();
+  const bySlug = new Map(properties.map((p) => [p.slug, p]));
+  const marina = bySlug.get("marina-bay");
+  const riverbend = bySlug.get("riverbend");
+  const summit = bySlug.get("summit");
+  if (!marina || !riverbend || !summit) throw new Error("property seed incomplete");
+
+  await db.insert(schema.propertyMetrics).values([
+    { propertyId: marina.id, occupancyPct: 32, source: "PMS" },
+    { propertyId: riverbend.id, occupancyPct: 55, source: "PMS" },
+    { propertyId: summit.id, occupancyPct: 78, source: "PMS" },
+  ]);
+
+  const validFrom = new Date("2026-01-01T00:00:00Z");
+  const tierBonus = { GOLD: 25, PLATINUM: 50, CHAIRMAN: 100 };
+  const ratePlan = [
+    { category: "ROOM" as const, baseRateBps: 100 },
+    { category: "DINING" as const, baseRateBps: 100 },
+    { category: "SPA" as const, baseRateBps: 100 },
+    { category: "SHOW" as const, baseRateBps: 50 },
+    { category: "TABLE" as const, baseRateBps: 50 },
+    { category: "GAMING" as const, baseRateBps: 100 },
+    { category: "PROMO" as const, baseRateBps: 0 },
+    { category: "COMP" as const, baseRateBps: 0 },
+  ];
+
+  await db.insert(schema.earnRules).values(
+    properties.flatMap((property) =>
+      ratePlan.map((rate) => ({
+        propertyId: property.id,
+        category: rate.category,
+        baseRateBps: rate.baseRateBps,
+        tierBonus,
+        validFrom,
+      })),
+    ),
+  );
+
+  await db.insert(schema.boostBands).values([
+    { propertyId: marina.id, occupancyBelowPct: 70, multiplierBps: 15_000, dailyCapPoints: 500_000, validFrom },
+    { propertyId: marina.id, occupancyBelowPct: 50, multiplierBps: 20_000, dailyCapPoints: 500_000, validFrom },
+    { propertyId: marina.id, occupancyBelowPct: 35, multiplierBps: 30_000, dailyCapPoints: 500_000, validFrom },
+    { propertyId: riverbend.id, occupancyBelowPct: 70, multiplierBps: 15_000, dailyCapPoints: 250_000, validFrom },
+    { propertyId: riverbend.id, occupancyBelowPct: 50, multiplierBps: 20_000, dailyCapPoints: 250_000, validFrom },
+    { propertyId: summit.id, occupancyBelowPct: 70, multiplierBps: 15_000, dailyCapPoints: 100_000, validFrom },
+  ]);
+
+  await db.insert(schema.earnThresholds).values(
+    properties.flatMap((property) =>
+      ["ROOM", "DINING", "SPA"].flatMap((category) =>
+        [
+          { min: 50_000, bonus: 250 },
+          { min: 100_000, bonus: 750 },
+          { min: 250_000, bonus: 2_000 },
+        ].map((t) => ({
+          propertyId: property.id,
+          category: category as "ROOM" | "DINING" | "SPA",
+          minAmountCents: t.min,
+          bonusPoints: t.bonus,
+          validFrom,
+        })),
+      ),
+    ),
+  );
+
+  const passwordHash = hashPassword("demo1234");
+  const accounts = await db
+    .insert(schema.accounts)
+    .values([
+      {
+        groupId: group.id,
+        email: "guest@demo.resort",
+        displayName: "Ava Chen",
+        passwordHash,
+        role: "GUEST" as const,
+        cageMemberId: "CAGE-DEMO-0001",
+      },
+      {
+        groupId: group.id,
+        email: "admin@demo.resort",
+        displayName: "Group Admin",
+        passwordHash,
+        role: "GROUP_ADMIN" as const,
+      },
+      {
+        groupId: group.id,
+        propertyId: marina.id,
+        email: "staff@demo.resort",
+        displayName: "Marina Front Desk",
+        passwordHash,
+        role: "STAFF" as const,
+      },
+    ])
+    .returning();
+  const guest = accounts.find((a) => a.email === "guest@demo.resort");
+  if (!guest) throw new Error("guest seed incomplete");
+
+  await db.insert(schema.loyaltyWallets).values([
+    { accountId: guest.id, points: 12_400, tierCredits: 62_000, tier: "GOLD" as const },
+    { accountId: accounts[1]!.id, points: 0, tierCredits: 0 },
+    { accountId: accounts[2]!.id, points: 0, tierCredits: 0 },
+  ]);
+
+  // Ledger must sum to the wallet: 10,000 + 2,400 points, 50,000 + 12,000 credits.
+  await db.insert(schema.loyaltyLedger).values([
+    {
+      accountId: guest.id,
+      propertyId: marina.id,
+      entryType: "CREDIT" as const,
+      source: "GAMING" as const,
+      points: 10_000,
+      tierCredits: 50_000,
+      multiplierBps: 10_000,
+      refType: "seed",
+      refId: "seed-gaming-1",
+      idempotencyKey: "seed:gaming:1",
+    },
+    {
+      accountId: guest.id,
+      propertyId: marina.id,
+      entryType: "CREDIT" as const,
+      source: "ROOM" as const,
+      points: 2_400,
+      tierCredits: 12_000,
+      multiplierBps: 10_000,
+      moneyCents: 240_000,
+      refType: "seed",
+      refId: "seed-room-1",
+      idempotencyKey: "seed:room:1",
+    },
+  ]);
+
+  await db.insert(schema.shows).values([
+    {
+      propertyId: marina.id,
+      slug: "neon-tide",
+      title: "Neon Tide Live",
+      kind: "SHOW" as const,
+      startsAt: new Date(now + 2 * day),
+      capacity: 400,
+      remaining: 37,
+      priceCents: 12_000,
+    },
+    {
+      propertyId: marina.id,
+      slug: "harbor-table",
+      title: "Harbor Table — Chef's Counter",
+      kind: "DINING" as const,
+      startsAt: new Date(now + 1 * day),
+      capacity: 24,
+      remaining: 4,
+      priceCents: 22_000,
+    },
+    {
+      propertyId: marina.id,
+      slug: "skyline-cabana",
+      title: "Skyline Pool Cabana",
+      kind: "CABANA" as const,
+      startsAt: new Date(now + 3 * day),
+      capacity: 12,
+      remaining: 2,
+      priceCents: 35_000,
+    },
+    {
+      propertyId: riverbend.id,
+      slug: "river-jazz",
+      title: "River Jazz Sessions",
+      kind: "SHOW" as const,
+      startsAt: new Date(now + 2 * day),
+      capacity: 220,
+      remaining: 88,
+      priceCents: 8_500,
+    },
+    {
+      propertyId: riverbend.id,
+      slug: "smokehouse",
+      title: "Smokehouse Supper Club",
+      kind: "DINING" as const,
+      startsAt: new Date(now + 1 * day),
+      capacity: 40,
+      remaining: 12,
+      priceCents: 15_000,
+    },
+    {
+      propertyId: summit.id,
+      slug: "altitude-lounge",
+      title: "Altitude Lounge",
+      kind: "TABLE" as const,
+      startsAt: new Date(now + 1 * day),
+      capacity: 16,
+      remaining: 9,
+      priceCents: 10_000,
+    },
+    {
+      propertyId: summit.id,
+      slug: "starlight-deck",
+      title: "Starlight Deck Experience",
+      kind: "CABANA" as const,
+      startsAt: new Date(now + 4 * day),
+      capacity: 20,
+      remaining: 14,
+      priceCents: 18_000,
+    },
+  ]);
+
+  await db.insert(schema.perks).values([
+    {
+      propertyId: null,
+      name: "Spa Day Pass",
+      description: "Full-day access to the thermal suite and pool.",
+      category: "SPA" as const,
+      pointCost: 5_000,
+    },
+    {
+      propertyId: null,
+      name: "$50 Dining Credit",
+      description: "Redeemable at any resort restaurant.",
+      category: "DINING" as const,
+      pointCost: 3_000,
+    },
+    {
+      propertyId: marina.id,
+      name: "Neon Tide Premium Pair",
+      description: "Two premium seats for Neon Tide Live.",
+      category: "SHOW" as const,
+      pointCost: 8_000,
+    },
+  ]);
+
+  await db.insert(schema.playLimits).values({
+    accountId: guest.id,
+    dailyCapCents: 50_000,
+    spentTodayCents: 18_500,
+    sessionLimitMinutes: 90,
+    locked: false,
+  });
+
+  console.log(
+    `✔ seeded ${properties.length} properties, ${accounts.length} accounts, 7 venues, 3 perks, 2 ledger rows`,
+  );
+} finally {
+  await sql.end();
+}
