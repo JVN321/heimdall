@@ -1,7 +1,21 @@
 import { color } from "./tokens.js";
+import { Progress, type ProgressTone } from "./components/ui/progress.js";
 
 export type BarTone = "blue" | "yellow" | "red" | "green" | "ink";
 
+/** Legacy tones onto the shadcn `Progress` — `yellow` is the orange accent. */
+const BAR_TONE: Record<BarTone, ProgressTone> = {
+  blue: "blue",
+  yellow: "orange",
+  red: "red",
+  green: "green",
+  ink: "ink",
+};
+
+/**
+ * Legacy `ProgressBar` — the shadcn `Progress` bar plus the label/value row.
+ * Kept API-identical so existing screens compile until Wave 3 migrates them.
+ */
 export function ProgressBar({
   value,
   tone = "blue",
@@ -16,18 +30,6 @@ export function ProgressBar({
   label?: string;
   valueText?: string;
 }) {
-  const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
-  const toneColor =
-    tone === "ink"
-      ? color.ink900
-      : tone === "yellow"
-        ? color.yellow
-        : tone === "red"
-          ? color.red
-          : tone === "green"
-            ? color.green
-            : color.blue;
-
   return (
     <div style={{ display: "grid", gap: 6 }}>
       {label || valueText ? (
@@ -49,35 +51,7 @@ export function ProgressBar({
           ) : null}
         </div>
       ) : null}
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(clamped * 100)}
-        aria-label={label}
-        style={{
-          height,
-          border: `1px solid ${color.lineSoft}`,
-          borderRadius: 999,
-          background: "var(--hd-glass)",
-          overflow: "hidden",
-          boxShadow: "inset 0 1px 2px rgba(0,0,0,0.35)",
-        }}
-      >
-        <div
-          style={{
-            width: `${clamped * 100}%`,
-            height: "100%",
-            borderRadius: 999,
-            background:
-              tone === "yellow"
-                ? "linear-gradient(90deg, var(--hd-gold-bright), var(--hd-yellow))"
-                : toneColor,
-            boxShadow: `0 0 14px ${toneColor}`,
-            transition: "width 260ms cubic-bezier(0.2, 0, 0, 1)",
-          }}
-        />
-      </div>
+      <Progress value={value} tone={BAR_TONE[tone]} height={height} aria-label={label} />
     </div>
   );
 }

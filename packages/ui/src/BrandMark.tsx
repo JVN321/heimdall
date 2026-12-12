@@ -3,9 +3,9 @@ import { color, font } from "./tokens.js";
 /**
  * "The Gate" — the Heimdall mark.
  *
- * Two uprights are the gateposts, the lintel joins them, and the amber eye is
- * the watchman. Champagne gold on noir replaces the Bauhaus primaries; the eye
- * stays a warm signal so the mark still reads as a watcher.
+ * Two uprights are the gateposts, the lintel joins them, and the orange eye is
+ * the watchman. Crisp white + vibrant orange on dark obsidian; token-driven so
+ * the mark stays legible on the light alabaster theme too.
  */
 export function BrandMark({
   size = 32,
@@ -39,11 +39,11 @@ export function BrandMark({
           strokeWidth="1"
         />
       ) : null}
-      <rect x="8" y="12" width="11" height="40" rx="3" fill={color.gold} />
+      <rect x="8" y="12" width="11" height="40" rx="3" fill={color.yellow} />
       <rect x="45" y="12" width="11" height="40" rx="3" fill={color.ink900} />
       <rect x="19" y="27" width="26" height="11" rx="2.5" fill={color.ink900} />
-      <circle cx="38" cy="17" r="6" fill={color.red} />
-      <circle cx="38" cy="17" r="2.4" fill="#14100A" opacity="0.55" />
+      <circle cx="38" cy="17" r="6" fill={color.yellow} />
+      <circle cx="38" cy="17" r="2.4" fill="#120F17" opacity="0.6" />
     </svg>
   );
 }

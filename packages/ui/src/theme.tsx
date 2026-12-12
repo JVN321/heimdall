@@ -16,7 +16,7 @@ export function readStoredTheme(): ThemeMode | null {
   }
 }
 
-/** The theme that should be active: explicit choice, then Luxury Noir. */
+/** The theme that should be active: explicit choice, then dark obsidian. */
 export function resolveTheme(): ThemeMode {
   return readStoredTheme() ?? "dark";
 }
@@ -25,7 +25,7 @@ function applyTheme(mode: ThemeMode): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", mode === "dark" ? "#08080B" : "#F5F0E8");
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#120F17" : "#FAF8F5");
 }
 
 /** Apply the resolved theme before React paints (call from main.tsx). */
@@ -94,8 +94,8 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
+      aria-label={next === "dark" ? "Dark" : "Light"}
+      title={next === "dark" ? "Dark" : "Light"}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -104,7 +104,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         height: compact ? 44 : 48,
         padding: 0,
         border: `1px solid ${color.lineSoft}`,
-        borderRadius: 14,
+        borderRadius: 12,
         background: "var(--hd-glass)",
         backdropFilter: "blur(16px)",
         WebkitBackdropFilter: "blur(16px)",
