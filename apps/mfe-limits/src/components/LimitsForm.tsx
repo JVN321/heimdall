@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "@resort/ui";
+import { Button, font } from "@resort/ui";
 
 import { centsToDollarInput } from "../lib/format.js";
 import type { LimitsInput, PlayLimits } from "../lib/limits.js";
@@ -98,10 +98,12 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
           id="limits-form-heading"
           style={{
             margin: 0,
-            fontFamily: "inherit",
-            fontSize: 16,
-            lineHeight: 1.3,
+            fontFamily: font.display,
+            fontSize: 18,
+            lineHeight: 1.2,
+            letterSpacing: "-0.02em",
             fontWeight: 600,
+            fontStyle: "normal",
             color: palette.ink,
           }}
         >
@@ -137,7 +139,7 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
             aria-describedby="limits-daily-cap-hint limits-daily-cap-error"
             style={{
               ...inputStyle,
-              borderColor: showCapError ? palette.red : palette.line,
+              borderColor: showCapError ? palette.red : palette.lineSoft,
             }}
           />
           <p id="limits-daily-cap-hint" style={{ ...hintStyle, marginTop: 6 }}>
@@ -168,7 +170,7 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
             aria-describedby="limits-session-minutes-hint limits-session-minutes-error"
             style={{
               ...inputStyle,
-              borderColor: showMinutesError ? palette.red : palette.line,
+              borderColor: showMinutesError ? palette.red : palette.lineSoft,
             }}
           />
           <p id="limits-session-minutes-hint" style={{ ...hintStyle, marginTop: 6 }}>

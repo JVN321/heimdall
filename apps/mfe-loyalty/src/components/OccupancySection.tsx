@@ -8,7 +8,7 @@ import type { Property } from "../lib/api.js";
 import { formatMoney, formatPoints } from "../lib/format.js";
 import { describeError } from "../lib/graphql.js";
 import { boostBandForOccupancy, formatMultiplier } from "../lib/tier.js";
-import { color, dividerStyle, font, inputStyle, space, type } from "../theme.js";
+import { border, color, dividerStyle, font, inputStyle, radius, space, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type OccupancySectionProps = {
@@ -210,9 +210,9 @@ export function OccupancySection({ propertyId, property, role }: OccupancySectio
               <div
                 key={field.key}
                 style={{
-                  background: color.paper2,
-                  border: `1px solid ${color.lineSoft}`,
-                  borderRadius: 2,
+                  background: "rgba(255, 255, 255, 0.035)",
+                  border: border.hairline,
+                  borderRadius: radius.soft,
                   padding: "8px 10px",
                   minWidth: 0,
                 }}

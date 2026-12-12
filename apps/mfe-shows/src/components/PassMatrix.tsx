@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { color, font } from "@resort/ui";
+import { border, color, font, glass, radius, shadow } from "@resort/ui";
 
 import { formatDateTime, shortId } from "../lib/format.js";
 import type { OfflinePass } from "../lib/passes.js";
@@ -29,35 +29,49 @@ export function PassMatrix({ pass, size = 168, caption = true }: PassMatrixProps
 
   return (
     <figure style={{ margin: 0, display: "grid", gap: 8, justifyItems: "center" }}>
-      <svg
-        viewBox={`0 0 ${matrix.size} ${matrix.size}`}
-        width={size}
-        height={size}
-        role="img"
-        aria-label={`QR pass for ${pass.title}, reservation ${pass.reservationId}`}
-        shapeRendering="crispEdges"
+      {/* Glass surround; the QR keeps its own white card so the quiet zone stays scannable. */}
+      <div
         style={{
-          background: "#FFFFFF",
-          // The pass is a paper artifact: an ink border stays black in dark mode.
-          border: "2px solid #14110D",
-          padding: size >= 120 ? 16 : 10,
-          boxSizing: "content-box",
-          opacity: expired ? 0.45 : 1,
+          padding: size >= 120 ? 12 : 8,
+          border: border.glass,
+          borderRadius: radius.soft,
+          background: glass.background,
+          backdropFilter: glass.backdropFilter,
+          WebkitBackdropFilter: glass.WebkitBackdropFilter,
+          boxShadow: shadow.raised,
         }}
       >
-        {matrix.cells.map((dark, index) =>
-          dark ? (
-            <rect
-              key={index}
-              x={index % matrix.size}
-              y={Math.floor(index / matrix.size)}
-              width={1}
-              height={1}
-              fill="#14110D"
-            />
-          ) : null,
-        )}
-      </svg>
+        <svg
+          viewBox={`0 0 ${matrix.size} ${matrix.size}`}
+          width={size}
+          height={size}
+          role="img"
+          aria-label={`QR pass for ${pass.title}, reservation ${pass.reservationId}`}
+          shapeRendering="crispEdges"
+          style={{
+            display: "block",
+            background: "#FFFFFF",
+            // The pass is a paper artifact: an ink-dark core stays scannable in both themes.
+            borderRadius: 6,
+            padding: size >= 120 ? 16 : 10,
+            boxSizing: "content-box",
+            opacity: expired ? 0.45 : 1,
+          }}
+        >
+          {matrix.cells.map((dark, index) =>
+            dark ? (
+              <rect
+                key={index}
+                x={index % matrix.size}
+                y={Math.floor(index / matrix.size)}
+                width={1}
+                height={1}
+                fill="#14110D"
+              />
+            ) : null,
+          )}
+        </svg>
+      </div>
       {caption ? (
         <figcaption style={{ display: "grid", gap: 3, justifyItems: "center", textAlign: "center" }}>
           <span style={{ fontFamily: font.display, fontSize: 14, fontWeight: 600, color: color.ink900 }}>

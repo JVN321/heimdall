@@ -9,8 +9,8 @@ import {
   border,
   color,
   font,
+  glass,
   radius,
-  shadow,
 } from "@resort/ui";
 import type { SegmentOption } from "@resort/ui";
 
@@ -49,7 +49,13 @@ import { PassMatrix } from "./components/PassMatrix.js";
 import { ReservationsPanel } from "./components/ReservationsPanel.js";
 import { StaffCheckIn } from "./components/StaffCheckIn.js";
 import { VenueCard } from "./components/VenueCard.js";
-import { badgeStyle, eyebrowStyle, mutedTextStyle } from "./lib/theme.js";
+import {
+  badgeStyle,
+  eyebrowStyle,
+  goldHairline,
+  insetCardStyle,
+  mutedTextStyle,
+} from "./lib/theme.js";
 
 export type ShowsWidgetProps = ShellScope;
 
@@ -79,7 +85,7 @@ const VENUE_FILTERS: ReadonlyArray<{ id: VenueFilter; label: string }> = [
   { id: "TABLE", label: "Tables" },
 ];
 
-/** One-line notice: 4 px semantic bar, wash, no full-colour error fill. */
+/** One-line notice: tinted glass with a thin semantic edge, never an opaque fill. */
 function Notice({
   tone,
   title,
@@ -98,14 +104,18 @@ function Notice({
     <section
       role={tone === "red" ? "alert" : "status"}
       style={{
-        borderLeft: `4px solid ${accent}`,
-        background: wash,
-        padding: "9px 12px",
+        padding: "11px 13px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 10,
         flexWrap: "wrap",
+        border: border.glass,
+        borderRadius: radius.soft,
+        background: `linear-gradient(158deg, ${wash}, rgba(255, 255, 255, 0.02) 62%)`,
+        backdropFilter: glass.backdropFilter,
+        WebkitBackdropFilter: glass.WebkitBackdropFilter,
+        boxShadow: `inset 3px 0 0 ${accent}`,
       }}
     >
       <div style={{ minWidth: 0 }}>
@@ -156,18 +166,24 @@ function FilterChips({
             style={{
               flexShrink: 0,
               minHeight: 44,
-              padding: "0 13px",
-              border: `2px solid ${color.line}`,
+              padding: "0 15px",
+              border: active ? "1px solid rgba(255, 255, 255, 0.26)" : border.glass,
               borderRadius: radius.pill,
-              background: active ? color.ink900 : color.paper2,
-              color: active ? color.paper0 : color.ink900,
+              background: active
+                ? "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 58%)"
+                : "rgba(255, 255, 255, 0.04)",
+              color: active ? "#14100A" : color.ink900,
+              backdropFilter: active ? undefined : glass.backdropFilter,
+              WebkitBackdropFilter: active ? undefined : glass.WebkitBackdropFilter,
               fontFamily: font.body,
               fontSize: 12.5,
               fontWeight: 700,
               letterSpacing: "0.02em",
               cursor: "pointer",
-              boxShadow: active ? shadow.none : shadow.pressed,
-              transition: "background 120ms",
+              boxShadow: active
+                ? "inset 0 1px 0 rgba(255, 255, 255, 0.28)"
+                : "inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+              transition: "background 160ms ease-out, color 160ms ease-out",
             }}
           >
             {chip.label}
@@ -245,14 +261,12 @@ function BookingBody({
         <p style={eyebrowStyle}>Seats</p>
         <div
           style={{
+            ...insetCardStyle,
             display: "grid",
             gridTemplateColumns: "48px 1fr 48px",
             alignItems: "center",
             gap: 8,
             padding: 6,
-            border: border.structural,
-            borderRadius: radius.card,
-            background: color.paper1,
           }}
         >
           <Button
@@ -412,12 +426,9 @@ function ConfirmationBody({
 
       <div
         style={{
+          ...insetCardStyle,
           display: "grid",
           gap: 6,
-          padding: 12,
-          border: border.hairline,
-          borderRadius: radius.card,
-          background: color.paper1,
         }}
       >
         <p style={eyebrowStyle}>Earned at check-in</p>
@@ -650,7 +661,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
         color: color.ink900,
       }}
     >
-      <header style={{ display: "grid", gap: 2 }}>
+      <header style={{ display: "grid", gap: 2, paddingBottom: 12, borderBottom: goldHairline }}>
         <p style={eyebrowStyle}>{propertyName ?? "Resort group"}</p>
         <h2
           id="shows-widget-heading"

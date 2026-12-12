@@ -211,13 +211,19 @@ export function LoyaltyWidget(props: ShellScope = {}) {
             Loading your wallet…
           </p>
           <div aria-hidden="true" style={{ display: "grid", gap: space.sm }}>
-            <div style={{ height: 8, background: color.paper1, border: `1px solid ${color.lineSoft}` }} />
             <div
               style={{
-                height: 8,
+                height: 10,
+                borderRadius: 999,
+                background: "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
+              }}
+            />
+            <div
+              style={{
+                height: 10,
                 width: "58%",
-                background: color.paper1,
-                border: `1px solid ${color.lineSoft}`,
+                borderRadius: 999,
+                background: "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
               }}
             />
           </div>

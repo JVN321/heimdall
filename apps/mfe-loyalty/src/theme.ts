@@ -4,6 +4,7 @@ import {
   border,
   color,
   font,
+  glass,
   palette,
   radius,
   shadow,
@@ -15,21 +16,20 @@ import {
  * Wallet theme facade.
  *
  * The palette, type scale and shape tokens live in `@resort/ui` (see
- * docs/12-DESIGN-LANGUAGE.md §4–§6). They are CSS custom properties there, so
- * this remote follows the shell's light/dark switch without sharing React
- * context across the federation boundary — MF2 gives each remote its own module
- * instance. The legacy export names (`theme`, `cardStyle`, …) stay as light-token
- * aliases so every component in this remote keeps reading one source, and no
- * literal hex may be reintroduced here.
+ * docs/16-LUXURY-NOIR-DESIGN.md). They are CSS custom properties there, so this
+ * remote follows the shell's theme switch without sharing React context across
+ * the federation boundary — MF2 gives each remote its own module instance. The
+ * legacy export names (`theme`, `cardStyle`, …) stay as aliases so every
+ * component in this remote keeps reading one source.
  */
 
-export { border, color, font, palette, radius, shadow, space };
+export { border, color, font, glass, palette, radius, shadow, space };
 export const type = typeScale;
 
 /** Colour roles by meaning, never by mood. */
 export const theme = {
   bg: color.paper0,
-  surface: color.paper2,
+  surface: color.glass,
   surfaceAlt: color.paper1,
   text: color.ink900,
   textMuted: color.ink600,
@@ -60,8 +60,10 @@ export const rootStyle: CSSProperties = {
 };
 
 export const cardStyle: CSSProperties = {
-  background: color.paper2,
-  border: border.structural,
+  background: glass.background,
+  backdropFilter: glass.backdropFilter,
+  WebkitBackdropFilter: glass.WebkitBackdropFilter,
+  border: border.glass,
   borderRadius: radius.card,
   boxShadow: shadow.raised,
   padding: space.lg,
@@ -78,11 +80,13 @@ export const sectionTitleStyle: CSSProperties = { ...type.sectionTitle };
 export const mutedStyle: CSSProperties = { ...type.meta, color: color.ink600 };
 
 export const inputStyle: CSSProperties = {
-  background: color.paper2,
+  background: "rgba(255, 255, 255, 0.04)",
+  backdropFilter: "blur(14px) saturate(140%)",
+  WebkitBackdropFilter: "blur(14px) saturate(140%)",
   color: color.ink900,
-  border: border.structural,
-  borderRadius: radius.card,
-  padding: "0 10px",
+  border: border.glass,
+  borderRadius: 14,
+  padding: "0 12px",
   minHeight: 44,
   fontFamily: font.body,
   fontSize: 16,

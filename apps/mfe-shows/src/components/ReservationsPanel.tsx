@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Pill, color, font, type PillTone } from "@resort/ui";
+import { Button, Card, Pill, color, font, type PillTone } from "@resort/ui";
 
 import type { Reservation, ReservationStatus } from "../lib/api.js";
 import {
@@ -96,22 +96,7 @@ function ReservationRow({
         {reservation.earnMultiplierBps > 10_000 ? (
           <>
             {" "}
-            <span
-              className="hd-tabular"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                padding: "1px 6px",
-                borderRadius: 999,
-                border: `1px solid ${color.line}`,
-                background: color.yellow,
-                color: color.ink900,
-                fontSize: 10,
-                fontWeight: 700,
-              }}
-            >
-              ×{formatMultiplier(reservation.earnMultiplierBps)}
-            </span>
+            <Pill tone="ink">×{formatMultiplier(reservation.earnMultiplierBps)}</Pill>
           </>
         ) : null}
       </p>
@@ -186,13 +171,13 @@ export function ReservationsPanel({
       </div>
 
       {errorMessage ? (
-        <div
+        <Card
+          tone="red"
+          raised={false}
+          padding={12}
           role="alert"
           style={{
             marginTop: 8,
-            borderLeft: `4px solid ${color.red}`,
-            background: color.redWash,
-            padding: "8px 12px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -204,7 +189,7 @@ export function ReservationsPanel({
           <Button type="button" variant="ghost" size="sm" onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? "Retrying…" : "Retry"}
           </Button>
-        </div>
+        </Card>
       ) : null}
 
       {isLoading ? (

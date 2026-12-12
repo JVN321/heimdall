@@ -47,7 +47,7 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
   const nearlyDone = !exceeded && remaining <= 5 * 60;
   const progress = limitSeconds <= 0 ? 100 : Math.min(100, (elapsed / limitSeconds) * 100);
   const overSeconds = Math.max(0, elapsed - limitSeconds);
-  const ringColor = exceeded ? palette.red : nearlyDone ? palette.yellow : palette.blue;
+  const ringColor = exceeded ? palette.red : nearlyDone ? palette.goldBright : palette.yellow;
   const label = exceeded ? "Time is up" : formatClock(remaining);
 
   return (
@@ -84,6 +84,7 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
               strokeDasharray={`${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`}
               strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress / 100)}
               transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+              style={{ filter: `drop-shadow(0 0 5px ${ringColor})` }}
             />
           </svg>
           <span

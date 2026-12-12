@@ -1,3 +1,5 @@
+import { clearSessionToken, setSessionToken, usesBearerTransport } from "@resort/ui";
+
 import { graphqlRequest } from "./graphql.js";
 
 /** Mirrors the `AccountRole` enum in the web BFF schema. */
@@ -34,6 +36,22 @@ const LOGIN_MUTATION = `mutation Login($email: String!, $password: String!) {
   login(email: $email, password: $password) { ${ACCOUNT_FIELDS} }
 }`;
 
+const LOGIN_TOKEN_MUTATION = `mutation LoginWithToken($email: String!, $password: String!) {
+  loginWithToken(email: $email, password: $password) {
+    token
+    account { ${ACCOUNT_FIELDS} }
+  }
+}`;
+
+const SIGNUP_TOKEN_MUTATION = `mutation SignUpWithToken($email: String!, $password: String!, $displayName: String!) {
+  signUpWithToken(email: $email, password: $password, displayName: $displayName) {
+    token
+    account { ${ACCOUNT_FIELDS} }
+  }
+}`;
+
+type AuthSession = { token: string; account: Account };
+
 const SIGNUP_MUTATION = `mutation SignUp($email: String!, $password: String!, $displayName: String!) {
   signUp(email: $email, password: $password, displayName: $displayName) { ${ACCOUNT_FIELDS} }
 }`;
@@ -59,6 +77,14 @@ export async function fetchProperties(): Promise<Property[]> {
 }
 
 export async function login(input: { email: string; password: string }): Promise<Account> {
+  if (usesBearerTransport()) {
+    const data = await graphqlRequest<{ loginWithToken: AuthSession }>(LOGIN_TOKEN_MUTATION, {
+      email: input.email,
+      password: input.password,
+    });
+    setSessionToken(data.loginWithToken.token);
+    return data.loginWithToken.account;
+  }
   const data = await graphqlRequest<{ login: Account }>(LOGIN_MUTATION, {
     email: input.email,
     password: input.password,
@@ -72,6 +98,15 @@ export async function signUp(input: {
   password: string;
   displayName: string;
 }): Promise<Account> {
+  if (usesBearerTransport()) {
+    const data = await graphqlRequest<{ signUpWithToken: AuthSession }>(SIGNUP_TOKEN_MUTATION, {
+      email: input.email,
+      password: input.password,
+      displayName: input.displayName,
+    });
+    setSessionToken(data.signUpWithToken.token);
+    return data.signUpWithToken.account;
+  }
   const data = await graphqlRequest<{ signUp: Account }>(SIGNUP_MUTATION, {
     email: input.email,
     password: input.password,
@@ -99,7 +134,11 @@ export async function updateProfile(displayName: string): Promise<Account> {
 }
 
 export async function logout(): Promise<void> {
-  await graphqlRequest<{ logout: boolean }>(LOGOUT_MUTATION);
+  try {
+    await graphqlRequest<{ logout: boolean }>(LOGOUT_MUTATION);
+  } finally {
+    clearSessionToken();
+  }
 }
 
 export type DemoAccount = {

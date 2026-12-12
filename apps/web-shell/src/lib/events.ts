@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 
+import { eventsUrl } from "@resort/ui";
+
 import { isRecord } from "./graphql.js";
 
 /** `reconnecting` means the socket dropped and EventSource is retrying itself. */
@@ -154,7 +156,7 @@ export function describeEvent(event: EventEnvelope): { label: string; detail?: s
   }
 }
 
-/** Build-time overrides are not wired; runtime values keep the demo portable. */
+/** Runtime values keep the demo portable; native uses the shared transport. */
 export function resolveEventsUrl(): string {
   if (typeof window === "undefined") return "/events";
   const injected = nonEmptyString(window.__RESORT_SSE_URL__);
@@ -165,7 +167,7 @@ export function resolveEventsUrl(): string {
   } catch {
     // Blocked storage must not take the live feed down with it.
   }
-  return "/events";
+  return eventsUrl();
 }
 
 export function invalidateRemoteQueries(queryClient: QueryClient): void {

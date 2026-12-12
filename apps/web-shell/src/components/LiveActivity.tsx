@@ -1,5 +1,5 @@
 import type { LiveConnection, LiveMessage } from "../lib/events.js";
-import { color, font } from "@resort/ui";
+import { border, color, font, glass, radius, shadow } from "@resort/ui";
 
 type ConnectionPalette = {
   label: string;
@@ -71,9 +71,12 @@ export function LiveActivityStrip({ messages }: { messages: readonly LiveMessage
         <article
           key={message.id}
           style={{
-            border: `2px solid ${color.line}`,
-            background: color.paper2,
-            boxShadow: `3px 3px 0 ${color.line}`,
+            border: border.glass,
+            borderRadius: radius.soft,
+            background: glass.background,
+            backdropFilter: glass.backdropFilter,
+            WebkitBackdropFilter: glass.WebkitBackdropFilter,
+            boxShadow: shadow.raised,
             padding: "9px 12px",
           }}
         >

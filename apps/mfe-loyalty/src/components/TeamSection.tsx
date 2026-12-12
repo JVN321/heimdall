@@ -20,7 +20,7 @@ import type {
   UpdateTeamMemberInput,
 } from "../lib/api.js";
 import { createIdempotencyKey, describeError } from "../lib/graphql.js";
-import { color, font, inputStyle, space, type } from "../theme.js";
+import { border, color, font, inputStyle, radius, space, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type TeamSectionProps = {
@@ -337,10 +337,10 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
                 style={{
                   display: "grid",
                   gap: 8,
-                  border: `1px solid ${color.lineSoft}`,
-                  borderRadius: 2,
-                  background: color.paper2,
-                  padding: "10px 12px",
+                  border: border.hairline,
+                  borderRadius: radius.soft,
+                  background: "rgba(255, 255, 255, 0.035)",
+                  padding: "12px 14px",
                   minWidth: 0,
                 }}
               >
@@ -528,7 +528,7 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
         style={{
           display: "grid",
           gap: 9,
-          borderTop: `1px solid ${color.lineSoft}`,
+          borderTop: border.hairline,
           paddingTop: space.md,
         }}
       >

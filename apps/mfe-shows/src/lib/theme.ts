@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
-import { border, color, font, radius, shadow } from "@resort/ui";
+import { border, color, font, glass, radius, shadow } from "@resort/ui";
 
 /**
- * Typography roles from docs/12 §5. `packages/ui` publishes the scale as `type`,
+ * Typography roles from docs/16. `packages/ui` publishes the scale as `type`,
  * which `index.ts` cannot re-export (a bare `type` reads as a type modifier),
  * so the two roles this lane needs are pinned here until that export exists.
  */
@@ -68,20 +68,32 @@ export const theme = {
 } as const;
 
 export const cardStyle: CSSProperties = {
-  border: border.structural,
+  border: border.glass,
   borderRadius: radius.card,
-  background: color.paper2,
-  padding: 16,
+  background: glass.background,
+  backdropFilter: glass.backdropFilter,
+  WebkitBackdropFilter: glass.WebkitBackdropFilter,
+  padding: 18,
   color: color.ink900,
   boxShadow: shadow.raised,
 };
 
 export const insetCardStyle: CSSProperties = {
-  border: border.hairline,
-  borderRadius: radius.card,
-  background: color.paper1,
+  border: border.glass,
+  borderRadius: radius.soft,
+  background: "rgba(255, 255, 255, 0.035)",
   padding: 12,
   color: color.ink900,
+};
+
+/** One champagne hairline, for emphasis only (totals, active rows). */
+export const goldHairline = `1px solid ${color.line}`;
+
+/** Frosted glass without padding: the surround for a white QR card, chips. */
+export const glassSurface: CSSProperties = {
+  background: glass.background,
+  backdropFilter: glass.backdropFilter,
+  WebkitBackdropFilter: glass.WebkitBackdropFilter,
 };
 
 export const eyebrowStyle: CSSProperties = {
@@ -103,11 +115,11 @@ export const mutedTextStyle: CSSProperties = {
 export const inputStyle: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
-  minHeight: 44,
-  padding: "10px 12px",
-  borderRadius: radius.card,
-  border: border.structural,
-  background: color.paper0,
+  minHeight: 46,
+  padding: "10px 13px",
+  borderRadius: 14,
+  border: border.glass,
+  background: "rgba(255, 255, 255, 0.04)",
   color: color.ink900,
   fontSize: 15,
   fontFamily: font.body,
@@ -119,16 +131,16 @@ export const selectStyle: CSSProperties = {
   cursor: "pointer",
 };
 
-/** Yellow fill: the boost signal, ink text for contrast. */
+/** Champagne-gold fill: the boost signal, noir text for contrast. */
 export const badgeStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 4,
   padding: "2px 8px",
   borderRadius: radius.pill,
-  border: `1px solid ${color.line}`,
-  background: color.yellow,
-  color: color.ink900,
+  border: `1px solid rgba(255, 255, 255, 0.22)`,
+  background: "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 60%)",
+  color: "#14100A",
   fontWeight: 700,
   fontSize: 11,
   letterSpacing: "0.02em",

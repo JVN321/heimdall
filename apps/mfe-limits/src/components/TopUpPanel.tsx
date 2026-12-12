@@ -13,6 +13,8 @@ import {
 import {
   hintStyle,
   innerCardStyle,
+  inputStyle,
+  labelStyle,
   palette,
   sectionLabelStyle,
   subtitleStyle,
@@ -73,7 +75,13 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
 
       <label
         htmlFor="top-up-amount"
-        style={{ display: "grid", gap: 5, marginTop: 12, fontSize: 11, color: palette.inkSoft }}
+        style={{
+          ...labelStyle,
+          display: "grid",
+          gap: 6,
+          marginTop: 12,
+          marginBottom: 0,
+        }}
       >
         Amount (USD)
         <input
@@ -83,12 +91,11 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
           onChange={(event) => setDollars(event.target.value)}
           disabled={blocked || topUpMutation.isPending}
           style={{
+            ...inputStyle,
             minHeight: 48,
-            padding: "8px 12px",
-            border: `2px solid ${palette.line}`,
-            background: palette.paper2,
-            color: palette.ink,
+            padding: "10px 14px",
             fontSize: 15,
+            opacity: blocked ? 0.55 : 1,
           }}
         />
       </label>

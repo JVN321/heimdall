@@ -28,7 +28,12 @@ const config: CapacitorConfig = {
   appName: "Heimdall",
   webDir: "www",
   android: {
-    allowMixedContent: false,
+    /**
+     * The bundled app can point at a dev BFF over `http://10.0.2.2:4001`
+     * (emulator host) from the `https://localhost` WebView origin. Demo builds
+     * allow that mixed content; a production build would terminate TLS instead.
+     */
+    allowMixedContent: true,
   },
   /**
    * Emulator/dev testing only: `CAP_SERVER_URL=http://localhost:3000` makes the

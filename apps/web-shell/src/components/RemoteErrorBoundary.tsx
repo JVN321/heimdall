@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
-import { color, font } from "@resort/ui";
+import { border, color, font, glass, radius, shadow } from "@resort/ui";
 
 export type RemoteErrorBoundaryProps = {
   /** Remote name (`mfe_loyalty`, …) shown in the fallback and console diagnostics. */
@@ -48,8 +48,12 @@ export class RemoteErrorBoundary extends Component<
           <section
             role="alert"
             style={{
-              border: `2px solid ${color.red}`,
-              background: color.redWash,
+              border: `1px solid ${color.red}`,
+              borderRadius: radius.card,
+              background: `linear-gradient(158deg, rgba(224, 113, 107, 0.16), rgba(224, 113, 107, 0.02)), ${glass.background}`,
+              backdropFilter: glass.backdropFilter,
+              WebkitBackdropFilter: glass.WebkitBackdropFilter,
+              boxShadow: shadow.raised,
               padding: 16,
             }}
           >
@@ -64,9 +68,9 @@ export class RemoteErrorBoundary extends Component<
               type="button"
               onClick={() => window.location.reload()}
               style={{
-                background: color.paper2,
-                border: `2px solid ${color.line}`,
-                borderRadius: 2,
+                background: "var(--hd-glass)",
+                border: border.glass,
+                borderRadius: 14,
                 color: color.ink900,
                 fontFamily: font.body,
                 fontWeight: 700,
@@ -90,7 +94,15 @@ export function RemoteLoading({ remote }: { remote: string }): ReactNode {
   return (
     <section
       aria-busy="true"
-      style={{ border: `2px solid ${color.lineSoft}`, background: color.paper1, padding: 16 }}
+      style={{
+        border: border.glass,
+        borderRadius: radius.card,
+        background: glass.background,
+        backdropFilter: glass.backdropFilter,
+        WebkitBackdropFilter: glass.WebkitBackdropFilter,
+        boxShadow: shadow.raised,
+        padding: 16,
+      }}
     >
       Loading {remote}…
     </section>

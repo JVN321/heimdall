@@ -13,6 +13,13 @@ const BAR: Record<NoticeTone, string> = {
   warning: color.yellow,
 };
 
+/** A wash over the glass, never a flat opaque fill (docs/16 §3). */
+const WASH: Record<NoticeTone, string> = {
+  success: color.greenWash,
+  error: color.redWash,
+  warning: color.yellowWash,
+};
+
 const ICON: Record<NoticeTone, IconName> = {
   success: "check",
   error: "lock",
@@ -20,8 +27,8 @@ const ICON: Record<NoticeTone, IconName> = {
 };
 
 /**
- * A 2 px semantic bar plus a sentence — never a full-colour error fill
- * (docs/12 §9 Notice). `live` is set for mutation feedback only.
+ * A semantic bar, a tinted glass wash and a sentence — never a full-colour
+ * error fill. `live` is set for mutation feedback only.
  */
 export function Notice({
   tone,
@@ -42,7 +49,9 @@ export function Notice({
         alignItems: "flex-start",
         gap: space.sm,
         borderLeft: `3px solid ${BAR[tone]}`,
-        paddingLeft: 10,
+        background: `linear-gradient(90deg, ${WASH[tone]}, rgba(255, 255, 255, 0.02))`,
+        borderRadius: 12,
+        padding: "9px 12px 9px 10px",
         fontFamily: font.body,
         fontSize: 13,
         lineHeight: 1.4,

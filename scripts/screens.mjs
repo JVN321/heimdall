@@ -273,6 +273,17 @@ async function main() {
     }
   }
 
+  await setTheme("dark");
+  await goTab("home");
+  await shot("home-dark-390");
+  await goTab("wallet");
+  await shot("wallet-dark-390");
+  await goTab("book");
+  await shot("book-dark-390");
+  await goTab("limits");
+  await shot("limits-dark-390");
+
+  await setTheme("light");
   if (await clickText("Limits")) {
     await sleep(800);
     await shot("limits-light-390");
@@ -297,16 +308,6 @@ async function main() {
     await sleep(1800);
     await shot("limits-locked-390");
   }
-
-  await setTheme("dark");
-  await goTab("home");
-  await shot("home-dark-390");
-  await goTab("wallet");
-  await shot("wallet-dark-390");
-  await goTab("book");
-  await shot("book-dark-390");
-  await goTab("limits");
-  await shot("limits-dark-390");
 
   await setViewport(1440, 900, false);
   await setTheme("light");

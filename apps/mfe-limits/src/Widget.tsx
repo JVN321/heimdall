@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isStepUpAvailable, stepUp } from "@resort/domain";
-import { Button, Icon, Pill, ProgressBar, Sheet } from "@resort/ui";
+import { border, Button, Icon, Pill, ProgressBar, radius, Sheet } from "@resort/ui";
 
 import { LimitsForm } from "./components/LimitsForm.js";
 import { LockBanner, StatusNotice, type NoticeTone } from "./components/LockBanner.js";
@@ -28,6 +28,7 @@ import type { ShellScope } from "./lib/scope.js";
 import {
   cardStyle,
   eyebrowStyle,
+  goldHairline,
   hintStyle,
   palette,
   subtitleStyle,
@@ -288,9 +289,10 @@ export function LimitsWidget(props: ShellScope) {
 
       <details
         style={{
-          border: `2px solid ${palette.line}`,
-          borderRadius: 2,
-          background: palette.paper1,
+          border: border.glass,
+          borderRadius: radius.soft,
+          background: "rgba(255, 255, 255, 0.035)",
+          overflow: "hidden",
         }}
       >
         <summary
@@ -327,7 +329,7 @@ export function LimitsWidget(props: ShellScope) {
             display: "grid",
             gap: 12,
             padding: 12,
-            borderTop: `1px solid ${palette.lineSoft}`,
+            borderTop: goldHairline,
           }}
         >
           <SpendSimulator

@@ -1,11 +1,12 @@
 /**
  * GraphQL transport for the web shell.
  *
- * The BFF is same-origin in every deployment shape we ship: the Rspack dev
- * proxy forwards `/graphql` to :4001 locally, and production serves the shell
- * and BFF behind one origin. `credentials: "include"` is therefore what carries
- * the HttpOnly session cookie; the shell never sees or stores the token.
+ * In a browser the BFF is same-origin and `credentials: "include"` carries the
+ * HttpOnly session cookie. In the bundled Android app the runtime base points at
+ * the host BFF and a bearer token from `@resort/ui` replaces the cookie.
  */
+
+import { apiUrl, authHeaders } from "@resort/ui";
 
 export type GraphQLRequestOptions = {
   /** Stable key for retry-safe mutations (`bookShow`, `simulateSpend`, …). */
@@ -67,12 +68,13 @@ export async function graphqlRequest<T>(
   const headers: Record<string, string> = {
     accept: "application/json",
     "content-type": "application/json",
+    ...authHeaders(),
   };
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   let response: Response;
   try {
-    response = await fetch("/graphql", {
+    response = await fetch(apiUrl("/graphql"), {
       method: "POST",
       credentials: "include",
       headers,

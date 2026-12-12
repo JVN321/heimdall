@@ -38,7 +38,15 @@ export async function writeOutbox(exec: DbOrTx, event: OutboxEvent): Promise<str
     aggregateType: event.aggregateType,
     aggregateId: event.aggregateId,
     eventType: event.eventType,
-    payload: { ...event.payload, eventId, occurredAt: new Date().toISOString() },
+    // `eventType` is repeated inside the payload because Debezium's EventRouter
+    // expands the JSON payload and drops the column from the message value; the
+    // SSE/invalidator consumers read the value, not the Kafka header.
+    payload: {
+      ...event.payload,
+      eventId,
+      eventType: event.eventType,
+      occurredAt: new Date().toISOString(),
+    },
   });
   return eventId;
 }

@@ -1,6 +1,7 @@
 import type { AppConfig, Db } from "@resort/core";
 import { CORE_VERSION, createDb, loadConfig } from "@resort/core";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { createYoga } from "graphql-yoga";
 
 import type { GraphQLContext, YogaServerContext } from "./graphql/context.js";
@@ -42,6 +43,25 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Variables: Req
   });
 
   const app = new Hono<{ Variables: RequestVars }>();
+
+  /**
+   * The browser is same-origin, but the bundled Android WebView is not
+   * (`https://localhost` → `http://10.0.2.2:4001`). Reflect the caller's origin
+   * so the native client can send a bearer token and the same GraphQL schema.
+   * The demo has no cookie-based CSRF surface across origins because native
+   * uses the Authorization header instead.
+   */
+  app.use(
+    "*",
+    cors({
+      origin: (origin) => origin ?? "*",
+      allowMethods: ["GET", "POST", "OPTIONS"],
+      allowHeaders: ["content-type", "authorization", "idempotency-key", "accept"],
+      exposeHeaders: ["content-type"],
+      credentials: true,
+      maxAge: 86400,
+    }),
+  );
 
   app.use("*", requestContext);
 

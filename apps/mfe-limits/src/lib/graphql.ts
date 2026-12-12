@@ -7,6 +7,8 @@
  * one, so a retried request can never double-apply a limit or spend.
  */
 
+import { apiUrl, authHeaders } from "@resort/ui";
+
 export type GraphQLRequestOptions = {
   /** Stable key for retry-safe mutations (`setLimits`, `simulateSpend`). */
   idempotencyKey?: string;
@@ -68,12 +70,13 @@ export async function graphqlRequest(
   const headers: Record<string, string> = {
     accept: "application/json",
     "content-type": "application/json",
+    ...authHeaders(),
   };
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   let response: Response;
   try {
-    response = await fetch("/graphql", {
+    response = await fetch(apiUrl("/graphql"), {
       method: "POST",
       credentials: "include",
       headers,

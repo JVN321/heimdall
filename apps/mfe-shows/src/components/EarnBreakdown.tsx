@@ -2,7 +2,7 @@ import { color, font } from "@resort/ui";
 
 import type { EarnQuote } from "../lib/api.js";
 import { formatMultiplier, formatPoints } from "../lib/format.js";
-import { badgeStyle } from "../lib/theme.js";
+import { badgeStyle, goldHairline } from "../lib/theme.js";
 
 type EarnBreakdownProps = {
   quote: EarnQuote;
@@ -92,7 +92,7 @@ export function EarnBreakdown({ quote }: EarnBreakdownProps) {
           alignItems: "baseline",
           columnGap: 12,
           paddingTop: 8,
-          borderTop: `2px solid ${color.line}`,
+          borderTop: goldHairline,
         }}
       >
         <dt style={{ margin: 0, fontFamily: font.body, fontSize: 13, fontWeight: 700 }}>

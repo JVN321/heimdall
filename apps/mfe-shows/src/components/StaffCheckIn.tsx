@@ -6,6 +6,7 @@ import { checkInReservation, queryKeys, type CheckInResult } from "../lib/api.js
 import { GraphQLRequestError, describeError, isUnauthorizedError } from "../lib/graphql.js";
 import { formatDateTime, formatPoints, shortId } from "../lib/format.js";
 import { decodeQrFromDataUrl, parsePassPayload } from "../lib/qr.js";
+import { glassSurface, inputStyle } from "../lib/theme.js";
 
 type BarcodeDetectorLike = {
   detect(source: CanvasImageSource): Promise<unknown>;
@@ -193,9 +194,9 @@ function CameraScanner({
         display: "grid",
         gap: space.sm,
         padding: space.md,
-        borderRadius: radius.card,
-        border: border.structural,
-        background: color.paper1,
+        borderRadius: radius.soft,
+        border: border.glass,
+        background: "rgba(255, 255, 255, 0.035)",
       }}
     >
       <video
@@ -207,7 +208,7 @@ function CameraScanner({
         style={{
           width: "100%",
           maxHeight: 260,
-          borderRadius: radius.card,
+          borderRadius: radius.soft,
           background: "#000000",
           objectFit: "cover",
         }}
@@ -400,9 +401,9 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
     <section
       aria-labelledby="staff-check-in"
       style={{
-        border: border.structural,
+        ...glassSurface,
+        border: border.glass,
         borderRadius: radius.card,
-        background: color.paper2,
         boxShadow: shadow.raised,
         padding: space.xl,
       }}
@@ -459,8 +460,10 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
           style={{
             margin: `${space.sm}px 0 0`,
             padding: `${space.sm}px ${space.md}px`,
-            borderLeft: `2px solid ${color.yellow}`,
-            background: color.yellowWash,
+            border: border.glass,
+            borderRadius: radius.soft,
+            background: `linear-gradient(158deg, ${color.yellowWash}, rgba(255, 255, 255, 0.02) 62%)`,
+            boxShadow: `inset 3px 0 0 ${color.yellow}`,
             fontSize: 12,
             color: color.ink900,
           }}
@@ -486,9 +489,9 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
             display: "grid",
             gap: space.sm,
             padding: space.md,
-            borderRadius: radius.card,
-            border: border.hairline,
-            background: color.paper1,
+            borderRadius: radius.soft,
+            border: border.glass,
+            background: "rgba(255, 255, 255, 0.035)",
           }}
         >
           <input
@@ -528,7 +531,7 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
           raised={false}
           padding={space.md}
           role="alert"
-          style={{ marginTop: space.md, borderLeft: `2px solid ${color.red}`, display: "grid", gap: 4 }}
+          style={{ marginTop: space.md, display: "grid", gap: 4 }}
         >
           <strong style={{ fontFamily: font.display, fontSize: 16, color: color.ink900 }}>
             {verdictError.title}
@@ -574,12 +577,9 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
               autoComplete="off"
               spellCheck={false}
               style={{
+                ...inputStyle,
                 minHeight: 48,
                 padding: `0 ${space.md}px`,
-                border: border.structural,
-                borderRadius: radius.card,
-                background: color.paper2,
-                color: color.ink900,
                 fontFamily: font.mono,
                 fontSize: 13,
               }}

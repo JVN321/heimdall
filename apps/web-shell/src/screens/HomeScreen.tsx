@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { Button, Card, Icon, Pill, ProgressBar, color, typeScale } from "@resort/ui";
+import { Button, Card, Icon, Pill, ProgressBar, border, color, glass, typeScale } from "@resort/ui";
 
 import type { Account, AccountRole, Property } from "../lib/auth.js";
 import { fetchHomeSummary, homeQueryKey, nextReservation, tierProgress } from "../lib/home.js";
@@ -112,7 +112,14 @@ export function HomeScreen({
 
       {summary ? (
         <>
-          <Card style={{ display: "grid", gap: 10 }}>
+          <Card
+            style={{
+              display: "grid",
+              gap: 10,
+              border: border.structural,
+              background: `radial-gradient(120% 150% at 100% 0%, var(--hd-yellow-wash), transparent 58%), ${glass.background}`,
+            }}
+          >
             <div className="hd-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
               <div>
                 <p style={typeScale.eyebrow}>Points balance</p>
@@ -211,7 +218,7 @@ export function HomeScreen({
               <p style={{ ...typeScale.sectionTitle, fontSize: 19 }}>
                 {cap === null
                   ? "No daily cap set"
-                  : `${moneyFormat.format((cap - spent) / 100)} left today`}
+                  : `${moneyFormat.format(Math.max(0, cap - spent) / 100)} left today`}
               </p>
               {cap !== null ? (
                 <ProgressBar

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Icon, ThemeToggle, Wordmark, color, font } from "@resort/ui";
+import { Button, Icon, ThemeToggle, Wordmark, color, font, radius, shadow } from "@resort/ui";
 
 import { fetchProperties, logout, shellQueryKeys, type Account } from "../lib/auth.js";
 import { useLiveEvents } from "../lib/events.js";
@@ -86,12 +86,16 @@ function RailNav({
                 gap: 10,
                 minHeight: 46,
                 padding: "0 12px",
-                border: `2px solid ${activeTab ? color.line : "transparent"}`,
-                background: activeTab ? color.ink900 : "transparent",
-                color: activeTab ? color.paper0 : color.ink900,
+                border: "1px solid transparent",
+                borderRadius: radius.soft,
+                background: activeTab
+                  ? "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 62%)"
+                  : "transparent",
+                color: activeTab ? "#14100A" : color.ink900,
                 fontFamily: font.body,
                 fontSize: 14,
                 fontWeight: activeTab ? 700 : 500,
+                boxShadow: activeTab ? shadow.gold : shadow.none,
                 textAlign: "left",
                 cursor: "pointer",
               }}
@@ -189,7 +193,8 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
               gap: 10,
               marginBottom: 14,
               padding: "10px 12px",
-              border: `2px solid ${theme.danger}`,
+              border: `1px solid ${theme.danger}`,
+              borderRadius: radius.soft,
               background: theme.dangerWash,
               fontSize: 13,
               color: theme.text,

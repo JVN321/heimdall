@@ -1,7 +1,23 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { Button, Icon, Pill, Sheet, ThemeToggle, color, font } from "@resort/ui";
+import {
+  Button,
+  Icon,
+  Pill,
+  Sheet,
+  ThemeToggle,
+  authHeaders,
+  border,
+  clearSessionToken,
+  color,
+  font,
+  getApiBase,
+  glass,
+  radius,
+  setRuntimeApiBase,
+  shadow,
+} from "@resort/ui";
 
 import {
   changePassword,
@@ -26,32 +42,31 @@ type ConnectionTest = {
 };
 
 /**
- * Native-only connection panel. The bundled APK is offline by design, so the
- * operator can point it at a reachable `/graphql` (usually the emulator host,
- * http://10.0.2.2:3000) and verify it before trusting the app. The probe shows
- * the real HTTP status; it never claims success it did not observe.
+ * Native-only connection panel. The bundled APK ships its own web root, so the
+ * operator points it at a reachable BFF (the emulator host by default) and the
+ * shared runtime resolver repoints every GraphQL call and the SSE stream. The
+ * probe runs a real query and reports the observed HTTP status.
  */
 function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
-  const [savedBase, setSavedBase] = useState<string>(() => bridge.getApiBase?.() ?? "");
-  const [draft, setDraft] = useState<string>(savedBase);
+  const sameOrigin = typeof window === "undefined" ? "" : window.location.origin;
+  const [savedBase, setSavedBase] = useState<string>(
+    () => getApiBase() || bridge.getApiBase?.() || "",
+  );
+  const [draft, setDraft] = useState(savedBase);
   const [test, setTest] = useState<ConnectionTest>({ status: "idle", detail: "" });
 
   const trimmedDraft = draft.trim();
-  const sameOrigin = typeof window === "undefined" ? "" : window.location.origin;
   const effectiveBase = (trimmedDraft.length > 0 ? trimmedDraft : savedBase || sameOrigin).replace(
     /\/+$/,
     "",
   );
 
-  const openServer = (): void => {
-    const stored = bridge.setApiBase?.(trimmedDraft.length > 0 ? trimmedDraft : null) ?? null;
-    setSavedBase(stored ?? "");
-    // Loading the shell from the target origin makes /graphql, the SSE stream
-    // and the session cookie same-origin again — this is the only override that
-    // actually repoints the app (the probe alone does not).
-    const target =
-      trimmedDraft.length > 0 ? trimmedDraft.replace(/\/+$/, "") : window.location.origin;
-    window.location.href = target;
+  const applyServer = (): void => {
+    const stored = setRuntimeApiBase(trimmedDraft.length > 0 ? trimmedDraft : null);
+    setSavedBase(stored);
+    // A token minted by the old origin must not travel to a new one.
+    clearSessionToken();
+    window.location.reload();
   };
 
   const testConnection = async (): Promise<void> => {
@@ -63,13 +78,23 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
     try {
       const response = await fetch(`${effectiveBase}/graphql`, {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: "{\"query\":\"{__typename}\"}",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          ...authHeaders(),
+        },
+        body: JSON.stringify({ query: "{ properties { id name } }" }),
       });
+      const body = (await response.json().catch(() => null)) as {
+        data?: { properties?: unknown[] };
+        errors?: { message?: string }[];
+      } | null;
+      const count = body?.data?.properties?.length ?? 0;
+      const graphQlError = body?.errors?.[0]?.message;
       const suffix = response.statusText.length > 0 ? ` ${response.statusText}` : "";
       setTest({
-        status: response.ok ? "ok" : "fail",
-        detail: `HTTP ${response.status}${suffix}`,
+        status: response.ok && graphQlError === undefined ? "ok" : "fail",
+        detail: graphQlError ?? `HTTP ${response.status}${suffix} · ${count} properties`,
       });
     } catch (error) {
       setTest({
@@ -86,7 +111,7 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
     <section aria-labelledby="account-connection" style={{ display: "grid", gap: 8 }}>
       <h3
         id="account-connection"
-        style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase" }}
+        style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: color.ink400 }}
       >
         Connection
       </h3>
@@ -97,7 +122,7 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
         </code>
       </p>
       <label style={{ display: "grid", gap: 4, fontSize: 11, color: color.ink600 }}>
-        Open from
+        BFF origin
         <input
           type="url"
           inputMode="url"
@@ -105,13 +130,14 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
           autoCorrect="off"
           spellCheck={false}
           value={draft}
-          placeholder="http://10.0.2.2:3000"
+          placeholder="http://10.0.2.2:4001"
           onChange={(event) => setDraft(event.target.value)}
           style={{
             minHeight: 44,
             padding: "8px 12px",
-            border: `2px solid ${color.line}`,
-            background: color.paper2,
+            border: border.glass,
+            borderRadius: radius.soft,
+            background: "var(--hd-glass)",
             color: color.ink900,
             fontFamily: font.body,
             fontSize: 14,
@@ -119,8 +145,8 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
         />
       </label>
       <div style={{ display: "flex", gap: 8 }}>
-        <Button type="button" variant="ghost" onClick={openServer} style={{ flex: 1 }}>
-          Use this server
+        <Button type="button" variant="ghost" onClick={applyServer} style={{ flex: 1 }}>
+          Apply &amp; reload
         </Button>
         <Button
           type="button"
@@ -133,8 +159,8 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
         </Button>
       </div>
       <p style={{ margin: 0, fontSize: 11, color: color.ink400, lineHeight: 1.45 }}>
-        Opens the shell from that origin so /graphql, SSE and the session cookie are same-origin.
-        Test connection only probes the server.
+        Applies to every GraphQL call and the live SSE stream, then reloads. The app signs in again
+        with a bearer token, so the bundled APK works without a dev server.
       </p>
       {test.status !== "idle" ? (
         <p role="status" style={{ margin: 0, fontSize: 12, color: testColor }}>
@@ -160,11 +186,13 @@ function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNod
 const fieldStyle = {
   minHeight: 48,
   padding: "8px 12px",
-  border: `2px solid ${color.line}`,
-  background: color.paper2,
+  border: border.glass,
+  borderRadius: radius.soft,
+  background: "var(--hd-glass)",
   color: color.ink900,
   fontFamily: font.body,
   fontSize: 14,
+  boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.28)",
 } as const;
 
 function ProfileSecurity({ account }: { account: Account }) {
@@ -319,8 +347,12 @@ export function AccountSheet({
           alignItems: "center",
           gap: 12,
           padding: 14,
-          border: `2px solid ${color.line}`,
-          background: color.paper1,
+          border: border.glass,
+          borderRadius: radius.card,
+          background: glass.background,
+          backdropFilter: glass.backdropFilter,
+          WebkitBackdropFilter: glass.WebkitBackdropFilter,
+          boxShadow: shadow.raised,
         }}
       >
         <div
@@ -329,12 +361,14 @@ export function AccountSheet({
             height: 48,
             display: "grid",
             placeItems: "center",
-            background: color.ink900,
-            color: color.paper0,
+            borderRadius: radius.soft,
+            background: "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 62%)",
+            color: "#14100A",
             fontFamily: font.display,
             fontSize: 20,
-            fontWeight: 700,
+            fontWeight: 600,
             flexShrink: 0,
+            boxShadow: shadow.gold,
           }}
         >
           {account.displayName.slice(0, 1).toUpperCase()}
@@ -364,7 +398,7 @@ export function AccountSheet({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h3
             id="account-property"
-            style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase" }}
+            style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: color.ink400 }}
           >
             Property
           </h3>
@@ -387,15 +421,16 @@ export function AccountSheet({
                   gap: 10,
                   minHeight: 48,
                   padding: "0 12px",
-                  border: `2px solid ${active ? color.line : color.lineSoft}`,
-                  background: active ? color.paper2 : "transparent",
+                  border: active ? border.structural : border.glass,
+                  borderRadius: radius.soft,
+                  background: active ? "var(--hd-glass-strong)" : "transparent",
                   color: color.ink900,
                   textAlign: "left",
                   fontFamily: font.body,
                   fontSize: 14,
                   fontWeight: active ? 700 : 500,
                   cursor: canSwitchProperties ? "pointer" : "not-allowed",
-                  boxShadow: active ? `2px 2px 0 ${color.line}` : "none",
+                  boxShadow: active ? shadow.pressed : shadow.none,
                 }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -418,12 +453,12 @@ export function AccountSheet({
         <div>
           <h3
             id="account-theme"
-            style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase" }}
+            style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: color.ink400 }}
           >
             Appearance
           </h3>
           <p style={{ margin: "2px 0 0", fontSize: 12, color: color.ink600 }}>
-            Paper is the default. Night keeps the same geometry.
+            Night is the default. Ivory keeps the same geometry.
           </p>
         </div>
         <ThemeToggle />
@@ -435,10 +470,10 @@ export function AccountSheet({
 
       <section style={{ display: "grid", gap: 8 }}>
         <Button
-          variant="ghost"
+          variant="danger"
           onClick={onSignOut}
           disabled={signingOut}
-          style={{ width: "100%", color: color.red, borderColor: color.red }}
+          style={{ width: "100%" }}
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </Button>

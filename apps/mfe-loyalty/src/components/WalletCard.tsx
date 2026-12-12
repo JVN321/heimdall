@@ -3,7 +3,7 @@ import { Card, Icon, Pill, ProgressBar } from "@resort/ui";
 import type { Wallet } from "../lib/api.js";
 import { formatPoints, formatTier } from "../lib/format.js";
 import { tierProgress } from "../lib/tier.js";
-import { color, font, space, type } from "../theme.js";
+import { color, font, glass, shadow, space, type } from "../theme.js";
 
 export type WalletCardProps = {
   wallet: Wallet;
@@ -24,7 +24,16 @@ export function WalletCard({ wallet, propertyName }: WalletCardProps) {
       role="group"
       aria-label={`${propertyName ?? "Resort group"} points balance`}
       padding={space.lg}
-      style={{ display: "grid", gap: space.md, minWidth: 0 }}
+      style={{
+        display: "grid",
+        gap: space.md,
+        minWidth: 0,
+        // Gold hairline is the one emphasis border on the screen: this card is
+        // the member's balance, everything below it is a quiet glass row.
+        border: `1px solid ${color.line}`,
+        background: `radial-gradient(120% 130% at 90% -20%, rgba(201, 168, 106, 0.16), transparent 58%), ${glass.background}`,
+        boxShadow: shadow.raised,
+      }}
     >
       <div
         style={{
@@ -35,7 +44,7 @@ export function WalletCard({ wallet, propertyName }: WalletCardProps) {
         }}
       >
         <p style={{ ...type.eyebrow, display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Icon name="wallet" size={16} />
+          <Icon name="wallet" size={16} color={color.yellow} />
           Points balance
         </p>
         <Pill tone="ink">{formatTier(wallet.tier)}</Pill>
@@ -47,9 +56,9 @@ export function WalletCard({ wallet, propertyName }: WalletCardProps) {
           style={{
             fontFamily: font.display,
             fontSize: 16,
-            fontWeight: 600,
+            fontWeight: 500,
             letterSpacing: 0,
-            color: color.ink600,
+            color: color.ink400,
           }}
         >
           pts
@@ -58,7 +67,7 @@ export function WalletCard({ wallet, propertyName }: WalletCardProps) {
 
       <ProgressBar
         value={progress.progressPct / 100}
-        tone={nextTier ? "blue" : "green"}
+        tone="yellow"
         label="Tier progress"
         valueText={`${progress.progressPct}%`}
       />

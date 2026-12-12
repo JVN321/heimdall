@@ -16,8 +16,9 @@ export function meterStatus(limits: PlayLimits, percent: number): MeterStatus {
   if (limits.locked) return { word: "Locked", tone: "red", bar: "red" };
   if (isCapReached(limits)) return { word: "Cap reached", tone: "red", bar: "red" };
   if (limits.dailyCapCents === null) return { word: "No cap", tone: "quiet", bar: "ink" };
+  // Progress is champagne gold on the glass track; red is reserved for a lock.
   if (percent >= 80) return { word: "Near cap", tone: "yellow", bar: "yellow" };
-  return { word: "Within limit", tone: "blue", bar: "blue" };
+  return { word: "Within limit", tone: "blue", bar: "yellow" };
 }
 
 /**
@@ -55,7 +56,7 @@ export function SpendMeter({ limits }: { limits: PlayLimits }) {
         <ProgressBar
           value={hasCap ? Math.min(100, Math.max(0, percent)) / 100 : 0}
           tone={status.bar}
-          height={14}
+          height={16}
           label="Spent today against the group-wide cap"
           valueText={
             hasCap
@@ -79,8 +80,8 @@ export function SpendMeter({ limits }: { limits: PlayLimits }) {
             style={{
               margin: "2px 0 0",
               fontFamily: "inherit",
-              fontSize: 18,
-              fontWeight: 700,
+              fontSize: 20,
+              fontWeight: 600,
               fontVariantNumeric: "tabular-nums",
               color: palette.ink,
             }}
@@ -94,8 +95,8 @@ export function SpendMeter({ limits }: { limits: PlayLimits }) {
             style={{
               margin: "2px 0 0",
               fontFamily: "inherit",
-              fontSize: 18,
-              fontWeight: 700,
+              fontSize: 20,
+              fontWeight: 600,
               fontVariantNumeric: "tabular-nums",
               color: palette.ink,
             }}

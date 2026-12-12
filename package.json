@@ -43,7 +43,9 @@
     "smoke:features": "node scripts/smoke-features.mjs",
     "test:mobile": "pnpm --filter @resort/mobile test",
     "test:all": "bash scripts/test-all.sh",
-    "smoke:admin": "node scripts/e2e-admin.mjs"
+    "smoke:admin": "node scripts/e2e-admin.mjs",
+    "verify:wiring": "node scripts/verify-wiring.mjs",
+    "diagram:arch": "node scripts/gen-architecture-diagram.mjs"
   },
   "dependencies": {
     "@resort/core": "workspace:*"

@@ -156,7 +156,10 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
                   >
                     {perk.name}
                   </strong>
-                  <Pill style={{ alignSelf: "start", maxWidth: "100%", letterSpacing: "0.04em" }}>
+                  <Pill
+                    tone={short ? "quiet" : "yellow"}
+                    style={{ alignSelf: "start", maxWidth: "100%", letterSpacing: "0.04em" }}
+                  >
                     {formatPoints(perk.pointCost)} pts
                   </Pill>
                   <Button

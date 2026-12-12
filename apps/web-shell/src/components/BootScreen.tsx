@@ -1,11 +1,11 @@
-import { BrandMark, Button, color, font } from "@resort/ui";
+import { BrandMark, Button, border, color, font, glass, radius, shadow } from "@resort/ui";
 
 const centered = {
   minHeight: "100dvh",
   display: "grid" as const,
   placeItems: "center" as const,
   padding: 24,
-  background: color.paper0,
+  background: "transparent",
   color: color.ink900,
 };
 
@@ -19,11 +19,12 @@ export function BootScreen() {
       >
         <BrandMark size={56} />
         <p
+          className="hd-gold-text"
           style={{
             margin: 0,
             fontFamily: font.display,
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             letterSpacing: "0.18em",
           }}
         >
@@ -50,9 +51,12 @@ export function BootFailure({ message, isRetrying, onRetry }: BootFailureProps) 
         style={{
           width: "100%",
           maxWidth: 440,
-          border: `2px solid ${color.line}`,
-          background: color.paper2,
-          boxShadow: `4px 4px 0 ${color.line}`,
+          border: border.structural,
+          borderRadius: radius.card,
+          background: glass.background,
+          backdropFilter: glass.backdropFilter,
+          WebkitBackdropFilter: glass.WebkitBackdropFilter,
+          boxShadow: shadow.raised,
           padding: "26px 22px",
           display: "flex",
           flexDirection: "column",

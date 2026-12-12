@@ -14,7 +14,7 @@ import type {
 } from "../lib/api.js";
 import { formatDateTime, formatMoney, toDateTimeLocal } from "../lib/format.js";
 import { describeError } from "../lib/graphql.js";
-import { color, font, inputStyle, space, type } from "../theme.js";
+import { border, color, font, inputStyle, radius, space, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type VenuesSectionProps = {
@@ -353,11 +353,11 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
                 key={show.id}
                 style={{
                   display: "grid",
-                  gap: 4,
-                  border: `1px solid ${color.lineSoft}`,
-                  borderRadius: 2,
-                  background: color.paper2,
-                  padding: "10px 12px",
+                  gap: 6,
+                  border: border.hairline,
+                  borderRadius: radius.soft,
+                  background: "rgba(255, 255, 255, 0.035)",
+                  padding: "12px 14px",
                   minWidth: 0,
                 }}
               >
@@ -593,7 +593,7 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
         style={{
           display: "grid",
           gap: 9,
-          borderTop: `1px solid ${color.lineSoft}`,
+          borderTop: border.hairline,
           paddingTop: space.md,
         }}
       >

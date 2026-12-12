@@ -59,15 +59,27 @@ function readCookie(header: string | null, name: string): string | null {
   return null;
 }
 
+/** Native clients cannot rely on a cross-site cookie, so they send a bearer. */
+function readBearer(header: string | null): string | null {
+  if (!header) return null;
+  const [scheme, ...rest] = header.trim().split(/\s+/);
+  if (scheme?.toLowerCase() !== "bearer") return null;
+  return rest.join(" ").length > 0 ? rest.join(" ") : null;
+}
+
 /**
- * The session cookie only contributes an account id. Role and property scope
+ * The session token only contributes an account id. Role and property scope
  * are re-read from Postgres, so a stale or forged claim can never escalate.
+ * The signed token is accepted from the HttpOnly cookie (browser) or the
+ * Authorization header (bundled native client) — never trusted for role.
  */
 export async function buildGraphQLContext(
   server: YogaServerContext,
   request: Request,
 ): Promise<GraphQLContext> {
-  const token = readCookie(request.headers.get("cookie"), SESSION_COOKIE_NAME);
+  const token =
+    readBearer(request.headers.get("authorization")) ??
+    readCookie(request.headers.get("cookie"), SESSION_COOKIE_NAME);
   const claims = token ? verifySession(token, server.config.SESSION_SECRET) : null;
   const account = claims ? await findAccount(server.db, claims.accountId) : null;
 

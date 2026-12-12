@@ -7,8 +7,11 @@ import {
   Pill,
   ThemeToggle,
   Wordmark,
+  border,
   color,
   font,
+  glass,
+  radius,
   shadow,
 } from "@resort/ui";
 import type { IconName } from "@resort/ui";
@@ -43,9 +46,55 @@ const DEMO_ICON: Record<string, IconName> = {
   Group: "shield",
 };
 
+/** The shared smoked-glass recipe for the whole sign-in page. */
+const glassPanel = {
+  border: border.glass,
+  borderRadius: radius.card,
+  background: glass.background,
+  backdropFilter: glass.backdropFilter,
+  WebkitBackdropFilter: glass.WebkitBackdropFilter,
+  boxShadow: shadow.raised,
+} as const;
+
+/** Two soft radial gold layers; light does the decorating, not shapes. */
+function GoldGlow() {
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          right: -80,
+          top: -110,
+          width: 300,
+          height: 300,
+          borderRadius: radius.pill,
+          background:
+            "radial-gradient(circle, var(--hd-yellow-wash) 0%, var(--hd-yellow-wash) 26%, transparent 70%)",
+          filter: "blur(2px)",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: -90,
+          bottom: -140,
+          width: 340,
+          height: 340,
+          borderRadius: radius.pill,
+          background:
+            "radial-gradient(circle, var(--hd-yellow-wash) 0%, var(--hd-yellow-wash) 22%, transparent 72%)",
+          filter: "blur(16px)",
+          opacity: 0.8,
+        }}
+      />
+    </div>
+  );
+}
+
 /**
- * The poster is the landing art on sign-in. Sign-up needs the room for four
- * fields, so it keeps only the wordmark — still the page's h1, just compact.
+ * The poster is the landing art on sign-in — a noir hero panel with the wordmark
+ * and one headline. Sign-up needs the room for four fields, so it keeps only the
+ * wordmark row — still the page's h1, just compact.
  */
 function Poster({ compact }: { compact: boolean }) {
   if (compact) {
@@ -53,17 +102,16 @@ function Poster({ compact }: { compact: boolean }) {
       <section
         aria-labelledby="login-brand"
         style={{
+          ...glassPanel,
           position: "relative",
           overflow: "hidden",
-          background: color.paper1,
-          border: `2px solid ${color.line}`,
-          boxShadow: shadow.raised,
           padding: "10px 14px",
           display: "flex",
           alignItems: "center",
           gap: 10,
         }}
       >
+        <GoldGlow />
         <h1
           id="login-brand"
           style={{
@@ -100,76 +148,50 @@ function Poster({ compact }: { compact: boolean }) {
     <section
       aria-labelledby="login-brand"
       style={{
+        ...glassPanel,
         position: "relative",
         overflow: "hidden",
-        background: color.paper1,
-        border: `2px solid ${color.line}`,
-        boxShadow: shadow.raised,
-        padding: "20px 18px",
-        minHeight: 170,
+        padding: "26px 22px",
+        minHeight: 240,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        gap: 12,
+        gap: 18,
       }}
     >
-      {/* Bauhaus poster: circle, square, triangle. Decorative only. */}
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        <div
-          style={{
-            position: "absolute",
-            right: -46,
-            top: -48,
-            width: 132,
-            height: 132,
-            borderRadius: 999,
-            background: color.red,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            right: -26,
-            bottom: 66,
-            width: 62,
-            height: 62,
-            background: color.blue,
-            transform: "rotate(-8deg)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            right: -18,
-            bottom: -14,
-            width: 0,
-            height: 0,
-            borderLeft: "38px solid transparent",
-            borderRight: "38px solid transparent",
-            borderBottom: `46px solid ${color.yellow}`,
-          }}
-        />
-      </div>
+      <GoldGlow />
 
-      <div style={{ position: "relative", display: "grid", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <BrandMark size={38} />
+      <div style={{ position: "relative", display: "grid", gap: 18 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+          <BrandMark size={40} />
           <Wordmark size={20} />
         </div>
         <div>
-          <p style={{ margin: 0, fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: color.ink600 }}>
+          <p
+            style={{
+              margin: 0,
+              fontFamily: font.body,
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              color: color.gold,
+            }}
+          >
             Aurelia Resorts
           </p>
           <h1
             id="login-brand"
             style={{
-              margin: "6px 0 0",
+              margin: "8px 0 0",
               fontFamily: font.display,
-              fontSize: "clamp(26px, 7vw, 38px)",
-              lineHeight: 0.98,
-              letterSpacing: "-0.03em",
-              fontWeight: 700,
-              maxWidth: 300,
+              fontSize: "clamp(28px, 7.4vw, 44px)",
+              lineHeight: 1.02,
+              letterSpacing: "-0.035em",
+              fontWeight: 600,
+              fontStyle: "normal",
+              color: color.ink900,
+              maxWidth: 320,
             }}
           >
             The watchman for your points.
@@ -181,9 +203,9 @@ function Poster({ compact }: { compact: boolean }) {
         style={{
           position: "relative",
           margin: 0,
-          maxWidth: 250,
+          maxWidth: 260,
           fontSize: 12.5,
-          lineHeight: 1.5,
+          lineHeight: 1.55,
           color: color.ink600,
         }}
       >
@@ -259,6 +281,7 @@ export function LoginScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [hoveredDemo, setHoveredDemo] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
 
@@ -353,7 +376,7 @@ export function LoginScreen() {
         alignItems: "center",
         justifyContent: "center",
         padding: isSignup ? "10px 16px 14px" : "12px 16px 20px",
-        background: color.paper0,
+        background: "transparent",
         color: color.ink900,
       }}
     >
@@ -371,9 +394,7 @@ export function LoginScreen() {
           <section
             aria-labelledby="login-form-title"
             style={{
-              border: `2px solid ${color.line}`,
-              background: color.paper2,
-              boxShadow: shadow.raised,
+              ...glassPanel,
               padding: isSignup ? 16 : 18,
               display: "flex",
               flexDirection: "column",
@@ -398,8 +419,9 @@ export function LoginScreen() {
                     margin: "5px 0 0",
                     fontFamily: font.display,
                     fontSize: 24,
-                    letterSpacing: "-0.02em",
-                    fontWeight: 700,
+                    letterSpacing: "-0.03em",
+                    fontWeight: 600,
+                    fontStyle: "normal",
                   }}
                 >
                   {isSignup ? "Create your account" : "Welcome back."}
@@ -425,49 +447,56 @@ export function LoginScreen() {
                 <Pill tone="quiet">{DEMO_PASSWORD}</Pill>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                {demoAccounts.map((account) => (
-                  <button
-                    key={account.email}
-                    type="button"
-                    onClick={() => useDemoAccount(account.email)}
-                    disabled={pending}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "flex-start",
-                      justifyContent: "center",
-                      gap: 1,
-                      minHeight: 48,
-                      padding: "5px 10px",
-                      border: `2px solid ${color.line}`,
-                      background: color.paper1,
-                      color: color.ink900,
-                      fontFamily: font.body,
-                      textAlign: "left",
-                      cursor: "pointer",
-                      boxShadow: `2px 2px 0 ${color.line}`,
-                      minWidth: 0,
-                    }}
-                  >
-                    <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                      <Icon name={DEMO_ICON[account.label] ?? "user"} size={15} />
-                      <span style={{ fontWeight: 700, fontSize: 13 }}>{account.label}</span>
-                    </span>
-                    <span
+                {demoAccounts.map((account) => {
+                  const hovered = hoveredDemo === account.email;
+                  return (
+                    <button
+                      key={account.email}
+                      type="button"
+                      onClick={() => useDemoAccount(account.email)}
+                      onMouseEnter={() => setHoveredDemo(account.email)}
+                      onMouseLeave={() => setHoveredDemo(null)}
+                      disabled={pending}
                       style={{
-                        fontSize: 10.5,
-                        lineHeight: 1.3,
-                        color: color.ink600,
-                        maxWidth: "100%",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "flex-start",
+                        justifyContent: "center",
+                        gap: 1,
+                        minHeight: 48,
+                        padding: "6px 11px",
+                        border: hovered ? border.structural : border.glass,
+                        borderRadius: radius.soft,
+                        background: hovered ? "var(--hd-glass-strong)" : "var(--hd-glass)",
+                        color: color.ink900,
+                        fontFamily: font.body,
+                        textAlign: "left",
+                        cursor: "pointer",
+                        boxShadow: hovered ? shadow.pressed : shadow.none,
+                        transition: "border-color 160ms ease-out, background 160ms ease-out, box-shadow 160ms ease-out",
+                        minWidth: 0,
                       }}
                     >
-                      {account.detail}
-                    </span>
-                  </button>
-                ))}
+                      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                        <Icon name={DEMO_ICON[account.label] ?? "user"} size={15} />
+                        <span style={{ fontWeight: 700, fontSize: 13 }}>{account.label}</span>
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          lineHeight: 1.3,
+                          color: color.ink600,
+                          maxWidth: "100%",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {account.detail}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

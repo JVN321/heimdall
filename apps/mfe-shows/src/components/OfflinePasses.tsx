@@ -5,6 +5,7 @@ import type { PillTone } from "@resort/ui";
 
 import type { OfflinePass } from "../lib/passes.js";
 import { formatDateTime, shortId } from "../lib/format.js";
+import { glassSurface } from "../lib/theme.js";
 import { PassMatrix } from "./PassMatrix.js";
 
 type OfflinePassesProps = {
@@ -86,9 +87,9 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
     <section
       aria-labelledby="offline-passes"
       style={{
-        border: border.structural,
+        ...glassSurface,
+        border: border.glass,
         borderRadius: radius.card,
-        background: color.paper2,
         boxShadow: shadow.raised,
         padding: space.xl,
       }}

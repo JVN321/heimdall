@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 
-import { color, font, palette, radius, shadow, themeCss } from "@resort/ui";
+import { color, font, glass, palette, radius, shadow, themeCss } from "@resort/ui";
 
 /**
  * Shell theme bridge.
  *
- * The real palette lives in `@resort/ui` (docs/12 §4). This file keeps the
- * legacy names the shell grew up with so a lane can migrate one component at a
- * time without a flag day; every value now points at a semantic token.
+ * The real palette lives in `@resort/ui` (docs/16-LUXURY-NOIR-DESIGN.md). This
+ * file keeps the legacy names the shell grew up with so a lane can migrate one
+ * component at a time; every value points at a semantic token.
  */
 export const theme = {
   bg: color.paper0,
@@ -19,7 +19,7 @@ export const theme = {
   muted: color.ink600,
   faint: color.ink400,
   gold: color.yellow,
-  goldBright: color.yellow,
+  goldBright: color.goldBright,
   goldWash: color.yellowWash,
   danger: color.red,
   dangerWash: color.redWash,
@@ -32,7 +32,7 @@ export const eyebrowStyle: CSSProperties = {
   fontFamily: font.body,
   fontSize: 10,
   fontWeight: 700,
-  letterSpacing: 3,
+  letterSpacing: "0.16em",
   textTransform: "uppercase",
   color: color.ink400,
 };
@@ -42,7 +42,7 @@ export const fieldLabelStyle: CSSProperties = {
   marginBottom: 6,
   fontSize: 10,
   fontWeight: 700,
-  letterSpacing: 1.4,
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
   color: color.ink400,
 };
@@ -50,48 +50,51 @@ export const fieldLabelStyle: CSSProperties = {
 export const inputStyle: CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
-  minHeight: 48,
-  padding: "10px 13px",
-  borderRadius: radius.card,
-  border: `2px solid ${color.line}`,
-  background: color.paper2,
+  minHeight: 50,
+  padding: "11px 14px",
+  borderRadius: 14,
+  border: `1px solid ${color.lineSoft}`,
+  background: "rgba(255, 255, 255, 0.04)",
   color: color.ink900,
   fontSize: 15,
   fontFamily: font.body,
+  boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.28)",
 };
 
 export const selectStyle: CSSProperties = {
   ...inputStyle,
-  padding: "8px 12px",
+  padding: "9px 13px",
   fontSize: 14,
   cursor: "pointer",
 };
 
 export const cardStyle: CSSProperties = {
-  border: `2px solid ${color.line}`,
+  border: `1px solid ${color.lineSoft}`,
   borderRadius: radius.card,
-  background: color.paper2,
+  background: glass.background,
+  backdropFilter: glass.backdropFilter,
+  WebkitBackdropFilter: glass.WebkitBackdropFilter,
   boxShadow: shadow.raised,
-  padding: 16,
+  padding: 18,
 };
 
 export const mutedStyle: CSSProperties = {
   margin: 0,
   color: color.ink600,
   fontSize: 14,
-  lineHeight: 1.5,
+  lineHeight: 1.55,
 };
 
 export const paletteValues = palette;
 
 /**
- * Layout rules that cannot be expressed with inline styles: the mobile tab bar,
- * the desktop rail, safe-area insets and the responsive frame.
+ * Layout rules that cannot be expressed with inline styles: the floating mobile
+ * dock, the desktop rail, safe-area insets, glass app bar and the frame.
  */
 export const shellCss = `
 .hd-shell {
   min-height: 100dvh;
-  background: var(--hd-paper-0);
+  background: transparent;
   color: var(--hd-ink-900);
   display: flex;
   flex-direction: column;
@@ -99,23 +102,26 @@ export const shellCss = `
 .hd-shell-main {
   flex: 1;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 16px 16px calc(84px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(104px + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 .hd-appbar {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 2px solid var(--hd-line);
-  background: var(--hd-paper-0);
+  border-bottom: 1px solid var(--hd-line-soft);
+  background: rgba(8, 8, 11, 0.62);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
 }
+[data-theme="light"] .hd-appbar { background: rgba(245, 240, 232, 0.66); }
 .hd-appbar-inner {
-  max-width: 1200px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 8px 16px;
-  min-height: 56px;
+  padding: 9px 16px;
+  min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -124,22 +130,27 @@ export const shellCss = `
 }
 .hd-tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 30;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  border-top: 2px solid var(--hd-line);
-  background: var(--hd-paper-2);
-  padding-bottom: env(safe-area-inset-bottom);
+  border: 1px solid var(--hd-line-soft);
+  border-radius: 22px;
+  background: rgba(13, 13, 18, 0.72);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  overflow: hidden;
 }
+[data-theme="light"] .hd-tabbar { background: rgba(255, 255, 255, 0.72); }
 .hd-tab {
-  min-height: 60px;
+  min-height: 58px;
   border: none;
   background: transparent;
-  color: var(--hd-ink-600);
+  color: var(--hd-ink-400);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -147,23 +158,26 @@ export const shellCss = `
   gap: 3px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   cursor: pointer;
-  padding: 6px 2px;
+  padding: 7px 2px;
+  transition: color 140ms;
 }
 .hd-tab[aria-current="page"] { color: var(--hd-ink-900); }
 .hd-tab[aria-current="page"] .hd-tab-mark {
-  background: var(--hd-ink-900);
-  color: var(--hd-paper-0);
+  background: linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 62%);
+  color: #14100a;
+  box-shadow: 0 8px 22px -10px rgba(201, 168, 106, 0.7);
 }
 .hd-tab-mark {
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 40px;
   height: 26px;
-  border-radius: 2px;
+  border-radius: 10px;
   color: inherit;
+  transition: background 140ms, box-shadow 140ms;
 }
 .hd-rail { display: none; }
 .hd-grid { display: grid; gap: 16px; }
@@ -172,8 +186,12 @@ export const shellCss = `
 .hd-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hd-hide-mobile { display: none; }
 @media (min-width: 900px) {
-  .hd-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .hd-shell-main { padding: 28px 32px 48px; }
+  .hd-shell {
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .hd-shell-main { padding: 30px 34px 56px; }
   .hd-appbar { grid-column: 2; }
   .hd-tabbar { display: none; }
   .hd-rail {
@@ -184,14 +202,17 @@ export const shellCss = `
     top: 0;
     height: 100dvh;
     box-sizing: border-box;
-    border-right: 2px solid var(--hd-line);
-    background: var(--hd-paper-1);
-    padding: 20px 14px;
+    border-right: 1px solid var(--hd-line-soft);
+    background: rgba(13, 13, 18, 0.55);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    padding: 22px 14px;
     grid-row: 1 / span 2;
   }
+  [data-theme="light"] .hd-rail { background: rgba(255, 255, 255, 0.46); }
   .hd-hide-mobile { display: block; }
   .hd-hide-desktop { display: none; }
-  .hd-split { grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); align-items: start; }
+  .hd-split { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hd-tab, .hd-card, * { transition: none !important; animation: none !important; }

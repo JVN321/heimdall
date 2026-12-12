@@ -124,6 +124,28 @@ const AccountType = builder.objectRef<AuthenticatedAccount>("Account").implement
   }),
 });
 
+type AuthSessionView = { token: string; account: AuthenticatedAccount };
+
+const AuthSessionType = builder.objectRef<AuthSessionView>("AuthSession").implement({
+  fields: (t) => ({
+    token: t.exposeString("token"),
+    account: t.field({ type: AccountType, resolve: (session) => session.account }),
+  }),
+});
+
+/** Sign a session and attach the browser cookie; returns the token for natives. */
+function startSession(context: GraphQLContext, account: AuthenticatedAccount): string {
+  const claims: SessionClaims = {
+    accountId: account.id,
+    role: account.role,
+    propertyId: account.propertyId,
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+  };
+  const token = signSession(claims, context.config.SESSION_SECRET);
+  context.cookies.push(sessionCookie(token, SESSION_TTL_SECONDS));
+  return token;
+}
+
 const TeamMemberType = builder.objectRef<TeamMember>("TeamMember").implement({
   fields: (t) => ({
     id: t.exposeID("id"),
@@ -615,16 +637,24 @@ builder.mutationType({
         run(async () => {
           const account = await authenticate(context.db, args.email, args.password);
           if (!account) throw apiError("unauthorized", "Invalid email or password");
-
-          const claims: SessionClaims = {
-            accountId: account.id,
-            role: account.role,
-            propertyId: account.propertyId,
-            exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-          };
-          const token = signSession(claims, context.config.SESSION_SECRET);
-          context.cookies.push(sessionCookie(token, SESSION_TTL_SECONDS));
+          startSession(context, account);
           return account;
+        }),
+    }),
+
+    loginWithToken: t.field({
+      type: AuthSessionType,
+      description:
+        "Native sign-in. Returns the signed session token as well as setting the cookie, so a client on a different origin can use `Authorization: Bearer`.",
+      args: {
+        email: t.arg.string({ required: true }),
+        password: t.arg.string({ required: true }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = await authenticate(context.db, args.email, args.password);
+          if (!account) throw apiError("unauthorized", "Invalid email or password");
+          return { token: startSession(context, account), account };
         }),
     }),
 
@@ -652,16 +682,28 @@ builder.mutationType({
             password: args.password,
             displayName: args.displayName,
           });
-
-          const claims: SessionClaims = {
-            accountId: account.id,
-            role: account.role,
-            propertyId: account.propertyId,
-            exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-          };
-          const token = signSession(claims, context.config.SESSION_SECRET);
-          context.cookies.push(sessionCookie(token, SESSION_TTL_SECONDS));
+          startSession(context, account);
           return account;
+        }),
+    }),
+
+    signUpWithToken: t.field({
+      type: AuthSessionType,
+      description:
+        "Native guest sign-up. Creates a GUEST in the demo group and returns a bearer session token as well as the cookie.",
+      args: {
+        email: t.arg.string({ required: true }),
+        password: t.arg.string({ required: true }),
+        displayName: t.arg.string({ required: true }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = await registerGuest(context.db, {
+            email: args.email,
+            password: args.password,
+            displayName: args.displayName,
+          });
+          return { token: startSession(context, account), account };
         }),
     }),
 

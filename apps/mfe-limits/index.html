@@ -1,12 +1,173 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#FBF8F2" />
+    <meta name="theme-color" content="#08080B" />
     <title>Heimdall · Play Limits</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@300;400;500;600;700&display=swap"
+    />
+    <!-- Compact mirror of packages/ui/src/tokens.ts themeCss for standalone dev. -->
+    <style>
+      :root,
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --hd-paper-0: #08080b;
+        --hd-paper-1: #0d0d12;
+        --hd-paper-2: rgba(255, 255, 255, 0.055);
+        --hd-ink-900: #f4efe6;
+        --hd-ink-600: #c9c2b6;
+        --hd-ink-400: #8e887d;
+        --hd-line: rgba(201, 168, 106, 0.38);
+        --hd-line-soft: rgba(255, 255, 255, 0.1);
+        --hd-glass: rgba(255, 255, 255, 0.055);
+        --hd-glass-strong: rgba(255, 255, 255, 0.09);
+        --hd-gold-bright: #ead6a8;
+        --hd-red: #e0716b;
+        --hd-red-wash: rgba(224, 113, 107, 0.14);
+        --hd-blue: #9cc4f0;
+        --hd-blue-wash: rgba(156, 196, 240, 0.14);
+        --hd-yellow: #c9a86a;
+        --hd-yellow-wash: rgba(201, 168, 106, 0.14);
+        --hd-green: #7bd3b4;
+        --hd-green-wash: rgba(123, 211, 180, 0.14);
+        --hd-scrim: rgba(4, 4, 7, 0.62);
+        --hd-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.1), rgba(13, 13, 18, 0.96) 46%, rgba(8, 8, 11, 0.99));
+      }
+      [data-theme="light"] {
+        color-scheme: light;
+        --hd-paper-0: #f5f0e8;
+        --hd-paper-1: #ede6da;
+        --hd-paper-2: rgba(255, 255, 255, 0.66);
+        --hd-ink-900: #17151a;
+        --hd-ink-600: #4e4a52;
+        --hd-ink-400: #857f8a;
+        --hd-line: rgba(23, 21, 26, 0.2);
+        --hd-line-soft: rgba(23, 21, 26, 0.1);
+        --hd-glass: rgba(255, 255, 255, 0.46);
+        --hd-glass-strong: rgba(255, 255, 255, 0.74);
+        --hd-gold-bright: #8a6a2b;
+        --hd-red: #b84a45;
+        --hd-red-wash: rgba(184, 74, 69, 0.1);
+        --hd-blue: #3d6b9e;
+        --hd-blue-wash: rgba(61, 107, 158, 0.1);
+        --hd-yellow: #9a7a35;
+        --hd-yellow-wash: rgba(154, 122, 53, 0.12);
+        --hd-green: #2f7a63;
+        --hd-green-wash: rgba(47, 122, 99, 0.1);
+        --hd-scrim: rgba(23, 21, 26, 0.4);
+        --hd-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.97), rgba(247, 243, 236, 0.98) 46%, rgba(240, 233, 222, 0.99));
+      }
+      html,
+      body {
+        background: var(--hd-paper-0);
+        color: var(--hd-ink-900);
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background-image:
+          radial-gradient(900px 560px at 92% -10%, rgba(201, 168, 106, 0.15), transparent 60%),
+          radial-gradient(760px 520px at -10% 20%, rgba(120, 118, 190, 0.09), transparent 58%);
+        background-attachment: fixed;
+        font-family: "Manrope", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      :focus-visible {
+        outline: 2px solid var(--hd-yellow);
+        outline-offset: 3px;
+      }
+      ::selection {
+        background: var(--hd-yellow);
+        color: #14100a;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: "Sora", "Manrope", Arial, sans-serif;
+        font-style: normal;
+      }
+      em,
+      i {
+        font-style: normal;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      .hd-eyebrow {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--hd-ink-400);
+        font-family: "Manrope", "Inter", Arial, sans-serif;
+      }
+      .hd-display {
+        font-family: "Sora", "Manrope", Arial, sans-serif;
+        letter-spacing: -0.035em;
+        font-style: normal;
+      }
+      .hd-card {
+        border: 1px solid var(--hd-line-soft);
+        border-radius: 18px;
+        background: linear-gradient(158deg, var(--hd-glass-strong), var(--hd-glass) 58%, rgba(255, 255, 255, 0.018));
+        backdrop-filter: blur(20px) saturate(150%);
+        -webkit-backdrop-filter: blur(20px) saturate(150%);
+        box-shadow: 0 24px 64px -30px rgba(0, 0, 0, 0.9), 0 2px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      }
+      .hd-hairline {
+        border: 1px solid var(--hd-line-soft);
+      }
+      .hd-tabular {
+        font-variant-numeric: tabular-nums;
+      }
+      .hd-no-scrollbar {
+        scrollbar-width: none;
+      }
+      .hd-no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .hd-sheet-enter {
+        animation: hd-sheet-in 220ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      @keyframes hd-sheet-in {
+        from {
+          transform: translateY(18px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
-  <body style="margin: 0; background: #FBF8F2; color: #14110D">
+  <body>
     <div id="root"></div>
   </body>
 </html>

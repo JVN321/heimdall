@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Icon, Pill, color, font, radius, shadow } from "@resort/ui";
+import { Icon, Pill, border, color, font, radius, shadow } from "@resort/ui";
 
 import {
   earnCategoryForKind,
@@ -9,7 +9,7 @@ import {
   type VenueKind,
 } from "../lib/api.js";
 import { formatMoney, formatPoints, venueKindLabel } from "../lib/format.js";
-import { eyebrowStyle } from "../lib/theme.js";
+import { eyebrowStyle, glassSurface } from "../lib/theme.js";
 
 type VenueCardProps = {
   show: Show;
@@ -22,12 +22,12 @@ type VenueCardProps = {
   onOpen: (show: Show) => void;
 };
 
-/** Geometry, not imagery: shape + primary colour names each category. */
-const KIND_MARK: Record<VenueKind, { background: string; shape: "square" | "circle" }> = {
-  SHOW: { background: color.blue, shape: "square" },
-  DINING: { background: color.yellow, shape: "circle" },
-  CABANA: { background: color.yellow, shape: "square" },
-  TABLE: { background: color.blue, shape: "circle" },
+/** One signal light per category; the label beside it names it. */
+const KIND_MARK: Record<VenueKind, string> = {
+  SHOW: color.blue,
+  DINING: color.yellow,
+  CABANA: color.yellow,
+  TABLE: color.blue,
 };
 
 function formatShowTime(value: string): string {
@@ -106,18 +106,18 @@ export function VenueCard({
       onClick={() => onOpen(show)}
       aria-label={label}
       style={{
+        ...glassSurface,
         display: "grid",
         alignContent: "start",
         gap: 6,
         minHeight: 104,
-        padding: 12,
+        padding: 14,
         textAlign: "left",
         fontFamily: font.body,
-        border: `2px solid ${color.line}`,
+        border: border.glass,
         borderRadius: radius.card,
-        background: color.paper2,
         color: color.ink900,
-        boxShadow: shadow.pressed,
+        boxShadow: shadow.raised,
         cursor: "pointer",
       }}
     >
@@ -125,12 +125,12 @@ export function VenueCard({
         <span
           aria-hidden="true"
           style={{
-            width: 14,
-            height: 14,
+            width: 8,
+            height: 8,
             flexShrink: 0,
-            background: mark.background,
-            borderRadius: mark.shape === "circle" ? "50%" : 0,
-            border: `1px solid ${color.line}`,
+            background: mark,
+            borderRadius: radius.pill,
+            boxShadow: `0 0 10px ${mark}`,
           }}
         />
         <span

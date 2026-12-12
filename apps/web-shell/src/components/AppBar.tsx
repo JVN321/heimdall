@@ -1,4 +1,4 @@
-import { BrandMark, Icon, ThemeToggle, color, font } from "@resort/ui";
+import { BrandMark, Icon, ThemeToggle, border, color, font, radius, shadow } from "@resort/ui";
 
 import type { Account, Property } from "../lib/auth.js";
 import type { LiveConnection } from "../lib/events.js";
@@ -86,9 +86,11 @@ export function AppBar({
               maxWidth: 176,
               minHeight: 44,
               padding: "0 10px",
-              border: `2px solid ${color.line}`,
-              borderRadius: 2,
-              background: color.paper2,
+              border: border.glass,
+              borderRadius: radius.soft,
+              background: "var(--hd-glass)",
+              backdropFilter: "blur(16px) saturate(140%)",
+              WebkitBackdropFilter: "blur(16px) saturate(140%)",
               color: color.ink900,
               fontFamily: font.body,
               fontSize: 12,
@@ -127,14 +129,15 @@ export function AppBar({
               minWidth: 44,
               minHeight: 44,
               padding: "0 10px",
-              border: `2px solid ${color.line}`,
-              borderRadius: 2,
-              background: color.ink900,
-              color: color.paper0,
+              border: border.glass,
+              borderRadius: radius.soft,
+              background: "var(--hd-glass)",
+              color: color.goldBright,
               fontFamily: font.display,
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: 15,
               cursor: "pointer",
+              boxShadow: shadow.pressed,
             }}
           >
             {account.displayName.slice(0, 1).toUpperCase()}
