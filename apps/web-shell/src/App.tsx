@@ -1,45 +1,39 @@
-import { Button } from "@resort/ui";
+import { useQuery } from "@tanstack/react-query";
+
+import { BootFailure, BootScreen } from "./components/BootScreen.js";
+import { LoginScreen } from "./components/LoginScreen.js";
+import { fetchMe, shellQueryKeys } from "./lib/auth.js";
+import { describeError } from "./lib/graphql.js";
+import { Shell } from "./shell/Shell.js";
 
 /**
- * P0 shell: layout only. MF2 host config + routing + SSE listener land in P5.
- * It renders without any remote, which is exactly what the error boundary will
- * protect later.
+ * Boot gate: `me` is the single source of truth for the session.
+ *
+ * `retry: false` is deliberate — a down BFF must settle on one error card with
+ * a manual retry, never a refetch loop. A signed-in account with a failed
+ * background revalidation still renders the shell, because cached account data
+ * is valid until the server explicitly says otherwise.
  */
 export function App() {
-  return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "2rem", maxWidth: 960 }}>
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div>
-          <p style={{ margin: 0, letterSpacing: 2, fontSize: 12, opacity: 0.6 }}>
-            RESORT LOYALTY PLATFORM
-          </p>
-          <h1 style={{ margin: "0.25rem 0" }}>Good evening, guest.</h1>
-        </div>
-        <Button variant="ghost">Sign in</Button>
-      </header>
+  const meQuery = useQuery({
+    queryKey: shellQueryKeys.me,
+    queryFn: fetchMe,
+    retry: false,
+    staleTime: 60_000,
+  });
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 16,
-          marginTop: 24,
+  if (meQuery.data) return <Shell account={meQuery.data} />;
+  if (meQuery.isPending) return <BootScreen />;
+  if (meQuery.isError) {
+    return (
+      <BootFailure
+        message={describeError(meQuery.error)}
+        isRetrying={meQuery.isFetching}
+        onRetry={() => {
+          void meQuery.refetch();
         }}
-      >
-        {[
-          ["Loyalty wallet", "Tier, points, ledger, perks"],
-          ["Shows & dining", "Book, check in, offline QR pass"],
-          ["Play limits", "Spend cap, session timer, self-lock"],
-        ].map(([title, body]) => (
-          <article key={title} style={{ border: "1px solid #2b2b2b", borderRadius: 12, padding: 16 }}>
-            <h2 style={{ fontSize: 16, margin: "0 0 4px" }}>{title}</h2>
-            <p style={{ margin: 0, opacity: 0.7 }}>{body}</p>
-            <p style={{ margin: "12px 0 0", fontSize: 12, opacity: 0.5 }}>
-              remote mounts in P5
-            </p>
-          </article>
-        ))}
-      </section>
-    </main>
-  );
+      />
+    );
+  }
+  return <LoginScreen />;
 }
