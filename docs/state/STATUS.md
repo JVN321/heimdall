@@ -18,6 +18,9 @@ If it is not here, it does not exist.
 - [x] P3 L2: bff-web typecheck + 8/8 tests + lint; live curl login/wallet/properties (2026-12-12)
 - [x] P5 T1: 4 builds + 4 artifacts + headless-Chrome remote mount (2026-12-12)
 - [x] P5 T2: shell auth/roles/switcher, build + dev curl 200 (2026-12-12)
+- [x] P5 T3: loyalty wallet/ledger/perks/admin, 125,810 B artifact (2026-12-12)
+- [x] P5 T5: limits cap/timer/simulation/lock, 125,759 B artifact (2026-12-12)
+- [x] P6 T8: APK 12.5 MB, www remotes verified, typecheck/lint/build pass (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress
@@ -25,7 +28,7 @@ If it is not here, it does not exist.
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| P5 | L4 | 4 workers + planner | 16:23 | T3 **green** · T4 shows · T5 limits · T6a SSE/scope · T8 APK |
+| P5 | L4 | 2 workers | 16:33 | T3/T5/T8 **green** · T4 shows · T6a SSE/scope |
 
 ## Broken / red
 _none_

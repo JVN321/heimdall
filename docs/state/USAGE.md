@@ -51,6 +51,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 15:26 | P5 | L4 | worker | deepseek | 29 | 9 | 2 | pass | T1: 4 builds, 4 remoteEntry artifacts, headless mount |
 | 2026-12-12 15:55 | P5 | L4 | worker | deepseek | 24 | 8 | 1 | pass | T2: auth, roles, switcher, remote mount |
 | 2026-12-12 16:05 | P5 | L4 | 3 workers | deepseek | — | — | — | pending | T3/T4/T5 dispatched in parallel |
+| 2026-12-12 16:32 | P5 | L4 | worker | deepseek | 27 | 8 | 1 | pass | T5 limits |
+| 2026-12-12 16:33 | P6 | L5 | worker | deepseek | 41 | 12 | 2 | pass | T8 Capacitor APK 12.5 MB |
 | 2026-12-12 16:15 | P5 | L4 | worker | deepseek | — | — | — | pending | T6a shell SSE + scope + offline drawer |
 | 2026-12-12 16:15 | P6 | L5 | worker | deepseek | — | — | — | pending | T8 Capacitor APK (dry run) |
 | 2026-12-12 16:18 | P5 | — | planner | antigravity/gemini-4-hydrogen | — | — | 1 | pending | planner #2 integration review (first dispatch quoting error) |

@@ -362,3 +362,22 @@ Key findings and decisions:
 All items are now in the planner review file and the 10-item commit checklist.
 
 ---
+
+## 2026-12-12 16:33 IST — T5 and T8 green
+
+**T5 (mfe-limits)** — live limits query, `setLimits` + `simulateSpend` with Idempotency-Key,
+spend meter, session timer, server-authoritative lock banner. No property field in any
+document or query key (checklist item 6 passes). No top-up mutation exists, so the "top up"
+button is an honest local guard labelled demo. Gate: typecheck/lint/build 0; artifact
+125,759 B. Commit `T5`.
+
+**T8 (Capacitor)** — `webDir: "www"`; `assemble-www` copies shell + three remotes into
+`www/remotes/*`; camera QR, Preferences pass mirror, App resume lifecycle, WebAuthn biometric
+fallback; generated Android project (AGP 9.4.1, Gradle 9.8.2, compileSdk 37).
+`app-debug.apk` = 12,496,256 B (SHA-256 `69b4ebe1…6989`), inside-APK assets verified.
+Dry run only: final rebuild after T7. Commit `b259172`.
+
+**Still in flight:** T4 (shows) and T6a (shell SSE/scope). Next: their gates, full workspace
+typecheck/lint/test, T7 PWA + smoke, final APK.
+
+---
