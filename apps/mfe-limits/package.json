@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "echo 'mfe-limits dev server lands in P5'",
-    "build": "tsc -p tsconfig.json --noEmit",
+    "dev": "rspack serve",
+    "build": "tsc -p tsconfig.json --noEmit && rspack build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
     "test": "vitest run --passWithNoTests"
@@ -16,6 +16,7 @@
   "dependencies": {
     "@resort/contracts": "workspace:*",
     "@resort/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -23,6 +24,7 @@
     "@module-federation/enhanced": "^2.9.7",
     "@rspack/cli": "^2.3.7",
     "@rspack/core": "^2.3.7",
+    "@rspack/dev-server": "^2.2.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0"
   }
