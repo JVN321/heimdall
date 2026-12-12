@@ -753,3 +753,9 @@ Verified cleanly: `pnpm test` across 13 packages (core 103, bff-web 83, bff-mobi
 
 - Replaced the CSS/halftone dot-and-plus background grid mesh in `packages/ui/src/backgrounds/GrainientPattern.tsx` with a clean WebGL2 FBM gradient + procedural film-grain shader (`#120f17`, `#2a0f0a`, `#9a3412`, `#f97316`, `#fed7aa`) and smooth CSS gradient fallback.
 - Updated docs (`ADR-0002`, `docs/17`, `ARCHITECTURE.md`, `PROGRESS.md`, `README.md`, `STATUS.md`), rebuilt bundles/APK, refreshed screenshots, and re-ran full workspace + UI/wiring checks.
+
+## 2026-12-13 00:18 IST — Full-page subdued shader & stronger frosted glass blur
+
+- Balanced `packages/ui/src/backgrounds/GrainientPattern.tsx` shader fields across the full viewport with restrained dark-mode luminosity (`rampPos <= 0.58`) so bright highlights never wash out foreground text.
+- Raised frosted-glass blur to `36px–40px` (`packages/ui/src/tokens.ts`, `shell/theme.ts`, `AppBar.tsx`, `theme.tsx`) and anchored dark cards on `rgba(18, 15, 24, 0.64)` obsidian glaze with `--hd-ink-400` (`#B6AFC4`) for crisp text legibility.
+- Rebuilt workspace + Android APK (`BUILD SUCCESSFUL`), refreshed `docs/screens/*.png`, and verified `typecheck`/`lint`/`test` (13/13), `smoke:ui` (37/37), and `verify:wiring` (14/14).
