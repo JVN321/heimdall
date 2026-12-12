@@ -7,7 +7,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  */
 const config: CapacitorConfig = {
   appId: "com.resort.rewards",
-  appName: "Resort Rewards",
+  appName: "Heimdall",
   webDir: "www",
   android: {
     allowMixedContent: false,

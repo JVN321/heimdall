@@ -34,7 +34,7 @@ export type LoyaltyWidgetProps = ShellScope;
 
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <section style={rootStyle} aria-label="Resort Rewards loyalty">
+    <section style={rootStyle} aria-label="Heimdall loyalty">
       {children}
     </section>
   );
@@ -43,7 +43,7 @@ function Frame({ children }: { children: ReactNode }) {
 function SignInCard({ propertyLabel }: { propertyLabel?: string }) {
   return (
     <Frame>
-      <p style={eyebrowStyle}>{propertyLabel ?? "Resort Rewards"}</p>
+      <p style={eyebrowStyle}>{propertyLabel ?? "Heimdall"}</p>
       <h2 style={{ margin: 0, fontSize: "1.35rem" }}>Sign in to view your wallet</h2>
       <p style={{ ...mutedStyle, fontSize: 14, maxWidth: 520 }}>
         Points, tier progress, property perks and the demand-boost ledger appear here once you are
@@ -119,7 +119,7 @@ export function LoyaltyWidget(props: ShellScope = {}) {
     if (isUnauthorized(walletQuery.error)) return <SignInCard propertyLabel={propertyLabel} />;
     return (
       <Frame>
-        <p style={eyebrowStyle}>{propertyLabel ?? "Resort Rewards"}</p>
+        <p style={eyebrowStyle}>{propertyLabel ?? "Heimdall"}</p>
         <h2 style={{ margin: 0, fontSize: "1.35rem" }}>Wallet unavailable</h2>
         <p style={{ ...mutedStyle, fontSize: 14, color: theme.danger }}>
           {describeError(walletQuery.error)}
@@ -136,7 +136,7 @@ export function LoyaltyWidget(props: ShellScope = {}) {
   if (!wallet) {
     return (
       <Frame>
-        <p style={eyebrowStyle}>{propertyLabel ?? "Resort Rewards"}</p>
+        <p style={eyebrowStyle}>{propertyLabel ?? "Heimdall"}</p>
         <p role="status" style={{ ...mutedStyle, fontSize: 14 }}>
           Loading your wallet…
         </p>
@@ -145,7 +145,7 @@ export function LoyaltyWidget(props: ShellScope = {}) {
   }
 
   return (
-    <section style={rootStyle} aria-label="Resort Rewards loyalty">
+    <section style={rootStyle} aria-label="Heimdall loyalty">
       <header
         style={{
           display: "flex",
@@ -156,7 +156,7 @@ export function LoyaltyWidget(props: ShellScope = {}) {
         }}
       >
         <div>
-          <p style={eyebrowStyle}>Resort Rewards</p>
+          <p style={eyebrowStyle}>Heimdall</p>
           <h2 style={{ margin: 0, fontSize: "clamp(1.35rem, 3vw, 1.9rem)" }}>Wallet &amp; perks</h2>
         </div>
         <p style={{ ...mutedStyle, fontSize: 12, margin: 0 }}>

@@ -424,3 +424,25 @@ $100 DINING booking quotes 375, not the SHOW-rate 225. Core suite 33/33.
 **Next:** T7 gate, final APK rebuild, tag P5/P6.
 
 ---
+
+## 2026-12-12 17:12 IST — rebrand to Heimdall + root documentation
+
+**Brand:** product name is **Heimdall** in every user-facing string: shell header/login/boot,
+MFE standalone titles, Capacitor `appName`, manifest/sw (T7 apply), README and docs.
+Internal npm scope `@resort/*`, compose project, DB `resort`, Android app id
+`com.resort.rewards` are retained on purpose; renaming them is cosmetic and would break
+imports, volumes and signing. Recorded in AGENTS.md and ARCHITECTURE §8.6.
+
+**New root docs**
+- `PROGRESS.md`: snapshot, phase board, run commands, known gaps, remaining estimates
+  (prototype 20–30 min; full submission ~5–6 h).
+- `README.md`: rewritten as the Heimdall entry point (what works, stack, quick start, ports,
+  layout, docs map).
+- `ARCHITECTURE.md` §8 "As built": services/ports, 17-table model + invariants, GraphQL/REST
+  surface, event spine, gates, accepted deviations, demo commands.
+- `AGENTS.md`: project identity + documentation-maintenance rules (docs update in the same
+  commit as the change).
+
+**Gate:** workspace typecheck 13/13, lint 13/13; MFE builds 3/3; mobile typecheck 0.
+
+---

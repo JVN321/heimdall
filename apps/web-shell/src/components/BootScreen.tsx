@@ -22,7 +22,7 @@ export function BootScreen() {
       >
         <BrandMark size={52} />
         <p style={{ margin: 0, fontSize: 13, letterSpacing: 2, color: theme.muted }}>
-          RESORT REWARDS
+          HEIMDALL
         </p>
         <p style={{ margin: 0, fontSize: 15, opacity: 0.75 }}>Opening your account…</p>
       </div>
@@ -62,7 +62,7 @@ export function BootFailure({ message, isRetrying, onRetry }: BootFailureProps) 
         <p style={{ margin: "8px 0 0", fontSize: 11, letterSpacing: 2, color: theme.muted }}>
           CONNECTION PROBLEM
         </p>
-        <h1 style={{ margin: 0, fontSize: 24, letterSpacing: -0.3 }}>Resort Rewards is offline.</h1>
+        <h1 style={{ margin: 0, fontSize: 24, letterSpacing: -0.3 }}>Heimdall is offline.</h1>
         <p style={{ margin: 0, color: theme.muted, lineHeight: 1.55 }}>
           We could not load your session. {message}
         </p>

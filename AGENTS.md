@@ -1,7 +1,34 @@
-# AGENTS.md — build contract
+# AGENTS.md — Heimdall build contract
 
+**Project:** **Heimdall** — resort loyalty, show booking and play-limit platform (Brief #06).
 Solo hackathon build. Monorepo, TypeScript strict, Node 26, pnpm workspaces + Turborepo.
-Read `ARCHITECTURE.md` and `docs/10-PHASED-EXECUTION-PLAN.md` before changing anything structural.
+Read `ARCHITECTURE.md`, `PROGRESS.md`, and `docs/10-PHASED-EXECUTION-PLAN.md` before changing
+anything structural.
+
+## Project identity
+
+- The product is **Heimdall** in every user-facing string: UI brand, page titles, manifest,
+  APK app name, README, decks, video.
+- The internal npm scope stays **`@resort/*`**, the compose project name and database stay
+  `resort`, and the Android app id stays `com.resort.rewards`. Renaming them is cosmetic and is
+  deliberately deferred to avoid breaking imports, volumes and signing.
+- New docs use "Heimdall" for the platform and "Brief #06" for the domain.
+
+## Documentation maintenance (non-negotiable)
+
+The root docs are the source of truth for a judge, a teammate, and the next agent. Update them
+in the same commit as the change, not later.
+
+| Change | Must update |
+| --- | --- |
+| Any gate passes/fails | `PROGRESS.md` snapshot + `docs/state/LOGBOOK.md` |
+| Schema, API, port, worker, script | `ARCHITECTURE.md` §8 "As built" |
+| Deviation or accepted gap | `PROGRESS.md` §4 + the lane log |
+| New dependency | `ARCHITECTURE.md` §3/§4 and the package that owns it |
+| Brand / demo credentials | `README.md` |
+
+No doc = not done. Keep entries short, factual, dated (IST), and never rewrite history:
+append a correction instead.
 
 ## Commands
 
@@ -11,9 +38,12 @@ pnpm typecheck      # tsc --noEmit, every package
 pnpm lint           # eslint + (later) dependency-cruiser
 pnpm test           # vitest, every package
 pnpm build          # per-package build
-pnpm doctor:env         # environment + compose health
-pnpm docker:up      # postgres, mongo, valkey, redpanda, console
+pnpm doctor:env     # environment + compose health
+pnpm docker:up      # postgres, mongo, valkey, redpanda, console, debezium
 pnpm observe:up     # + grafana/otel-lgtm (profile "observe")
+pnpm db:reset && pnpm db:seed   # pristine demo data
+pnpm cdc:register && pnpm cdc:smoke  # connector + 3-hop CDC proof
+pnpm gate:0 / gate:p1 / gate:p4      # phase gates
 ```
 
 ## Swarm protocol (required for long-running work)

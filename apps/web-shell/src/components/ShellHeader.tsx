@@ -126,7 +126,7 @@ export function ShellHeader() {
           <div>
             <p style={{ ...eyebrowStyle, fontSize: 10, letterSpacing: 2 }}>Aurelia Resorts</p>
             <p style={{ margin: "2px 0 0", fontSize: 20, fontWeight: 700, letterSpacing: 0.2 }}>
-              Resort Rewards
+              Heimdall
             </p>
           </div>
         </div>

@@ -1,4 +1,6 @@
-# Brief #06 Architecture — Resort Loyalty Rewards, Show Booking & Play-Limit App
+# Heimdall — Brief #06 Architecture
+
+**Resort Loyalty Rewards, Show Booking & Play-Limit App** · *Agentic AI & Skills HACKATHON*
 
 **Target:** Solo build in **< 24 hours**, aligned 1:1 to [PROBLEM_STATEMENT.md](./PROBLEM_STATEMENT.md) and all 10 rubric rows in [Agentic AI & Skills HACKATHON — Participant Handbook (1).pdf](./Agentic%20AI%20%26%20Skills%20HACKATHON%20%E2%80%94%20Participant%20Handbook%20%281%29.pdf).
 
@@ -544,14 +546,120 @@ Wallet update is always `ledger INSERT` + `UPDATE loyalty_wallets SET points = p
 │   ├── bff-web/          # :4001  Hono + GraphQL (Yoga/Pothos/DataLoader/PQ) + SSE /events
 │   ├── bff-mobile/       # :4002  Hono + REST + OpenAPI 3.1 + Scalar /docs
 │   ├── workers/          #        valkey-invalidator, mongo-projector, sse-fanout, legacy-settler
-│   └── legacy-soap/      # :8090  Java 21 JAX-WS SOAP simulator (CageAccountingService)
+│   └── legacy-soap/      # :8090  Java cage-accounting SOAP simulator (JDK server; JAX-WS in P7)
 ├── packages/
-│   ├── core/             #        Drizzle Postgres repos, earn engine (quoteEarn), outbox writer, Valkey, Mongo, SOAP ACL
-│   ├── contracts/        #        Zod schemas, Pothos GraphQL schema, OpenAPI specs
-│   ├── domain/           #        Shared client hooks (TanStack Query), SSE client, transport adapter
+│   ├── core/             #        Drizzle schema, earn engine (quoteEarn), wallet/booking/limits, outbox, sessions
+│   ├── contracts/        #        Zod vocabulary: tiers, categories, thresholds, boost rules
+│   ├── domain/           #        Shared client transport + TanStack Query client/keys
 │   ├── ui/               #        Shared React components & design tokens
 │   └── observability/    #        OTel SDK bootstrap + pino logger
-├── .github/workflows/    #        ci.yml + security.yml (Semgrep, Gitleaks, Trivy, zizmor)
-├── .coderabbit.yaml      #        AI PR review rules
-└── docker-compose.yml    #        Postgres 18, Mongo 8 rs0, Valkey 9, Redpanda, Debezium, otel-lgtm
+├── .github/workflows/    #        ci.yml (typecheck/lint/test); security workflows land in P9
+├── .coderabbit.yaml      #        AI PR review rules (P9)
+└── docker-compose.yml    #        Postgres 18, Mongo 8 rs0, Valkey 9, Redpanda, Connect, otel-lgtm
 ```
+
+---
+
+## 8. As built (Heimdall, 2026-12-12)
+
+This section describes what actually runs, not the target design. `PROGRESS.md` owns the
+state/estimate view; this section owns the technical contract. Update it in the same commit as
+any schema, API, port or worker change.
+
+### 8.1 Running services
+
+| Port | Service | Notes |
+| --- | --- | --- |
+| 3000 | `web-shell` | Rspack MF2 host + PWA; dev proxy `/graphql` → 4001, `/events` → 4010 |
+| 3001–3003 | `mfe-loyalty` · `mfe-shows` · `mfe-limits` | independent `remoteEntry.js`, CORS |
+| 4001 | `bff-web` | GraphQL Yoga 6 + Pothos 4, HttpOnly cookie session |
+| 4002 | `bff-mobile` | REST + OpenAPI 3.1 + Scalar `/docs`, bearer session |
+| 4010 | `sse-fanout` | `text/event-stream`, heartbeat 25 s |
+| 5432 / 27017 / 6379 / 9092 | Postgres 18 / Mongo 8 `rs0` / Valkey 9 / Redpanda | compose services |
+| 8080 / 8083 | Redpanda Console / Debezium Connect | connector `resort-outbox` |
+| 8090 | `legacy-soap` | JDK HttpServer SOAP stub (JAX-WS in P7) |
+| 3005 · 4317/4318 | Grafana · OTLP | `otel-lgtm`, profile `observe` |
+
+### 8.2 Data model (Postgres, 17 tables)
+
+`resort_groups`, `properties`, `property_metrics`, `accounts`, `passkeys`, `loyalty_wallets`,
+`loyalty_ledger`, `earn_rules`, `boost_bands`, `earn_thresholds`, `shows`, `perks`,
+`reservations`, `play_limits`, `idempotency_keys`, `outbox`, `processed_events`.
+
+Invariants enforced in the database and/or services:
+
+- `loyalty_ledger` is append-only; points `> 0`; `idempotency_key` unique.
+- A wallet update always shares a transaction with its ledger row and an `outbox` row.
+- `loyalty_wallets.points >= 0` and `tier_credits >= 0` (check constraints).
+- `boost_bands.multiplier_bps` is `10000..30000`; gaming is never boosted in the engine.
+- `reservations` freezes `earn_rule_id`, `boost_band_id`, `earn_multiplier_bps`, `points_quoted`.
+- `play_limits` has **no** `property_id`: caps and locks are group-wide.
+
+### 8.3 API surface
+
+**GraphQL (`bff-web`)** — queries: `me`, `wallet`, `ledger(limit)`, `properties`, `shows(propertyId)`,
+`perks(propertyId)`, `earnPreview(propertyId, category, amountCents)`, `reservations`, `limits`.
+Mutations: `login`, `logout`, `bookShow`, `cancelReservation`, `checkInReservation`, `redeemPerk`,
+`setLimits`, `simulateSpend`, `setOccupancy`. Errors carry `extensions.code`
+(`sold_out`, `insufficient_points`, `not_found`, `invalid_state`, `unauthorized`, `forbidden`).
+Persisted queries: 4 registered operations; strict mode off by default.
+
+**REST (`bff-mobile`)** — `/api/v1/auth/login`, `/me`, `/wallet`, `/ledger`, `/properties`,
+`/properties/{slug}/earn-rates`, `/shows`, `/earn/quote`, `/limits`, `/reservations`
+(+ `/{id}/check-in`, `/{id}/cancel`), `/demo/spend`. `ETag`/`304` on the two catalog reads.
+OpenAPI at `/openapi.json`, Scalar at `/docs`.
+
+### 8.4 Event spine
+
+`outbox` → Debezium 3 (`pgoutput`, EventRouter) → `domain.<aggregate>.v1`:
+`account`, `wallet`, `reservation`, `limit`, `cage`, `property`, plus `dlq`.
+Each payload carries `eventId`, `eventType`, `aggregateType`, `occurredAt`.
+
+| Consumer | Group | Effect |
+| --- | --- | --- |
+| `valkey-invalidator` | `valkey-invalidator` | SCAN + UNLINK of `wallet:*`, `shows:*`, `limits:*`, `earn:*`, `session:*` |
+| `mongo-projector` | `mongo-projector` | `resort_event_logs` upsert with `_id = eventId` |
+| `sse-fanout` | `sse-fanout` | pushes `{type, payload, receivedAt}` to `:4010` |
+| `legacy-settler` | `legacy-settler` | SOAP settlement for comp redemptions, DLQ + 30 s breaker |
+
+Measured: broker hop **462–932 ms** (warm–cold) in `pnpm cdc:smoke` (3/3 hops).
+
+### 8.5 Gates
+
+```
+pnpm gate:0    typecheck:scripts + typecheck + lint + test + doctor:env
+pnpm gate:p1   db:reset + db:seed + core DB tests + earn tests
+pnpm gate:p4   cdc:register + cdc:smoke (broker, mongo, valkey)
+```
+
+Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 13/13, build 13/13**.
+
+### 8.6 Deviations from the design text (accepted)
+
+1. `bff-web`/`bff-mobile` read catalog tables with Drizzle directly; core has no read API yet.
+2. `LedgerEntry` exposes no `propertyId`; ledger rows cannot show the property name.
+3. Persisted queries cover 4 operations; strict mode stays off for the demo.
+4. No top-up or self-lock mutation; the limits UI renders an honest blocked-top-up demo.
+5. Admin can override occupancy live; earn-rate/boost-band edits are read-only in the prototype.
+6. Check-in emits `wallet.credited` + `reservation.checked_in` → two toasts (capped at 5).
+7. `legacy-soap` is a JDK HttpServer stub; JAX-WS + the anti-corruption adapter land in P7.
+8. Observability is partial: OTel package + `otel-lgtm` profile exist; wiring/alerts land in P8.
+9. Security workflows are deferred until the prototype freeze (P9), per build request.
+10. The APK uses relative `/graphql`; emulator/device needs a `server.url` or API base.
+11. Product brand is **Heimdall**; internal scope `@resort/*`, DB `resort`, app id
+    `com.resort.rewards` are retained deliberately (cosmetic rename deferred).
+
+### 8.7 Commands that reproduce the demo
+
+```bash
+pnpm docker:up && pnpm db:reset && pnpm db:seed && pnpm cdc:register
+pnpm --filter @resort/workers start
+pnpm --filter @resort/bff-web start
+pnpm --filter @resort/bff-mobile start
+pnpm --filter @resort/web-shell dev
+pnpm --filter @resort/mfe-loyalty dev
+pnpm --filter @resort/mfe-shows dev
+pnpm --filter @resort/mfe-limits dev
+```
+
+Demo users (password `demo1234`): `guest@demo.resort`, `staff@demo.resort`, `admin@demo.resort`.

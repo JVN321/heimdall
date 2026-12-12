@@ -104,7 +104,7 @@ export function LoginScreen() {
                 fontWeight: 700,
               }}
             >
-              Resort Rewards
+              Heimdall
             </h1>
             <p style={{ margin: "14px 0 0", maxWidth: 340, color: theme.muted, lineHeight: 1.6 }}>
               One account across Marina Bay, Riverbend and Summit Peaks — points, bookings and

@@ -247,7 +247,7 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
             gap: 8,
           }}
         >
-          <span>Resort Rewards · demo prototype</span>
+          <span>Heimdall · demo prototype</span>
           <span>
             {propertyName ?? "Property pending"}
             {selectedProperty?.occupancyPct != null

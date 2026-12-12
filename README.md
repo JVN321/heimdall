@@ -1,103 +1,122 @@
-# Agentic AI & Skills Hackathon — Architecture & Decision Pack
+# Heimdall
 
-**Solo build, 10 rubric areas × 10 points = 100.**
+**Resort loyalty, show booking and play-limit platform** — Brief #06 of 30, *Agentic AI & Skills Hackathon*.
 
-This pack is the pre-build output: the architecture, the option space, the picks,
-the 32-hour plan, and the demo script. It is deliberately built so that **the
-brief being handed to you at 09:00 on Day 1 does not change the architecture** —
-only the domain nouns.
+Heimdall is a web + Android resort app that shows live loyalty points, lets guests redeem perks,
+books shows/dining/cabanas with digital QR passes, and enforces self-set spend and session limits
+across every property in a resort group.
 
----
-
-## ⚠️ One thing to confirm before you rely on this
-
-> **Status of this pack (superseded in part):** the stack picks below (Expo, Re.Pack,
-> SigNoz, k3d) were replaced during design review. The **canonical** architecture is
-> [`ARCHITECTURE.md`](./ARCHITECTURE.md), and the **canonical build order** is
-> [`docs/10-PHASED-EXECUTION-PLAN.md`](./docs/10-PHASED-EXECUTION-PLAN.md).
-> Read those two first; this README stays as the decision history.
-
-The handbook says **November 12–13**, but the current date is **11 Dec 2026**.
-Either the handout is from a prior cycle, or the event is **November 2027**.
-The plan in `docs/04-BUILD-PLAN.md` assumes you have **≥ 3 weeks of pre-work
-time**. If the event is sooner, cut straight to the "minimum viable rubric"
-column in `docs/00-RUBRIC-STRATEGY.md`.
+Live state, gaps and estimates: **[PROGRESS.md](./PROGRESS.md)**.
+Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 
 ---
 
-## TL;DR — the recommended stack
+## What works today
 
-| # | Rubric area | Pick | Why it wins the point |
-|---|---|---|---|
-| 1 | Cross-platform front end | **Expo SDK 57** (RN 0.86, React 19.2, Hermes v1) + Expo UI + Expo Router v7 | One TypeScript codebase → Web + iOS + Android. New Architecture mandatory, no legacy branch to fight. |
-| 2 | MFE + BFF | **Module Federation 2.0** (Rspack) for web + **Re.Pack 5** mini-apps for mobile; **two BFFs** (web/mobile) | Real runtime composition + independent deploys, not folders. Two BFFs is the textbook-correct answer. |
-| 3 | BFF API protocol | **GraphQL** (Yoga 5 + Pothos + DataLoader + persisted queries) on web BFF; **REST/OpenAPI 3.1** on mobile BFF | Structured schema *and* protocol polyglot; DataLoader doubles as the batching story for #4. |
-| 4 | Caching | **Valkey 9** + TanStack Query + HTTP/ETag + CDN, invalidated by CDC | Three tiers, measurable hit ratio, and cache invalidation is *event-driven* — ties #4 to #6. |
-| 5 | Polyglot persistence | **PostgreSQL 18** (system of record + outbox) + **MongoDB 8** (documents, feeds, agent transcripts) | Real SQL + real NoSQL, both with change streams/logical replication. |
-| 6 | Event streaming & CDC | **Redpanda** (Kafka 4.x protocol, no JVM) + **Debezium** Postgres connector + transactional outbox | Sub-second `psql UPDATE → UI update` with a trace. This is the money demo. |
-| 7 | Code review & security | **Semgrep + CodeQL + Trivy + Gitleaks + zizmor + ZAP baseline** in GitHub Actions, plus an AI PR reviewer | Every check visible, every finding annotated, merge actually blocked. |
-| 8 | Observability & alerting | **OpenTelemetry** → **SigNoz** (traces/logs/metrics in one pane) + Sentry RUM + alert webhooks | One trace from mobile tap → BFF → Postgres → CDC → SSE. Alerts fire live. |
-| 9 | Deployment & scaling *(theory)* | **k8s + HPA + KEDA + Karpenter**, multi-region Active-Passive, Aurora Global / Atlas multi-region / Redpanda RF=3 | Theory *backed by a real k6 run and HPA scaling screenshot*. Nobody else will have evidence. |
-| 10 | Legacy integration *(theory)* | **Strangler Fig + Kong/APISIX facade + anti-corruption adapter + Debezium from legacy DB + MCP tool gateway** | A working Java/SOAP "legacy simulator" in Docker that the demo actually calls through the adapter. |
+| Workflow | Status |
+| --- | --- |
+| Live loyalty points, tier progress, ledger, perk redemption | ✅ |
+| Multi-property boost: low occupancy → 1.5× / 2× / 3× points (non-gaming only) | ✅ |
+| Show / dining / cabana booking with itemised earn preview + QR pass | ✅ |
+| Staff check-in (credits the frozen quote exactly once) | ✅ |
+| Personal daily cap + session timer; server locks top-ups at the cap | ✅ |
+| Admin occupancy override → live boost badge via SSE | ✅ |
+| CDC: outbox → Debezium → Redpanda → cache invalidation, Mongo log, SSE, DLQ | ✅ |
+| Android APK with camera / preferences / lifecycle / WebAuthn adapters | ✅ built (dry run) |
+| PWA manifest + service worker | 🟡 in flight |
+| Observability, security CI, deck/video | ⏳ see PROGRESS |
 
-Full reasoning, alternatives and rejected options: `docs/01-DECISION-MATRIX.md`
-and `docs/03-STACK-PICKS.md`.
-
----
-
-## The six strategic bets
-
-1. **Build the rubric, not the app.** 20 of 100 points (#9, #10) are slides only.
-   Another ~30 (#4, #6, #7, #8) are infrastructure you can pre-build *before* you
-   know the domain. Only #1–#3 and #5 need the brief's nouns. Pre-build the 80.
-2. **One event spine, instrumented end-to-end.** Postgres → outbox → Debezium →
-   Redpanda → consumers → SSE. Cache invalidation, read models, realtime UI and
-   the observability trace all ride the same spine. One build, four rubric rows.
-3. **Every architectural claim must be observable.** Cache hit ratio, CDC lag,
-   queue depth, p95 and error rate are all on one dashboard. "Theoretical" slides
-   (#9) cite measured numbers.
-4. **Two shells, one brain.** Expo for native, Rspack/React for web, shared
-   `packages/ui` (react-native-web) + `packages/domain`. Say this out loud in the
-   deck — it is the honest, senior answer to "single codebase + real MFE".
-5. **Agent-native, not agent-themed.** The hackathon is called *Agentic AI &
-   Skills*; the rubric isn't. Ship an MCP server over your own domain APIs +
-   streaming agent + LLM tracing (Langfuse) as the differentiator, but never at
-   the cost of a rubric row.
-6. **Freeze early.** Upload by 16:30 on Day 2. The 17:00 cutoff is
-   disqualification-on-commit, not a soft deadline.
+Demo logins (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts),
+`staff@demo.resort`, `admin@demo.resort`.
 
 ---
 
-## Index
+## Stack (rubric #1–#10)
 
-| File | What it is |
-|---|---|
-| `panel/index.html` | **Interactive decision panel** — click presets, pick per-row options, see hours / risk / points-at-risk update live. Open in a browser. |
-| `docs/00-RUBRIC-STRATEGY.md` | Where the 100 points actually are, and the minimum viable artifact per row. |
-| `docs/01-DECISION-MATRIX.md` | The full option space, scored. Rejected options and why. |
-| `docs/02-ARCHITECTURE.md` | Chosen architecture, C4-ish diagrams, request/event flows, repo layout. |
-| `docs/03-STACK-PICKS.md` | Per-layer rationale, exact versions, learning cost, failure modes. |
-| `docs/04-BUILD-PLAN.md` | Pre-work backlog + hour-by-hour Day 1 / Day 2. |
-| `docs/05-DEMO-SCRIPT.md` | Video script mapped 1:1 to the rubric, with timings and B-roll. |
-| `docs/06-LEGACY-INTEGRATION.md` | Requirement #10 content: diagram, patterns, roadmap, guardrails. |
-| `docs/07-SCALING.md` | Requirement #9 content: topology, autoscaling, load numbers, cost model. |
-| `docs/08-RISK-REGISTER.md` | What breaks at 02:00 and the pre-decided fallback for each. |
-| `docs/09-AGENT-WORKFLOW.md` | How to run Antigravity + opencode + T3 Code without stepping on yourself. |
-| `docs/10-PHASED-EXECUTION-PLAN.md` | **Canonical build order**: P0–P10, lane ownership, gates, planner/worker routing, cut ladder. |
-| `docs/state/STATUS.md` · `docs/state/USAGE.md` | Living build state + orchestration budget ledger. |
-| `docs/state/LOGBOOK.md` | Append-only build journal: commands, failures, fixes, gate results. |
-| `docs/adr/` | ADR template + the first decision record. Ten of these are a cheap, disproportionate win in the Q&A. |
+| # | Pick |
+| --- | --- |
+| 1 | React 19 + Rspack 2 + Module Federation 2.0 → PWA + Capacitor 9 Android |
+| 2 | `web-shell` + `mfe-loyalty` / `mfe-shows` / `mfe-limits` behind two Hono BFFs |
+| 3 | GraphQL (Yoga 6 + Pothos 4 + DataLoader + persisted queries) · REST (OpenAPI 3.1 + Scalar) |
+| 4 | Valkey 9 tag-evicted by CDC + TanStack Query + HTTP `ETag` |
+| 5 | PostgreSQL 18 (system of record + outbox) + MongoDB 8 `rs0` (preferences/event log) |
+| 6 | Transactional outbox → Debezium 3 → Redpanda; 4 KafkaJS consumers; DLQ |
+| 7 | Semgrep · Gitleaks · Trivy · zizmor · CodeRabbit (deferred until prototype freeze) |
+| 8 | OpenTelemetry + pino → `grafana/otel-lgtm` (single container) + Sentry RUM |
+| 9 | AWS target deck: EKS + HPA/KEDA + Aurora Global + ElastiCache + Atlas + Redpanda RF=3, `k6` evidence |
+| 10 | Anti-corruption layer + outbound tunnel + Strangler Fig + Java/SOAP simulator + MCP gateway |
 
 ---
 
-## How to use this pack
+## Quick start
 
-**Today:** open `panel/index.html`, pick a preset, then justify or override each
-row. The panel is the decision record; the docs are the argument behind it.
+```bash
+pnpm install
+pnpm docker:up
+pnpm db:reset && pnpm db:seed
+pnpm cdc:register
 
-**Before Day 1:** execute the pre-work backlog in `docs/04-BUILD-PLAN.md` §1.
-That backlog is ~90% of the rubric and none of it needs the brief.
+pnpm --filter @resort/workers start
+pnpm --filter @resort/bff-web start
+pnpm --filter @resort/bff-mobile start
+pnpm --filter @resort/web-shell dev
+pnpm --filter @resort/mfe-loyalty dev
+pnpm --filter @resort/mfe-shows dev
+pnpm --filter @resort/mfe-limits dev
+```
 
-**Day 1, 09:00:** read the brief, fill in the domain table at the top of
-`docs/04-BUILD-PLAN.md` §3, and never re-open an architecture decision after
-11:00. Decision churn is the #1 way this build loses points.
+Open **http://localhost:3000** and sign in with a demo account.
+Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
+
+| Port | Service |
+| --- | --- |
+| 3000 | web shell (proxies `/graphql` → 4001, `/events` → 4010) |
+| 3001–3003 | loyalty / shows / limits MF2 remotes |
+| 4001 / 4002 | GraphQL BFF / REST BFF |
+| 4010 | SSE fan-out |
+| 8080 / 8083 | Redpanda Console / Kafka Connect |
+| 5432 · 27017 · 6379 · 9092 | Postgres · Mongo · Valkey · Kafka API |
+
+Android: `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pnpm --filter @resort/mobile run build:android`.
+
+---
+
+## Repo layout
+
+```
+apps/
+  web-shell/          MF2 host, auth, property switcher, SSE, offline passes
+  mfe-loyalty/        wallet, ledger, perks, admin occupancy
+  mfe-shows/          venues, earn preview, booking, QR, staff check-in
+  mfe-limits/         caps, session timer, spend simulation, lock
+  bff-web/            GraphQL Yoga + Pothos + cookies + persisted queries
+  bff-mobile/         REST + OpenAPI 3.1 + Scalar + ETag
+  workers/            valkey-invalidator, mongo-projector, sse-fanout, legacy-settler
+  mobile-capacitor/   Android wrapper + native adapters
+  legacy-soap/        Java cage-accounting simulator
+packages/
+  contracts/ core/ domain/ ui/ observability/
+```
+
+---
+
+## Documentation
+
+| File | Purpose |
+| --- | --- |
+| `PROGRESS.md` | state, gaps, remaining estimates |
+| `ARCHITECTURE.md` | design + §8 as-built (ports, APIs, workers) |
+| `AGENTS.md` | build contract + swarm protocol |
+| `PROBLEM_STATEMENT.md` | the brief, verbatim |
+| `docs/10-PHASED-EXECUTION-PLAN.md` | phases, lanes, gates |
+| `docs/state/LOGBOOK.md` | append-only build journal |
+| `docs/01`–`docs/09` | design history (pre-build option space) |
+| `.swarm/plans`, `.swarm/logs` | planner packets and lane logs |
+
+---
+
+## Design history
+
+`docs/00`–`docs/09` and `panel/` are the pre-build decision pack (option matrix, scaling,
+legacy integration, risk register). Some picks there were superseded during implementation;
+`ARCHITECTURE.md` and `PROGRESS.md` are authoritative.

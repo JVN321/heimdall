@@ -1,0 +1,119 @@
+# PROGRESS — Heimdall
+
+**What this is:** resort loyalty, show booking and play-limit platform (Brief #06).
+**Updated:** 2026-12-12 17:05 IST · manager: DeepSeek · planners: Antigravity (Gemini 4 Hydrogen)
+
+---
+
+## 1. Snapshot
+
+| Area | State | Evidence |
+| --- | --- | --- |
+| Monorepo + compose stack | ✅ done | 13 packages, 5 containers healthy, `doctor:env` 20/21 |
+| Database + earn engine | ✅ done | 17 tables, migration, seed, 14 tests |
+| Core write path | ✅ done | wallet/booking/limits/sessions/idempotency, 33 tests |
+| Web BFF (GraphQL) | ✅ done | 8 tests, live login/wallet/earn preview |
+| Mobile BFF (REST) | ✅ done | 6 tests, OpenAPI 3.1 + Scalar + ETag |
+| CDC spine | ✅ done | Debezium → Redpanda, 4 workers, smoke 3/3 hops |
+| Web UI (shell + 3 MFEs) | ✅ done | T1–T6a committed, each lane gated |
+| PWA + final smoke | 🟡 in flight (T7) | ~10 min |
+| Android wrapper | ✅ built (dry run) | APK 12.5 MB, final rebuild after T7 |
+| Legacy SOAP | 🟡 stub only | JDK SOAP server runs; real JAX-WS + adapter pending |
+| Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
+| Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
+| Demo + slides + video | ⏳ not started | — |
+
+**Prototype verdict:** web app runs end-to-end on the seeded data; final integration smoke and
+APK rebuild are the only prototype blockers. Estimated **20–30 min** of agent time.
+
+---
+
+## 2. Phase board
+
+| Phase | Scope | State | Remaining |
+| --- | --- | --- | --- |
+| P0 | repo, compose, doctor, CI stub | ✅ | — |
+| P1 | schema, migration, seed, `quoteEarn` | ✅ | — |
+| P2 | wallet, booking, limits, auth, idempotency | ✅ | — |
+| P3 | `bff-web` GraphQL + `bff-mobile` REST | ✅ | — |
+| P4 | Debezium, Redpanda, 4 workers, SSE, DLQ | ✅ | — |
+| P5 | shell + loyalty/shows/limits MFEs + SSE | 🟡 95% | T7 gate + final smoke (~15 min) |
+| P6 | Capacitor wrapper + APK | 🟡 90% | rebuild after T7 (~5 min) |
+| P7 | real JAX-WS + `legacy-adapter` + DLQ replay | ⏳ 25% | 45–60 min |
+| P8 | OTel traces, Grafana, 4 alerts, k6 | ⏳ 20% | 60–90 min |
+| P9 | Semgrep/Gitleaks/Trivy/zizmor + CodeRabbit + blocked PR | ⏳ 0% (deferred) | 45–60 min |
+| P10 | deck, video, rehearsals, submission | ⏳ 0% | 90–120 min |
+
+**Estimate to a complete submission:** ~5–6 h wall clock including one review pass and buffer.
+Cut list if time is short: P7 live call → P8 alerts → P9 ZAP (never cut the blocked PR).
+
+---
+
+## 3. Run it
+
+```bash
+pnpm install
+pnpm docker:up                 # postgres, mongo, redpanda, console, debezium
+pnpm db:reset && pnpm db:seed  # pristine demo data
+pnpm cdc:register              # once per stack boot
+pnpm --filter @resort/workers start          # 4 consumers + SSE :4010
+pnpm --filter @resort/bff-web start          # :4001
+pnpm --filter @resort/bff-mobile start       # :4002
+pnpm --filter @resort/web-shell dev          # :3000
+pnpm --filter @resort/mfe-loyalty dev        # :3001
+pnpm --filter @resort/mfe-shows dev          # :3002
+pnpm --filter @resort/mfe-limits dev         # :3003
+```
+
+| Port | Service |
+| --- | --- |
+| 3000 | web shell (proxy `/graphql` → 4001, `/events` → 4010) |
+| 3001–3003 | MF2 remotes |
+| 4001 / 4002 | web GraphQL BFF / mobile REST BFF |
+| 4010 | SSE fan-out |
+| 8080 / 8083 | Redpanda Console / Kafka Connect |
+| 5432 / 27017 / 6379 / 9092 | Postgres / Mongo / Valkey / Kafka API |
+
+**Demo accounts** (password `demo1234`): `guest@demo.resort` (GOLD, 12,400 pts),
+`staff@demo.resort` (Marina), `admin@demo.resort` (group admin).
+
+**Android:** `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pnpm --filter @resort/mobile run build:android`
+→ `apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## 4. Known gaps (accepted for the prototype)
+
+1. **BFFs read catalog tables with Drizzle directly** — core has no read API yet. Rule says only
+   `packages/core` talks to Postgres; follow-up is a core read module.
+2. **`ledger` GraphQL type has no `propertyId`** — ledger rows can't show the property name.
+3. **Persisted queries** register 4 operations; strict mode is off for the demo.
+4. **No top-up or self-lock mutation** — the limits UI shows an honest blocked-top-up demo.
+5. **No admin earn-rate/boost-band editor** — occupancy override is live; rules are read-only.
+6. **Check-in emits two SSE events** (`wallet.credited` + `reservation.checked_in`) → two toasts.
+7. **APK uses relative `/graphql`** — device/emulator needs a `server.url` or API base config.
+8. **Internal npm scope is `@resort/*`**, compose project name and DB `resort` unchanged, app id
+   `com.resort.rewards`; product brand is **Heimdall** (rename is cosmetic, deferred).
+9. **JAX-WS not installed** — `apps/legacy-soap` currently uses the JDK HttpServer stub.
+
+---
+
+## 5. Document map (root = source of truth)
+
+| File | Purpose |
+| --- | --- |
+| `README.md` | what Heimdall is, quick start, demo |
+| `ARCHITECTURE.md` | design + §8 as-built (ports, APIs, workers, deviations) |
+| `PROGRESS.md` | this file — state, gaps, estimates |
+| `PROBLEM_STATEMENT.md` | the hackathon brief, verbatim |
+| `AGENTS.md` | build contract + swarm protocol |
+| `docs/10-PHASED-EXECUTION-PLAN.md` | phase ladder and lanes |
+| `docs/state/LOGBOOK.md` | append-only journal |
+| `.swarm/plans/` · `.swarm/logs/` | planner packets, lane logs, run log |
+
+## 6. Update rules
+
+- Every gate: update `PROGRESS.md` snapshot + `docs/state/LOGBOOK.md`.
+- Every schema/API/port change: update `ARCHITECTURE.md` §8 in the same commit.
+- Every deviation: add it to §4 above and to the lane log.
+- Never rename a phase tag; add a new one.
