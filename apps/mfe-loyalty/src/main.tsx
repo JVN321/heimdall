@@ -18,22 +18,15 @@ void (async () => {
     import("./index.js"),
   ]);
 
+  // Standalone dev only. Inside the shell the host owns the QueryClient; the
+  // widget never creates one, it just consumes the provider.
   const queryClient = new QueryClient();
 
   createRoot(container).render(
     createElement(
       StrictMode,
       null,
-      createElement(
-        QueryClientProvider,
-        { client: queryClient },
-        createElement(LoyaltyWidget, {
-          tier: "GOLD",
-          points: 12_500,
-          nextTierAt: 25_000,
-          propertyName: "Marina Bay",
-        }),
-      ),
+      createElement(QueryClientProvider, { client: queryClient }, createElement(LoyaltyWidget)),
     ),
   );
 })();

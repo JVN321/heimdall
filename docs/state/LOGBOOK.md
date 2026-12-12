@@ -320,3 +320,20 @@ quoting error and was re-driven; both planners are read-only.
 rebuild runs after T7. Five workers share 5.7 GiB free RAM; Gradle is the heavy one.
 
 ---
+
+## 2026-12-12 16:23 IST — T3 (mfe-loyalty) green
+
+**Lane:** wallet card with tier progress, ledger with ×N badges, perk redemption with
+Idempotency-Key, admin occupancy editor with live band preview and an `earnPreview` ROOM probe,
+GAMING marked non-boosted. Query keys `wallet`, `ledger`, `perks`, `properties` so T6a
+invalidation reaches them. `ShellScope` optional props; sign-in card on unauthorized.
+
+**Manager gate:** typecheck 0, lint 0, build 0; `remoteEntry.js` 125,810 B.
+
+**Deviation:** ledger rows cannot show a property label because the BFF `LedgerEntry` type
+exposes no `propertyId`. Accepted for the prototype; the wallet header shows the property.
+Follow-up: add `propertyId` to the GraphQL ledger type.
+
+**Commit:** T3 lane.
+
+---

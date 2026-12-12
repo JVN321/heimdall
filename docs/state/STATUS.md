@@ -25,7 +25,7 @@ If it is not here, it does not exist.
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| P5 | L4 | 5 workers + planner | 16:18 | T3 loyalty · T4 shows · T5 limits · T6a SSE/scope · T8 APK |
+| P5 | L4 | 4 workers + planner | 16:23 | T3 **green** · T4 shows · T5 limits · T6a SSE/scope · T8 APK |
 
 ## Broken / red
 _none_
