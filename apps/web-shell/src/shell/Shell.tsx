@@ -1,12 +1,15 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@resort/ui";
 
 import { fetchProperties, shellQueryKeys, type Account, type AccountRole } from "../lib/auth.js";
+import { useLiveEvents } from "../lib/events.js";
 import { describeError } from "../lib/graphql.js";
+import { LiveActivityStrip, LiveConnectionDot } from "../components/LiveActivity.js";
 import { RemoteErrorBoundary, RemoteLoading } from "../components/RemoteErrorBoundary.js";
 import { ShellHeader } from "../components/ShellHeader.js";
 import { ShellProvider, useShell } from "./context.js";
+import type { ShellScope } from "./scope.js";
 import { cardStyle, eyebrowStyle, theme } from "./theme.js";
 
 // Remotes publish named exports; React.lazy insists on a default export.
@@ -20,31 +23,31 @@ const LimitsWidget = lazy(() =>
   import("mfe_limits/Widget").then((module) => ({ default: module.LimitsWidget })),
 );
 
-function LoyaltyPanel() {
+function LoyaltyPanel({ scope }: { scope: ShellScope }) {
   return (
     <RemoteErrorBoundary remote="mfe-loyalty">
       <Suspense fallback={<RemoteLoading remote="mfe-loyalty" />}>
-        <LoyaltyWidget />
+        <LoyaltyWidget {...scope} />
       </Suspense>
     </RemoteErrorBoundary>
   );
 }
 
-function ShowsPanel() {
+function ShowsPanel({ scope }: { scope: ShellScope }) {
   return (
     <RemoteErrorBoundary remote="mfe-shows">
       <Suspense fallback={<RemoteLoading remote="mfe-shows" />}>
-        <ShowsWidget />
+        <ShowsWidget {...scope} />
       </Suspense>
     </RemoteErrorBoundary>
   );
 }
 
-function LimitsPanel() {
+function LimitsPanel({ scope }: { scope: ShellScope }) {
   return (
     <RemoteErrorBoundary remote="mfe-limits">
       <Suspense fallback={<RemoteLoading remote="mfe-limits" />}>
-        <LimitsWidget />
+        <LimitsWidget {...scope} />
       </Suspense>
     </RemoteErrorBoundary>
   );
@@ -79,10 +82,24 @@ type ShellFrameProps = {
 };
 
 function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: ShellFrameProps) {
-  const { account, role, selectedProperty } = useShell();
+  const { account, role, selectedProperty, selectedPropertyId } = useShell();
+  const { connection, messages } = useLiveEvents(account.id);
   const isStaff = role === "STAFF";
   const firstName = account.displayName.split(" ")[0] ?? account.displayName;
   const propertyName = selectedProperty?.name ?? null;
+
+  // Pinned optional prop bag for every remote; `undefined` never `null`, so a
+  // remote's `propertyId?` stays absent until the shell has a real id.
+  const scope = useMemo<ShellScope>(
+    () => ({
+      accountId: account.id,
+      role: account.role,
+      propertyId: selectedPropertyId ?? undefined,
+      propertySlug: selectedProperty?.slug,
+      propertyName: selectedProperty?.name,
+    }),
+    [account.id, account.role, selectedProperty, selectedPropertyId],
+  );
 
   return (
     <div
@@ -132,7 +149,12 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
               {roleSubtitle(role, propertyName)}
             </p>
           </div>
-          <p style={{ margin: 0, fontSize: 12, color: theme.faint }}>Signed in as {account.email}</p>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+            <LiveConnectionDot connection={connection} />
+            <p style={{ margin: 0, fontSize: 12, color: theme.faint }}>
+              Signed in as {account.email}
+            </p>
+          </div>
         </section>
 
         {isStaff ? (
@@ -199,11 +221,13 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
             alignItems: "start",
           }}
         >
-          {isStaff ? null : <LoyaltyPanel />}
-          <ShowsPanel />
-          {isStaff ? null : <LimitsPanel />}
+          {isStaff ? null : <LoyaltyPanel scope={scope} />}
+          <ShowsPanel scope={scope} />
+          {isStaff ? null : <LimitsPanel scope={scope} />}
         </div>
       </main>
+
+      <LiveActivityStrip messages={messages} />
 
       <footer
         style={{

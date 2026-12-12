@@ -6,6 +6,7 @@ import { describeError } from "../lib/graphql.js";
 import { useShell } from "../shell/context.js";
 import { theme, eyebrowStyle, selectStyle } from "../shell/theme.js";
 import { BrandMark } from "./BrandMark.js";
+import { OfflinePasses } from "./OfflinePasses.js";
 import { AdminBadge, isAdminRole, RoleBadge } from "./RoleBadge.js";
 
 function PropertySwitcher() {
@@ -140,6 +141,8 @@ export function ShellHeader() {
               {isAdminRole(role) ? <AdminBadge /> : null}
             </span>
           </div>
+
+          <OfflinePasses />
 
           <Button
             type="button"
