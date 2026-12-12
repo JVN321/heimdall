@@ -124,9 +124,9 @@ export const shellCss = `
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--hd-line-soft);
-  background: rgba(18, 15, 23, 0.72);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  background: rgba(15, 12, 20, 0.78);
+  backdrop-filter: blur(36px) saturate(150%);
+  -webkit-backdrop-filter: blur(36px) saturate(150%);
 }
 [data-theme="light"] .hd-appbar { background: rgba(250, 248, 245, 0.72); }
 .hd-appbar-inner {
@@ -151,9 +151,9 @@ export const shellCss = `
   grid-auto-columns: 1fr;
   border: 1px solid var(--hd-line-soft);
   border-radius: 22px;
-  background: rgba(18, 15, 23, 0.82);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  background: rgba(15, 12, 20, 0.86);
+  backdrop-filter: blur(40px) saturate(160%);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
   box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   overflow: hidden;
 }
@@ -226,9 +226,9 @@ export const shellCss = `
     height: 100dvh;
     box-sizing: border-box;
     border-right: 1px solid var(--hd-line-soft);
-    background: rgba(18, 15, 23, 0.62);
-    backdrop-filter: blur(22px) saturate(150%);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    background: rgba(15, 12, 20, 0.76);
+    backdrop-filter: blur(36px) saturate(150%);
+    -webkit-backdrop-filter: blur(36px) saturate(150%);
     padding: 22px 14px;
     grid-row: 1 / span 2;
   }

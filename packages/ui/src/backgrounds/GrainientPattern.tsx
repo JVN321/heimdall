@@ -86,23 +86,30 @@ void main() {
   // Subtle pointer swirl/pull in UV space
   vec2 delta = uv - pointer;
   float dist2 = dot(delta, delta);
-  uv -= delta * (uPointerStrength * 0.14 * exp(-dist2 * 3.2));
+  uv -= delta * (uPointerStrength * 0.12 * exp(-dist2 * 3.0));
 
-  float t = uTime * 0.09;
+  float t = uTime * 0.085;
   vec2 q = vec2(
-    fbm(uv * 1.35 + vec2(t, t * 0.65)),
-    fbm(uv * 1.35 + vec2(3.7 - t * 0.55, 1.9 + t * 0.45))
+    fbm(uv * 1.15 + vec2(t, t * 0.6)),
+    fbm(uv * 1.15 + vec2(3.7 - t * 0.5, 1.9 + t * 0.45))
   );
   vec2 r = vec2(
-    fbm(uv * 1.8 + 1.45 * q + vec2(1.7, 9.2) - t * 0.35),
-    fbm(uv * 1.8 + 1.45 * q + vec2(8.3, 2.8) + t * 0.30)
+    fbm(uv * 1.5 + 1.4 * q + vec2(1.7, 9.2) - t * 0.3),
+    fbm(uv * 1.5 + 1.4 * q + vec2(8.3, 2.8) + t * 0.28)
   );
-  float field = fbm(uv * 1.4 + 1.25 * r);
+  float field = fbm(uv * 1.1 + 1.25 * r);
 
-  // Diagonal directional bias keeping obsidian calm behind primary content
-  float diag = clamp(vUv.x * 0.42 + (1.0 - vUv.y) * 0.48 + (field - 0.5) * 0.72, 0.0, 1.0);
-  float accentMask = smoothstep(0.28, 0.96, diag);
-  vec3 base = sampleRamp(accentMask * (uLightMode > 0.5 ? 0.55 : 0.78));
+  // Balanced full-page flow ribbons spanning left, center, top and bottom
+  float waveA = 0.5 + 0.5 * sin(uv.x * 1.45 - uv.y * 1.15 + field * 4.2 + t * 0.5);
+  float waveB = 0.5 + 0.5 * cos(uv.y * 1.35 + uv.x * 0.95 - r.x * 3.1 - t * 0.4);
+  float combined = clamp(field * 0.58 + waveA * 0.24 + waveB * 0.18, 0.0, 1.0);
+
+  // Broad soft perimeter + center ambient wash so every region has depth
+  float spreadMask = smoothstep(0.18, 0.88, combined);
+
+  // Keep dark mode peak luminosity restrained so white dashboard copy stays crisp
+  float rampPos = uLightMode > 0.5 ? spreadMask * 0.52 : spreadMask * 0.58;
+  vec3 base = sampleRamp(rampPos);
 
   // Fine dynamic film grain
   float g1 = hash12(gl_FragCoord.xy + fract(uTime * 17.3) * 193.0);
