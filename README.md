@@ -85,6 +85,7 @@ and `docs/03-STACK-PICKS.md`.
 | `docs/09-AGENT-WORKFLOW.md` | How to run Antigravity + opencode + T3 Code without stepping on yourself. |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | **Canonical build order**: P0–P10, lane ownership, gates, planner/worker routing, cut ladder. |
 | `docs/state/STATUS.md` · `docs/state/USAGE.md` | Living build state + orchestration budget ledger. |
+| `docs/state/LOGBOOK.md` | Append-only build journal: commands, failures, fixes, gate results. |
 | `docs/adr/` | ADR template + the first decision record. Ten of these are a cheap, disproportionate win in the Q&A. |
 
 ---
