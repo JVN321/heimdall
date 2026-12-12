@@ -31,8 +31,8 @@ If it is not here, it does not exist.
 _none_
 
 ## Next three actions
-1. Gate T3/T4/T5 reports; apply planner #2's contract matrix findings.
-2. Gate T6a (SSE + scope props) and integrate the offline drawer.
+1. Apply planner #2 checklist to T4/T5/T6a before commit (SSE filter, typed scope, keys).
+2. Gate T4/T5/T6a; run `pnpm typecheck && pnpm lint && pnpm test` across the workspace.
 3. T7 PWA + manual smoke → rebuild T8 APK → tag P5/P6.
 
 ## Frozen (do not touch)

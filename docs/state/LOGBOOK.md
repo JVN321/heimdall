@@ -337,3 +337,28 @@ Follow-up: add `propertyId` to the GraphQL ledger type.
 **Commit:** T3 lane.
 
 ---
+
+## 2026-12-12 16:28 IST — planner #2 integration review
+
+**Review artifact:** `.swarm/plans/p5-integration-review.md`.
+
+Key findings and decisions:
+- **SSE fan-out is global.** The shell must filter account-scoped events by
+  `payload.accountId === account.id`; `property.*` goes to everyone. T6a steered to add the
+  filter, eventId dedupe (check-in emits `wallet.credited` + `reservation.checked_in`), and
+  invalidation of nine root key prefixes (`wallet`, `ledger`, `shows`, `reservations`,
+  `limits`, `earnPreview`, `earn-preview`, `properties`, `shell`).
+- **Prop contract was not type-safe.** `remotes.d.ts` used `Record<string, unknown>` and
+  `selectedPropertyId` is `string | null`. T6a steered to add `src/shell/scope.ts` and typed
+  ambient declarations, coercing null to undefined.
+- **Contract gaps accepted:** ledger has no `propertyId`; reservations have no show/property
+  join; `cancelReservation` returns a bare `Reservation`; `setLimits` cannot unlock and there is
+  no top-up/self-lock mutation. T5 must simulate the blocked top-up honestly.
+- **T7 refinements:** add `CopyRspackPlugin` for `public/**`, register `sw.js` only outside
+  Capacitor, network-only for `/graphql`/`/events`/`remoteEntry.js`, run smoke with
+  `PERSISTED_QUERIES` unset.
+- **T8 refinements:** `webDir: "www"` plus remoteEntry artifact checks; final APK rebuild after T7.
+
+All items are now in the planner review file and the 10-item commit checklist.
+
+---
