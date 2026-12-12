@@ -251,3 +251,29 @@ registry with strict mode; DataLoader per request; 8 tests green. Earn math asse
 **Tag:** `phase-3`.
 
 ---
+
+## 2026-12-12 15:55 IST — T1 (MF2 foundation) green, T2 dispatched
+
+**T1 report:** Rspack 2 + MF2 configs for shell + 3 remotes; eager host singletons
+(react, react-dom, react-query); `RemoteErrorBoundary` + `RemoteLoading`; dev proxy
+`/graphql` -> :4001, `/events` -> :4010; prod remotes under `/remotes/*`. Each remote exposes
+`./Widget` with `remoteEntry.js` and CORS.
+
+**Manager gate (clean rebuild):** typecheck 0, build 0, lint 0.
+Artifacts: `web-shell/dist/index.html` 342 B; `remoteEntry.js` 125,358 / 125,339 / 125,349 B.
+
+**Runtime proof (lane):** headless Chrome renders all three remotes standalone; from :3000
+`mfe_loyalty.init({}) -> get("./Widget")` resolves; `curl -I` shows `Access-Control-Allow-Origin: *`;
+`POST /graphql` through the shell proxy returns 200.
+
+**Deviation accepted:** remote `main.tsx` uses an async bootstrap (no JSX in the entry) because
+non-eager shared React breaks MF2 `loadShareSync` at startup. Host is the only eager side.
+`pnpm-lock.yaml` gained +21 lines from an offline install of already-locked versions.
+
+**Tag:** none (T1 is inside P5; phase tag comes after T7).
+
+**Dispatch:** T2 (shell auth, roles, property switcher, remote mounting) to L4 worker
+`ses_d966aad1…`. Widgets are mounted without props until T3-T5 widen their signatures; T6
+passes the property context.
+
+---
