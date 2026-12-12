@@ -26,8 +26,12 @@
     "db:seed": "tsx scripts/db/seed.ts",
     "test:earn": "pnpm --filter @resort/core exec vitest run src/earn",
     "test:db": "pnpm --filter @resort/core exec vitest run src/db",
-    "gate:0": "pnpm typecheck && pnpm lint && pnpm test && pnpm doctor:env",
-    "gate:p1": "pnpm db:reset && pnpm db:seed && pnpm test:db && pnpm test:earn"
+    "gate:0": "pnpm typecheck && pnpm typecheck:scripts && pnpm lint && pnpm test && pnpm doctor:env",
+    "gate:p1": "pnpm db:reset && pnpm db:seed && pnpm test:db && pnpm test:earn",
+    "cdc:register": "tsx scripts/cdc/register.ts",
+    "cdc:smoke": "tsx scripts/cdc/smoke.ts",
+    "gate:p4": "pnpm cdc:register && pnpm cdc:smoke",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit"
   },
   "dependencies": {
     "@resort/core": "workspace:*"
@@ -46,6 +50,9 @@
     "turbo": "^2.11.14",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "kafkajs": "^2.2.4",
+    "mongodb": "^7.10.0",
+    "ioredis": "^6.1.1"
   }
 }

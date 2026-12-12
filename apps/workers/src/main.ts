@@ -1,8 +1,46 @@
-import { logger } from "@resort/observability";
+import { startLegacySettler } from "./consumers/legacy-settler.js";
+import { startMongoProjector } from "./consumers/mongo-projector.js";
+import { startSseFanout } from "./consumers/sse-fanout.js";
+import { startValkeyInvalidator } from "./consumers/valkey-invalidator.js";
+import { env } from "./env.js";
 
-import { WORKERS, workerTopics } from "./index.js";
+/**
+ * All four consumers in one process for the hackathon, each with its own
+ * consumer group. Scale-out later = one deployment per worker name.
+ */
+async function main() {
+  console.log(
+    JSON.stringify({
+      level: "info",
+      msg: "workers starting",
+      brokers: env.brokers,
+      ssePort: env.ssePort,
+    }),
+  );
 
-// P0 sanity output. Real consumers are implemented in P4 and each runs via `pnpm --filter`.
-for (const name of WORKERS) {
-  logger.info({ worker: name, topics: workerTopics(name) }, "worker not started (P4)");
+  const handles = await Promise.all([
+    startValkeyInvalidator(),
+    startMongoProjector(),
+    startSseFanout(),
+    startLegacySettler(),
+  ]);
+
+  console.log(
+    JSON.stringify({
+      level: "info",
+      msg: "workers ready",
+      consumers: ["valkey-invalidator", "mongo-projector", "sse-fanout", "legacy-settler"],
+    }),
+  );
+
+  const shutdown = async (signal: string) => {
+    console.log(JSON.stringify({ level: "info", msg: "shutting down", signal }));
+    await Promise.allSettled(handles.map((handle) => handle.stop()));
+    process.exit(0);
+  };
+
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+  process.once("SIGINT", () => void shutdown("SIGINT"));
 }
+
+void main();

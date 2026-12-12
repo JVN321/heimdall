@@ -140,3 +140,41 @@ limits, auth session, idempotency middleware).
 
 ---
 
+
+## 2026-12-12 15:20 IST — P4 complete (CDC spine) + swarm protocol
+
+**Delivered**
+- `infra/debezium/postgres-outbox.json`: Postgres connector 3.0 with `pgoutput`, EventRouter to
+  `domain.${aggregate_type}.v1`, JSON payload expansion, filtered publication.
+- `docker-compose.yml`: `debezium/connect:3.0.0.Final` on :8083 with Connect healthcheck.
+- `apps/workers`: four real consumers — `valkey-invalidator` (SCAN + UNLINK tag eviction),
+  `mongo-projector` (`_id = eventId`, replay-safe), `sse-fanout` (SSE :4010, heartbeats),
+  `legacy-settler` (async SOAP + DLQ + 30s circuit breaker).
+- `scripts/cdc/register.ts` (Connect REST, waits for RUNNING) and `scripts/cdc/smoke.ts`
+  (outbox INSERT -> broker -> Mongo -> Valkey with deadlines).
+- `tsconfig.scripts.json` + `typecheck:scripts`; scripts are now typechecked in `gate:0`.
+
+**Measured (smoke, run 3)**
+- Debezium -> Redpanda: **932 ms** (cold consumer group; earlier broker hop was 462 ms).
+- mongo-projector: document `_id` present.
+- valkey-invalidator: deleted `wallet:smoke-…:v1`, `deleted=1`, worker lag 935 ms.
+- `pnpm cdc:smoke` -> **3/3 hops**.
+
+**Bugs found and fixed**
+1. EventRouter forwards only the `payload` column, so consumers saw `eventType` missing and the
+   invalidator matched no keys. `writeOutbox` now embeds `eventId`, `eventType`,
+   `aggregateType`, `occurredAt` in the payload (and reuses the row id as `eventId`).
+2. Smoke hung after failure because the Kafka consumer was never disconnected. Now disconnects
+   in `finally` and calls `process.exit` after cleanup.
+3. Smoke consumer joined the group after producing, so it missed its own event. Subscribes
+   `fromBeginning: true` and filters by eventId.
+
+**Swarm process added to AGENTS.md** (required for long-running work): Antigravity
+(`antigravity/gemini-4-hydrogen`) plans in T1/T2 packets under `.swarm/plans/`; manager
+validates TOUCH disjointness and command gates, dispatches one worker per lane, proves the
+gate, commits, updates state. Planner dispatched for P5/P6:
+`node:delegated-task:…72bc4628…` (status: starting).
+
+**Tag:** `phase-4` (P3 still in flight in two BFF lanes).
+
+---

@@ -210,6 +210,15 @@ importers:
       globals:
         specifier: ^17.15.0
         version: 17.15.0
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1(supports-color@7.2.0)
+      kafkajs:
+        specifier: ^2.2.4
+        version: 2.2.4
+      mongodb:
+        specifier: ^7.10.0
+        version: 7.10.0
       postgres:
         specifier: ^4.3.0
         version: 4.3.0

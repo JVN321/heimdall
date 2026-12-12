@@ -15,7 +15,7 @@
 
 | Role | Slot (current) | Owns | May write |
 | --- | --- | --- | --- |
-| **Planner** | Hydrogen (fallback: DeepSeek manager) | Phase specs, task packets, plan review, architecture Q&A, acceptance criteria | `docs/state/PLAN.md`, `docs/adr/*` (proposals only) |
+| **Planner** | Antigravity — Gemini 4 Hydrogen (`antigravity/gemini-4-hydrogen`); fallback: DeepSeek manager | Phase specs, task packets, plan review, architecture Q&A, acceptance criteria. Writes plans to `.swarm/plans/<phase>-<slug>.md` | `.swarm/plans/**`, `docs/adr/*` (proposals) |
 | **Usage Manager** | DeepSeek (this thread) | Budget ledger, slot availability checks, gate execution, phase transitions, merge/commit, child dispatch, switch decisions | `docs/state/STATUS.md`, `docs/state/USAGE.md`, git tags |
 | **IDE implementer** | Antigravity (fallback: DeepSeek child) | Visual loop: L4/L5 screens, browser-in-the-loop verification, diff review with a rendered UI | One active lane (L4 or L5). Never `packages/contracts` |
 | **Workers** | DeepSeek child agents (opencode `subagent`) | Implement inside one lane, run the lane's tests, report evidence | Only their lane globs. **Never** commit, push, or edit another lane |
@@ -46,6 +46,9 @@ the manager at every task.
 Dispatch only to healthy slots; a down IDE slot shifts L4/L5 to workers, a down planner
 shifts planning to the manager. Never let a wave run with an unrecorded slot state.
 
+**Plan artifact:** the planner returns T1/T2 packets (format pinned by `.swarm/pilot-plan.md`);
+the manager saves them to `.swarm/plans/<phase>-<slug>.md`, validates, then dispatches.
+
 **Handoff packet** (what must cross a planner switch — this is the only real risk):
 
 ```md
@@ -61,7 +64,8 @@ DO NOT REVISIT: outbox pattern, one wallet per member, no gaming boosts
 * [`docs/state/STATUS.md`](./state/STATUS.md) — green / broken / next / frozen. Updated every gate and every 90 minutes.
 * [`docs/state/USAGE.md`](./state/USAGE.md) — per-task cost ledger + remaining budget + active planner.
 * [`docs/state/LOGBOOK.md`](./state/LOGBOOK.md) — append-only journal: what changed, command output, decision, next step. Never rewritten.
-* `docs/state/PLAN.md` — the current phase's task packets (planner output, manager annotated).
+* `.swarm/plans/<phase>-<slug>.md` — the planner's task packets (manager annotated).
+* `docs/state/PLAN.md` — optional one-screen summary of the active wave.
 
 A task is **not done** because an agent says so. It is done when the gate command
 exits `0` on a clean checkout and the artifact is linked in `STATUS.md`.
