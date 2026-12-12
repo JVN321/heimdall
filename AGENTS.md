@@ -49,7 +49,12 @@ pnpm stack:up / stack:down           # local stack (logs in .run/logs)
 pnpm smoke:api / smoke:ui            # API + headless-Chrome E2E
 pnpm test:all                        # gates + unit + stack + API + UI
 pnpm verify:wiring                   # cookie + bearer + CORS + remotes (19 checks)
-pnpm verify:mobile                   # 390x844 centring, fit, 9-role quick access, 30-page layout (56 checks)
+pnpm verify:mobile                   # 390/360 layout, quick access, modals (60 checks)
+pnpm test:cache                      # read-through cache hit/miss + CDC invalidation
+pnpm legacy:cage                     # legacy cage simulator on :8095
+pnpm security:scan                   # Semgrep + Gitleaks + Trivy + zizmor
+pnpm observe:up                      # Grafana/Tempo/Loki/Prometheus
+pnpm k6:smoke                        # k6 read-path smoke (Docker)
 pnpm diagram:arch                    # regenerate the Excalidraw architecture map
 
 ```

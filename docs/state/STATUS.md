@@ -57,6 +57,20 @@ P8 observability, P9 security (deferred), P10 demo.
 - [x] R7 F1–F4: Role workspaces (Guest `coins/$1` picker, Staff Desk/Events only, Property Admin Dashboard/Team/Events/Logs, Group Admin Overview w/ low-revenue flag + Properties CRUD) (2026-12-12)
 - [x] R7 Verify: DeepSeek V4.1 Flash independent audit green (`typecheck`/`lint`/`test`/`build` 13/13, 243 tests, wiring 14/14, pass 18+16, features 30/30, API+CDC 12/12, UI 37/37, admin 14/14, APK 15 MB, 25 screenshots, Excalidraw 53 elements) (2026-12-12)
 
+- [x] U1 flat obsidian tokens + CSS ambient + DropdownMenu + Skeleton (27 UI tests) (2026-12-13)
+- [x] U2 shell top bar + custom quick access + skeletons; 60/60 mobile checks (2026-12-13)
+- [x] U3 flat MFEs + Wallet/Book/Limits skeletons; 60/60 at 390/360 (2026-12-13)
+- [x] U4 INR/India seed + formatters; API verified (2026-12-13)
+- [x] U5 iOS Xcode project generated + `cap:sync:ios` (compile unverified) (2026-12-13)
+- [x] U6 legacy cage ingress + HTML simulator, idempotent replay (2026-12-13)
+- [x] C1 read-through cache: 1 miss + 9 hits, CDC invalidation 690–721 ms (2026-12-13)
+- [x] S1 Semgrep/Gitleaks/Trivy/zizmor + blocked PR (2026-12-13)
+- [x] O1 OTLP traces/metrics, Grafana dashboards + 2 alerts (2026-12-13)
+- [x] QR proof: `test:pass` 18/18, `smoke:pass` 16/16 (2026-12-13)
+- [x] K1 rubric audit: 80/100 then post-fix 84/100; gaps closed in `docs/state/RUBRIC-CHECK-2026-12-13.md` (2026-12-13)
+- [x] k6 smoke: 10 VUs ×10s, 360 req, 0 failed, p95 292.9 ms (`docs/PERF-PROOF.md`) (2026-12-13)
+- [x] Security: local scans 0 high/critical; `security-demo/sql-injection` blocked (2026-12-13)
+
 ## In progress
 | Phase | Lane | Owner | Since | Notes |
 | --- | --- | --- | --- | --- |
@@ -65,7 +79,8 @@ P8 observability, P9 security (deferred), P10 demo.
 | P10 | demo | unassigned | — | deck, video, rehearsals |
 
 ## Broken / red
-_none_
+- `observe-check` 3 WARNs: producer-link + cache.hit/miss metrics need a BFF restart with the new core hooks (code added; restart pending).
+- iOS compile/simulator unverified on Linux.
 
 ## Next three actions
 1. P7: replace the JDK HttpServer stub with JAX-WS and wire the anti-corruption adapter.

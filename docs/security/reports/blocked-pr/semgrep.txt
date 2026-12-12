@@ -1,0 +1,34 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 1 file tracked by git with 10 Code rules:
+  Scanning 1 file with 5 ts rules.
+                  
+                  
+┌────────────────┐
+│ 1 Code Finding │
+└────────────────┘
+                                                  
+    /probe/docs/security/fixtures/sql-injection.ts
+   ❯❯❱ rules.heimdall-no-sql-string-interpolation
+          ❰❰ Blocking ❱❱
+          SQL assembled with template interpolation or string concatenation is a SQL-injection risk. Use    
+          parameterized queries (`SELECT id, email FROM accounts`, drizzle `eq()`), never interpolate values
+          into SQL text.                                                                                    
+                                                                                                            
+           10┆ const statement = `SELECT id, email FROM accounts WHERE email = '${email}'`;
+
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 1 (1 blocking)
+ • Rules run: 5
+ • Targets scanned: 1
+ • Parsed lines: ~100.0%
+ • No ignore information available
+Ran 5 rules on 1 file: 1 finding.

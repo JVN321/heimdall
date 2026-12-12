@@ -252,7 +252,7 @@ flowchart LR
   * `apps/mfe-shows` (`:3002`): Shows, dining & cabanas, booking **with earn preview + boost badge**, offline QR pass, plus `STAFF` Desk QR Camera Check-In + Arrivals Roster and Staff Events host/edit workspace.
   * `apps/mfe-limits` (`:3003`): Daily spend cap, session timer, stored-value wallet top-up, self-lock + compliance force-lock.
   * **Strict rules:** Remotes never import each other (enforced by `dependency-cruiser`); `react`, `react-dom`, and `@tanstack/react-query` are MF2 singletons. For offline Capacitor APKs, remote `dist/` bundles copy cleanly under `web-shell/dist/remotes/*`.
-  * **Surface layer:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass + WebGL2 `GrainientPattern` flowing gradient & film-grain shader (no grid mesh) + standardized **shadcn/ui** primitives (`cn` + `cva` + semantic CSS custom properties) in `@resort/ui` (`docs/adr/0002-shadcn-and-reactbits-ui.md`, `docs/17-ROLE-AND-SHADCN-REDESIGN.md`). Frontend QR deps: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView).
+  * **Surface layer:** flat obsidian (`#08080A`), near-opaque surfaces, orange (`#F97316`) accents and a **CSS-only ambient gradient** (no WebGL/canvas) + standardized **shadcn/ui-style** primitives (`cn` + `cva` + semantic CSS custom properties) in `@resort/ui`, with a custom accessible dropdown and skeletons (`docs/18-UI-IOS-INDIA-LEGACY-PLAN.md`, `docs/adr/0002-shadcn-and-reactbits-ui.md`). Frontend QR deps: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView).
 * **BFF Tier (`Hono 4` on Node 26):**
   * **Two thin client-tailored BFFs** over one shared domain package (`packages/core`) so zero business logic is duplicated:
     * `apps/bff-web` (`:4001`): Cookie (`HttpOnly; SameSite=Lax`) + Bearer token auth, GraphQL aggregation (incl. property/group analytics, property CRUD, team delete, audit logs), SSE `/events`.
@@ -274,6 +274,7 @@ Three coordinated tiers:
    * `prefs:{accountId}` (5m — speeds up Staff QR check-in)
    * `gql:pq:{sha256}` (persisted GraphQL query cache) + live `metrics:cache:hits` / `misses` counters.
    * **Safeguards:** Tag-based CDC invalidation (`SADD tag:...`), versioned keys (`:v{ver}`), and in-process singleflight stampede locking.
+   * **As built (2026-12-13, lane C1):** read-through cache in `packages/core/src/cache` + `apps/bff-web/src/graphql/cache.ts` — `v1:properties:group:<groupId>:{live|all}`, `v1:shows:<propertyId>`, `v1:perks:<propertyId|global>`, `v1:earn:<propertyId>:<category>:<amountCents>:<tier>` (30 s) and `v1:analytics:{property|group}:<id>` (20 s); fail-open on Valkey errors, JSON values, `{cache:"hit"|"miss",key,ms}` logs. Evidence: `docs/CACHE-PROOF.md`.
 2. **HTTP / Edge:** `ETag` + `If-None-Match` (`304`) on mobile REST; `immutable` hashed MFE chunks vs. `no-cache` `remoteEntry.js`.
 3. **Client Cache:** Shared MF2 singleton **TanStack Query v5** (busted live by SSE) + offline QR pass storage.
 * **Explicitly NEVER cached:** Money/point writes, play-limit enforcement checks (`topUpWallet`, `redeemPerk`, `bookShow`), and Staff QR `CHECKED_IN` validation—all verified inside Postgres ACID transactions.
@@ -661,7 +662,7 @@ Each payload carries `eventId`, `eventType`, `aggregateType`, `occurredAt`.
 
 | Consumer | Group | Effect |
 | --- | --- | --- |
-| `valkey-invalidator` | `valkey-invalidator` | SCAN + UNLINK of `wallet:*`, `shows:*`, `limits:*`, `earn:*`, `session:*`, plus account-deletion status revocation |
+| `valkey-invalidator` | `valkey-invalidator` | SCAN + UNLINK of `v1:properties:*`, `v1:shows:*`, `v1:perks:*`, `v1:earn:*`, `v1:analytics:*`, `wallet:*`, `ledger:*`, `limits:*`, `session:*`, `acct:status:*` (legacy tags retained), plus account-deletion catalogue revocation |
 | `mongo-projector` | `mongo-projector` | `resort_event_logs` upsert with `_id = eventId` (surfaces in Admin Audit Logs) |
 | `sse-fanout` | `sse-fanout` | pushes `{type, payload, receivedAt}` to `:4010` |
 | `legacy-settler` | `legacy-settler` | SOAP settlement for comp redemptions, DLQ + 30 s breaker |
@@ -716,15 +717,15 @@ Demo users (password `demo1234`): guests `guest@demo.resort` (Ava, 12,400/GOLD) 
 
 | Concern | Where | Notes |
 | --- | --- | --- |
-| Tokens & shadcn/ui | `packages/ui/src/tokens.ts`, `lib/utils.ts`, `components/ui/` | Dark obsidian `#120f17`, white `#ffffff`, orange `#f97316` accents, frosted glass `var(--hd-glass)`, `cn` + `cva`, semantic CSS vars (`--background`, `--foreground`, `--primary`, `--border`, `--ring`), 12 shadcn primitives (`Button`, `Card`, `Badge`, `Input`, `Label`, `Select`, `Progress`, `Separator`, `Alert`, `Dialog`, `Tabs`, `Table`) |
-| Background | `packages/ui/src/backgrounds/GrainientPattern.tsx` | Zero-dependency WebGL2 flowing gradient + procedural film-grain shader (`#120f17 / #2a0f0a / #9a3412 / #f97316 / #fed7aa`), no grid mesh; grain is restrained at `0.018` and the render loop is throttled/DPR-capped for low CPU |
+| Tokens & shadcn/ui | `packages/ui/src/tokens.ts`, `lib/utils.ts`, `components/ui/` | Flat obsidian `#08080A`, surface `#111116`, orange `#F97316`; no card blur; `cn` + `cva`, semantic CSS vars; primitives include `DropdownMenu` (portal listbox, keyboard) and `Skeleton`/`SkeletonText`/`SkeletonCard` |
+| Background | `packages/ui/src/backgrounds/AmbientBackground.tsx` | Pure CSS layered radial/linear gradients + one slow compositor-only drift; `GrainientPattern` remains a deprecated alias; no canvas, no rAF, reduced-motion safe |
 | Theme & Mark | `packages/ui/src/theme.tsx`, `BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; dark obsidian default, light mode supported |
 | Runtime transport | `packages/ui/src/runtime.ts` | API base (stored → native bridge → emulator default), derived SSE base, bearer token |
 | Role Shell | `apps/web-shell/src/shell/{Shell,nav,theme}.ts(x)`, `components/*`, `screens/*` | Role-isolated nav, `PropertyDashboardScreen`, `GroupDashboardScreen`, `PropertiesPanel`, `TeamPanel`, `EventsPanel`, `LogsPanel`, `PropertyPicker` with coins/$1 rates |
-| MFE surfaces | `apps/mfe-*/` | Obsidian/orange frosted glass + shadcn/ui across `Wallet`, `Book` (incl. `STAFF` Desk QR + Staff Events workspace), and `Limits` |
+| MFE surfaces | `apps/mfe-*/` | Flat obsidian/orange surfaces, skeletons, no card blur across `Wallet`, `Book` (incl. `STAFF` Desk QR + Staff Events workspace), and `Limits` |
 | Pass | `apps/mfe-shows/src/lib/qr.ts`, `components/PassMatrix.tsx`, `StaffCheckIn.tsx` | Real QR on a white quiet zone + signed one-time token + scan + arrivals roster |
 
-The shadcn/React Bits architecture decision is `docs/adr/0002-shadcn-and-reactbits-ui.md`, and the role + redesign checklist is `docs/17-ROLE-AND-SHADCN-REDESIGN.md` (historical specs: `docs/12-DESIGN-LANGUAGE.md`, `docs/15-LUXURY-NOIR-REDESIGN.md`, `docs/16-LUXURY-NOIR-DESIGN.md`).
+The component architecture decision is `docs/adr/0002-shadcn-and-reactbits-ui.md`; current plans are `docs/18`/`docs/19` (historical: `docs/12`, `docs/15`, `docs/16`, `docs/17`).
 
 ### 8.9 Runtime transport (web + native)
 
@@ -739,6 +740,17 @@ The APK is built with `androidScheme: "http"`, `usesCleartextTraffic="true"` and
 `network_security_config.xml` so the `http://localhost` WebView can reach the emulator host
 without mixed-content blocking; production would terminate TLS at the edge.
 
+### 8.10 iOS target (generated, not compiled)
+
+`apps/mobile-capacitor/ios` is a real Capacitor 9 Xcode project (Swift Package Manager, no CocoaPods):
+`@capacitor/ios@9.2.0`, product `App`, bundle id `com.resort.rewards`, display name Heimdall,
+deployment target iOS 16. `pnpm --filter @resort/mobile cap:sync:ios` copies the same `www/`
+shell+remotes bundle the APK uses; `build:ios` guards on macOS and runs `xcodebuild` for the
+simulator. Generated and synced on Linux on 2026-12-13; **compile, signing and simulator run are
+unverified** (no Xcode). `ios.contentInset: "never"` plus `viewport-fit=cover` /
+`env(safe-area-inset-*)` makes the web layer own insets; iPhone is locked to portrait. `Info.plist`
+adds local-network ATS, camera/photo and local-network usage strings. Runbook: `docs/IOS.md`.
+
 The resolver lives in `packages/ui/src/runtime.ts`; every shell/MFE GraphQL transport calls
 `apiUrl("/graphql")` and adds `authHeaders()`. `setRuntimeApiBase()` persists the override and
 clears the derived SSE base so the pair cannot drift. `scripts/verify-wiring.mjs` proves both
@@ -746,3 +758,34 @@ paths against the live stack; `scripts/verify-mobile.mjs` proves 390×844 centri
 quick-access dropdown, role nav and centred modals. **Demo caveat:** the native bearer token lives in `localStorage`
 because a cross-site cookie is not sent from the bundled WebView; a production build would keep
 it in the Android Keystore and use a short-lived refresh token.
+
+### 8.11 Read-through cache (as built)
+
+`packages/core/src/cache` + `apps/bff-web/src/graphql/cache.ts` wrap six read surfaces:
+`properties` (`v1:properties:group:<groupId>:{live|all}`), `shows:<propertyId>`,
+`perks:<propertyId|global>`, `earnPreview`, `propertyEarnings` and `groupDashboard` (30 s catalog /
+20 s analytics). The cache is fail-open, JSON-only, versioned and singleflighted per process.
+`valkey-invalidator` deletes `v1:properties:*`, `v1:shows:*`, `v1:perks:*`, `v1:earn:*`,
+`v1:analytics:*` plus the legacy tags on the matching domain event. `pnpm test:cache` proves
+1 miss + 9 hits, a 690–721 ms CDC invalidation and a fresh post-invalidation miss; the full
+evidence is `docs/CACHE-PROOF.md`.
+
+### 8.12 Observability & alerts (as built)
+
+`@resort/observability` initialises OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. bff-web,
+bff-mobile and workers export HTTP, wallet, booking, limit, Kafka, SSE and cache metrics; the
+outbox injects `traceparent` so worker `kafka.consume` spans link back to the request. Grafana
+provisioning lives in `infra/grafana/provisioning` (RED + business dashboards, p95 and SSE alert
+rules) and is mounted by the `observe` profile. `node scripts/observe-check.mjs` and
+`scripts/observe-drill.mjs` provide repeatable evidence; runbook `docs/OBSERVABILITY.md`.
+
+### 8.13 Security & legacy cage (as built)
+
+`.github/workflows/security.yml` runs Semgrep, Gitleaks, Trivy, zizmor and CodeQL; `.coderabbit.yaml`
+defines review rules. The local blocked-PR proof is the unmerged `security-demo/sql-injection`
+branch and `docs/security/BLOCKED-PR.md` (Semgrep exits 1 on it). The legacy cage simulator
+(`tools/legacy-cage` + `scripts/legacy-cage-server.mjs`) posts to
+`POST /api/v1/legacy/game-play` on bff-mobile with `x-legacy-key`; one Postgres transaction applies
+spend, a GAMING credit, a `gamesPlayed` count and `wallet.credited`/`game.play` outbox events.
+Replays are idempotent on `x-idempotency-key`. Evidence: `docs/security/SCAN-REPORT.md`,
+`.swarm/logs/2026-12-13-legacy.md`, and `docs/QR-PROOF.md` for the pass path.

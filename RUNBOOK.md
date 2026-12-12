@@ -174,7 +174,23 @@ Logs: `.run/logs/*.log` (apps), `docker compose logs <service>` (infra).
 
 ---
 
-## 7. Android emulator (optional)
+## 7. iOS (macOS only)
+
+The Capacitor 9 Xcode project is generated at `apps/mobile-capacitor/ios` (Swift Package Manager,
+no CocoaPods). On a Mac:
+
+```bash
+pnpm install
+pnpm --filter @resort/mobile cap:sync:ios
+open apps/mobile-capacitor/ios/App/App.xcodeproj
+```
+
+Run the `App` scheme on an iPhone simulator. The bundled WebView auto-selects
+`http://127.0.0.1:4001` for the simulator; a physical device needs the Mac's LAN origin in
+Account → Connection. See [`docs/IOS.md`](./docs/IOS.md). **Compile/signing are unverified on the
+Linux demo host.**
+
+## 8. Android emulator (optional)
 
 Two modes were verified on the `Medium_Phone` AVD (Android 17, x86_64). The AVD has **no screen-lock PIN** — swipe up if a lock screen appears.
 
@@ -234,13 +250,17 @@ in as `staff@demo.resort`, open **Desk**, tap **Scan pass**, allow the camera, p
 shown on the host (or the emulator's virtual scene), and confirm the verdict card says
 `Checked in · +N pts`.
 
-## 8. Useful commands
+## 9. Useful commands
 
 Feature-by-feature UI test and recording script: [`docs/DEMO-CHECKLIST.md`](./docs/DEMO-CHECKLIST.md).
 
 ```bash
 pnpm cdc:smoke                     # 3-hop event spine proof
-pnpm verify:mobile                 # 390×844 centring, fit, 9-role quick access, 30-page layout (56 checks)
+pnpm verify:mobile                 # 390×844 + 360×800 layout checks (56)
+pnpm test:cache                    # cache hit/miss + CDC invalidation proof
+pnpm legacy:cage                   # legacy cage simulator on :8095
+pnpm security:scan                 # Semgrep, Gitleaks, Trivy, zizmor
+pnpm observe:up                    # Grafana/Tempo/Loki/Prometheus
 pnpm --filter @resort/bff-web start
 pnpm --filter @resort/mobile run build:android
 curl -s localhost:4001/healthz
@@ -248,4 +268,4 @@ curl -s -X POST localhost:4001/graphql -H 'content-type: application/json' \
   -d '{"query":"{ properties { slug occupancyPct } }"}'
 ```
 
-Docs: `README.md` · `PROGRESS.md` · `ARCHITECTURE.md` §8 · `docs/state/LOGBOOK.md`.
+Docs: `README.md` · `PROGRESS.md` · `ARCHITECTURE.md` §8 · `docs/IOS.md` · `docs/state/LOGBOOK.md`.

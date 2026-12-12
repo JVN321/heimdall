@@ -786,3 +786,32 @@ property admins, group admin), 6 reservations.
 R7 delta markers on the old C/D sections, coins/$1 checks, team soft-delete, venue/edit guard
 updates, current smoke counts, and the VIP/per-property demo accounts. Remaining docs gap: the
 pre-R7 C/D detail below the delta is retained for server behaviour, not as current navigation.
+
+## 2026-12-13 03:30 IST — Flat UI reset, INR/India, iOS, legacy cage, cache/security/observability
+
+Manager=DeepSeek V4.1 Flash. Five parallel lanes + follow-ups:
+- **U1** flat obsidian tokens (`#08080A` / `#111116` / `#F97316`), CSS-only `AmbientBackground`
+  (WebGL/rAF deleted), custom `DropdownMenu` listbox, `Skeleton` primitives; 27 UI tests.
+- **U2** top bar (brand+live | compact property | avatar), custom 9-account quick access, skeletons
+  for boot/Home/dashboards, flat surfaces, INR labels; `verify:mobile` 60/60 at 390 + 360.
+- **U3** flat MFEs, no card blur, real skeletons for Wallet/Book/Limits; 60/60 mobile checks.
+- **U4** INR/`en-IN`/`Asia/Kolkata`, Indian property/guest/venue names, email/password preserved;
+  guest still 12,400/GOLD, quotes unchanged.
+- **U5** Capacitor 9 iOS Xcode project (SPM), `cap:sync:ios`; macOS build unverified; runtime
+  defaults iOS simulator to `127.0.0.1:4001`.
+- **U6** legacy cage: `POST /api/v1/legacy/game-play` + HTML simulator at :8095; one transaction
+  credits GAMING points, counts games, records spend; idempotent replay.
+- **C1** Valkey read-through cache (6 read surfaces, fail-open, CDC invalidation): proof
+  1 miss + 9 hits, invalidated in 690–721 ms, refreshed read miss.
+- **S1** Semgrep 0, Gitleaks 0, Trivy 0 high/critical, zizmor 0; local blocked PR
+  `security-demo/sql-injection` (unmerged).
+- **O1** OTLP traces/metrics, Grafana dashboards + 2 live alert rules, `observe-check`
+  31 PASS / 3 WARN (producer link/cache metrics need a restart with the new core hooks).
+- **QR** `test:pass` 18/18, `smoke:pass` 16/16 (encode → jsQR → signed pass → check-in → replay).
+
+Also fixed: occupancy-only `updateProperty` empty-SET bug (+ regression), cache flush in
+`db:reset` (Postgres + Mongo + Valkey), `services.ts` core spans + outbox `traceparent`, audit
+seed rows with eventIds, and the old `$` labels in smoke scripts.
+
+Gates: workspace typecheck/lint/test 13/13 (on a clean seed), `smoke:ui` 38/38,
+`verify:wiring` 19/19, `verify:mobile` 60/60 ×2, `test:cache` PASS, APK + iOS sync built.

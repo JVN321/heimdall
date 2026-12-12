@@ -1,7 +1,7 @@
 # PROGRESS — Heimdall
 
 **What this is:** resort loyalty, show booking and play-limit platform (Brief #06).
-**Updated:** 2026-12-12 23:45 IST · Grainient + shadcn/ui + Role-Based Workspaces wave
+**Updated:** 2026-12-13 03:30 IST · Flat obsidian UI + INR/India + iOS + cache/security/observability + legacy cage
 
 ---
 
@@ -16,7 +16,7 @@
 | Mobile BFF (REST) | ✅ done | **9** tests, OpenAPI 3.1 + Scalar + ETag + `/api/v1/staff/*` + coins/$1 property rates |
 | CDC spine | ✅ done | Debezium → Redpanda, 4 workers (**4** tests incl. `domain.show.v1` + `account.deleted`), smoke 3/3 hops |
 | Web UI (shell + 3 MFEs) | ✅ done | Role-isolated workspaces (`GUEST`, `STAFF` Desk/Events, `PROPERTY_ADMIN`, `GROUP_ADMIN`), coins/$1 property picker |
-| UI Redesign (R7) | ✅ done | Clean WebGL2 `GrainientPattern` flowing gradient & film-grain shader (`#120f17` → `#f97316`, no grid mesh), white/orange frosted glass, shadcn/ui primitives |
+| UI reset (plan 18) | ✅ done | Flat obsidian `#08080A` + orange, CSS-only ambient (no WebGL), custom accessible dropdown, skeletons, centred modals |
 | Shell + Home + tabs (R1) | ✅ done | app bar, 5-tab phone nav, summary Home, theme switcher, account sheet |
 | Wallet / Book / Limits re-cut (R2–R4) | ✅ done | above-the-fold hero + one primary action per screen; 3 lanes gated |
 | QR pass + scan (R5) | ✅ done | real model-2 QR, `hd1:` HMAC token, replay/tamper/cross-property rejected, native bridge injected |
@@ -27,13 +27,13 @@
 | Native step-up (F5) | ✅ done | Android `BiometricPrompt` gates limit saves + perk redemption; resume invalidation; connection probe |
 | PWA + final smoke | ✅ done | T7: 8/8 headless checks; manifest + SW served from :3000 |
 | Android wrapper | ✅ final APK + emulator-verified | 15 MB bundled; Android 17: login/signup, all tabs, camera, biometric, Manage, SSE |
-| Luxury Noir redesign | ✅ lanes L0–L4 green | dark-first Champagne-glass system, all shell + MFE screens re-skinned |
+| Luxury Noir (historical) | ✅ | previous champagne-glass wave; superseded by the flat obsidian reset |
 | Native transport | ✅ cookie + bearer verified | bundled APK → BFF via runtime base, `loginWithToken`, CORS; 19/19 wiring checks |
-| Legacy SOAP | 🟡 stub only | JDK SOAP server runs; real JAX-WS + adapter pending |
-| Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
-| Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
+| Legacy cage ingress | ✅ done | HTML simulator + `POST /api/v1/legacy/game-play`; points/games/spend/remaining, idempotent replay |
+| Observability | ✅ done | OTLP traces/metrics, Grafana dashboards + 2 alert rules, `observe-check` 31 PASS / 3 WARN |
+| Security CI | ✅ done | Semgrep/Gitleaks/Trivy/zizmor/CodeQL + CodeRabbit; local blocked PR `security-demo/sql-injection` |
 | Demo + slides + video | ⏳ not started | — |
-| Automated tests | ✅ 103 core + 83 bff-web + 9 bff-mobile + 4 workers + web/mobile UI/pass/admin/feature smokes | `pnpm test` · `test:pass` · `smoke:pass` · `smoke:features` · `smoke:ui` · `smoke:admin` |
+| Automated tests | ✅ 117 core + 85 bff-web + 16 bff-mobile + 8 workers + 27 UI + 60 mobile-layout + cache/security/observe proofs | `pnpm test` · `verify:mobile` · `verify:wiring` · `test:cache` · `smoke:*` |
 
 **Prototype verdict:** the web app runs end-to-end on the seeded data (login → wallet → booking → check-in → limits → live SSE), and the Android APK is built. **Nothing blocks a demo.** Remaining work is P7–P10: legacy hardening, observability, security CI, and the submission package.
 
@@ -54,9 +54,9 @@
 | R2–R4 | Wallet / Book / Limits re-cut | ✅ | — |
 | R5 | real QR + signed one-time pass + Capacitor camera bridge | ✅ | — |
 | R6 | whole-surface verification + screenshots + docs | ✅ | emulator camera photo pending (manual) |
-| P7 | real JAX-WS + `legacy-adapter` + DLQ replay | ⏳ 25% | 45–60 min |
-| P8 | OTel traces, Grafana, 4 alerts, k6 | ⏳ 20% | 60–90 min |
-| P9 | Semgrep/Gitleaks/Trivy/zizmor + CodeRabbit + blocked PR | ⏳ 0% (deferred) | 45–60 min |
+| P7 | legacy cage ingress + simulator (+ JAX-WS theory) | ✅ | real JAX-WS remains optional |
+| P8 | OTel traces, metrics, Grafana, 2 live alerts, k6 smoke | ✅ | HPA/KEDA cluster sizing remains theory |
+| P9 | Semgrep/Gitleaks/Trivy/zizmor + CodeRabbit + blocked PR | ✅ | GitHub run/CodeRabbit install needs remote |
 | P10 | deck, video, rehearsals, submission | ⏳ 0% | 90–120 min |
 
 **Estimate to a complete submission:** ~4.5–5.5 h wall clock including one review pass and buffer.
@@ -131,7 +131,7 @@ tampered MAC → `pass_invalid`, cross-property check-in → `forbidden`.
 the emulator camera (the native camera opens and captures; a blank scene returns the honest
 "No QR code found" path), load tests (P8), security scans (P9). `assemble-www` injects the
 native camera bridge (`window.HeimdallNative`); the still-capture fallback is what the APK uses
-until a human takes the emulator photo described in RUNBOOK §7. The APK now declares
+until a human takes the emulator photo described in RUNBOOK §8. The APK now declares
 `android.permission.CAMERA`; the emulator confirmed the live preview opens and a manual
 check-in credits once (`docs/screens/desk-checkin-android.png`). Screenshots for phone (390×844)
 and desktop (1440×900), light and dark, are in `docs/screens/`.

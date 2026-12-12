@@ -32,6 +32,12 @@ Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 | CDC: outbox → Debezium → Redpanda → cache invalidation, Mongo log, SSE, DLQ | ✅ |
 | Android APK with the camera bridge and biometric prompt wired | ✅ 15.5 MB, app name Heimdall |
 | Bundled APK transport: runtime API base + bearer session + CORS (no dev server required) | ✅ `loginWithToken` + `verify-wiring` |
+| iOS target (Capacitor 9 Xcode project, macOS build) | ✅ generated / unverified build |
+| Read-through Valkey cache + CDC invalidation | ✅ 1 miss + 9 hits, `test:cache` |
+| Security scans + blocked PR | ✅ Semgrep/Gitleaks/Trivy/zizmor/CodeQL |
+| OTLP traces/metrics + Grafana dashboards + 2 alerts | ✅ `observe-check` |
+| Legacy cage HTML simulator → game-play ingress | ✅ points/games/spend/remaining, idempotent |
+| Skeleton loading, flat obsidian UI, custom quick access | ✅ `verify:mobile` 60/60 ×2 |
 | PWA manifest + service worker + offline shell | ✅ |
 | Observability, security CI, deck/video | ⏳ see PROGRESS |
 
@@ -79,7 +85,7 @@ pnpm --filter @resort/mfe-limits dev
 Open **http://localhost:3000** and sign in with a demo account.
 Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
 
-**Design:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass over a clean WebGL2 `GrainientPattern` flowing gradient + film-grain shader and standardized **shadcn/ui** primitives (`Sora` + `Manrope`, zero italics). See [`docs/adr/0002-shadcn-and-reactbits-ui.md`](./docs/adr/0002-shadcn-and-reactbits-ui.md) and [`docs/17-ROLE-AND-SHADCN-REDESIGN.md`](./docs/17-ROLE-AND-SHADCN-REDESIGN.md). Phone and desktop captures live in `docs/screens/` (`pnpm screens` regenerates them). A simplified editable architecture diagram is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
+**Design:** flat obsidian (`#08080A`) with orange (`#F97316`) accents, a **CSS-only** ambient gradient (no WebGL/canvas), custom quick-access listbox, skeleton loading and INR/India demo data. Typography is `Sora` + `Manrope`; no italics. See [`docs/18-UI-IOS-INDIA-LEGACY-PLAN.md`](./docs/18-UI-IOS-INDIA-LEGACY-PLAN.md) and the [ADR](./docs/adr/0002-shadcn-and-reactbits-ui.md). Phone/desktop captures live in `docs/screens/` (`pnpm screens`); the editable architecture map is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
 
 ## Test it
 
@@ -94,7 +100,7 @@ pnpm test:pass      # QR + signed one-time pass unit tests (18 tests)
 pnpm smoke:pass     # book → QR → staff check-in → replay/tamper proof (16 checks)
 pnpm screens      # phone/desktop captures → docs/screens/
 pnpm verify:wiring # cookie + bearer + CORS + all nine demo accounts (19 checks)
-pnpm verify:mobile # 390×844 centring, fit, 9-role quick access, 30-page layout (56 checks)
+pnpm verify:mobile # 390×844 centring, fit, 9-role quick access, layout checks (60)
 pnpm diagram:arch  # regenerate the simplified Excalidraw architecture map
 ```
 
@@ -110,6 +116,7 @@ Full instructions and troubleshooting: **[RUNBOOK.md](./RUNBOOK.md)**.
 | 5432 · 27017 · 6379 · 9092 | Postgres · Mongo · Valkey · Kafka API |
 
 Android: `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pnpm --filter @resort/mobile run build:android`.
+iOS target: `pnpm --filter @resort/mobile cap:sync:ios` then open `apps/mobile-capacitor/ios/App/App.xcodeproj` on macOS (see [`docs/IOS.md`](./docs/IOS.md)).
 
 **Bundled APK + backend.** The APK now talks to the BFF without a dev server: on the emulator it
 defaults to `http://10.0.2.2:4001` (SSE `:4010`) and signs in with a bearer token returned by
@@ -150,7 +157,12 @@ packages/
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phases, lanes, gates |
-| `docs/17-ROLE-AND-SHADCN-REDESIGN.md` | **current redesign**: Grainient, shadcn/ui & role workspaces checklist |
+| `docs/18-UI-IOS-INDIA-LEGACY-PLAN.md` | **current wave**: flat dark UI, custom quick access, skeletons, INR/India data, iOS, legacy cage simulator |
+| `docs/19-PLATFORM-SCORE-PLAN.md` | **current wave**: cache, security scans, observability, rubric closeout |
+| `docs/17-ROLE-AND-SHADCN-REDESIGN.md` | previous redesign: Grainient, shadcn/ui & role workspaces checklist |
+| `docs/IOS.md` | Capacitor iOS target, macOS build and simulator backend |
+| `docs/state/RUBRIC-CHECK-2026-12-13.md` | independent 10-row rubric audit + post-fix addendum |
+| `docs/PERF-PROOF.md` · `docs/CACHE-PROOF.md` · `docs/QR-PROOF.md` · `docs/security/SCAN-REPORT.md` | measured evidence |
 | `docs/adr/0002-shadcn-and-reactbits-ui.md` | ADR: standardized shadcn/ui & React Bits background |
 | `docs/15-LUXURY-NOIR-REDESIGN.md` · `docs/16-LUXURY-NOIR-DESIGN.md` | historical Noir checklist & design system |
 | `docs/12-DESIGN-LANGUAGE.md` | historical Bauhaus contract (superseded) |

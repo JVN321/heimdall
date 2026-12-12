@@ -1,0 +1,81 @@
+Heimdall security tool availability (2026-12-12T21:49Z)
+  semgrep: MISSING locally; docker fallback enabled
+  gitleaks: MISSING locally; docker fallback enabled
+  trivy: MISSING locally; docker fallback enabled
+  zizmor: MISSING locally; docker fallback enabled
+semgrep: docker semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 438 files tracked by git with 58 Code rules:
+                                                                                                                        
+  Language   Rules   Files          Origin      Rules                                                                   
+ ──────────────────────────        ───────────────────                                                                  
+  ts            16     221          Community      48                                                                   
+  js            10      23          Custom         10                                                                   
+  java           7       4                                                                                              
+  python        19       1                                                                                              
+                                                                                                                        
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 42
+ • Targets scanned: 249
+ • Parsed lines: ~100.0%
+ • Scan skipped: 
+   ◦ Matching --exclude patterns: 274
+   ◦ Files matching .semgrepignore patterns: 1
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 42 rules on 249 files: 0 findings.
+(need more rules? `semgrep login` for additional free Semgrep Registry rules)
+
+PASS semgrep: no ERROR-severity findings
+gitleaks: docker zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+[90m9:49PM[0m [32mINF[0m [1m224 commits scanned.[0m
+[90m9:49PM[0m [32mINF[0m [1mscanned ~217663691 bytes (217.66 MB) in 28.2s[0m
+[90m9:49PM[0m [32mINF[0m [1mno leaks found[0m
+PASS gitleaks: no leaks
+trivy: docker aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+2026-12-12T21:49:47Z	INFO	Loaded	file_path="trivy.yaml"
+2026-12-12T21:49:47Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-12T21:49:47Z	INFO	[secret] Secret scanning is enabled
+2026-12-12T21:49:47Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-12T21:49:47Z	INFO	[secret] Please see https://trivy.dev/docs/v0.77/guide/scanner/secret#recommendation for faster secret detection
+2026-12-12T21:49:50Z	INFO	[pnpm] Run "pnpm install" to collect the license information of packages	dir="node_modules"
+2026-12-12T21:49:50Z	WARN	[pip] Unable to find python `site-packages` directory. License detection is skipped.	err="unable to find path to Python executable"
+2026-12-12T21:49:50Z	INFO	Suppressing dependencies for development and testing. To display them, try the '--include-dev-deps' flag.
+2026-12-12T21:49:50Z	INFO	Number of language-specific files	num=2
+2026-12-12T21:49:50Z	INFO	[pnpm] Detecting vulnerabilities...
+2026-12-12T21:49:50Z	INFO	[uv] Detecting vulnerabilities...
+2026-12-12T21:49:50Z	INFO	Loaded	file_path="trivy.yaml"
+2026-12-12T21:49:50Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-12T21:49:50Z	INFO	[checks-client] Using existing checks from cache	path="/cache/policy/content"
+2026-12-12T21:49:52Z	INFO	Detected config files	num=0
+PASS trivy fs: no HIGH/CRITICAL vulnerabilities or secrets
+PASS trivy config: no failing misconfigurations
+zizmor: docker ghcr.io/woodruffw/zizmor@sha256:3d53be4e0f48952112aa4ca00f45e724b70598082e7202c5c412a6779ca38134
+ INFO zizmor: skipping impostor-commit: can't run without a GitHub API token
+ INFO zizmor: skipping ref-confusion: can't run without a GitHub API token
+ INFO zizmor: skipping known-vulnerable-actions: can't run without a GitHub API token
+ INFO zizmor: skipping forbidden-uses: audit not configured
+ INFO zizmor: skipping stale-action-refs: can't run without a GitHub API token
+ INFO audit: zizmor: 🌈 completed .github/workflows/ci.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/security.yml
+ INFO zizmor: skipping impostor-commit: can't run without a GitHub API token
+ INFO zizmor: skipping ref-confusion: can't run without a GitHub API token
+ INFO zizmor: skipping known-vulnerable-actions: can't run without a GitHub API token
+ INFO zizmor: skipping forbidden-uses: audit not configured
+ INFO zizmor: skipping stale-action-refs: can't run without a GitHub API token
+ INFO audit: zizmor: 🌈 completed .github/workflows/ci.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/security.yml
+No findings to report. Good job!
+PASS zizmor: no HIGH-confidence workflow findings
+
+Summary: 0 blocking tool(s), 0 unavailable tool(s). Reports: docs/security/reports/
