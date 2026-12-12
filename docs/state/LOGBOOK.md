@@ -502,3 +502,28 @@ Rebuild: `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pn
 `bash scripts/test-all.sh` → exit 0, "All Heimdall checks passed."
 
 ---
+
+## 2026-12-12 18:05 IST — Android emulator verification
+
+**Setup:** AVD `Medium_Phone` (Android 17, x86_64) booted on this host; the device panel tool needed
+`cmdline-tools/latest` which was missing from the SDK, so it was installed with `sdkmanager`
+(outside the repo).
+
+**Bundled APK:** installed and launched. Heimdall renders correctly and shows the honest offline
+card ("We could not load your session") because the WebView has no BFF. Branding check found the
+monogram still said **RR**; changed to **H**.
+
+**Live dev APK:** built with `CAP_SERVER_URL=http://localhost:3000` plus `adb reverse` for
+3000–3003. In the emulator: guest login succeeded, header showed Ava Chen / GUEST / Marina Bay 32%,
+SSE dot **LIVE**, wallet GOLD **12,400 pts**, tier progress 62,000/75,000, perks, ledger entries,
+venue list with **×3** badge. Screenshots captured.
+
+**Fixes/docs:** `capacitor.config.ts` supports the env-driven dev server (unset in production);
+`BrandMark` is now H. RUNBOOK §7 documents both APK modes and the exact env. The production
+(bundled) APK was rebuilt afterwards (13,737,331 B, no `server.url`). The dev APK remains
+installed on the emulator for manual testing while the stack is up.
+
+**Not verified:** native camera capture and biometric prompts are not wired into the shell yet
+(adapters only). The emulator test covers the WebView UI and API, not those plugins.
+
+---

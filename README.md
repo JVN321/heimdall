@@ -117,6 +117,7 @@ packages/
 | --- | --- |
 | `RUNBOOK.md` | run, demo, test and troubleshoot |
 | `PROGRESS.md` | state, gaps, test matrix, remaining estimates |
+| `docs/DEMO-CHECKLIST.md` | every UI feature to test + recording run-of-show |
 | `ARCHITECTURE.md` | design + §8 as-built (ports, APIs, workers) |
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |

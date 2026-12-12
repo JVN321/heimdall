@@ -22,7 +22,7 @@ export function BrandMark({ size = 40 }: { size?: number }) {
 
   return (
     <div aria-hidden="true" style={style}>
-      RR
+      H
     </div>
   );
 }

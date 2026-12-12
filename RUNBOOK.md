@@ -153,7 +153,49 @@ Logs: `.run/logs/*.log` (apps), `docker compose logs <service>` (infra).
 
 ---
 
-## 7. Useful commands
+## 7. Android emulator (optional)
+
+Two modes were verified on the `Medium_Phone` AVD (Android 17, x86_64).
+
+**A. Bundled APK (offline-capable shell).** No host server is reachable from the WebView, so the
+app launches, renders Heimdall, and shows "Heimdall is offline" with a retry. This proves packaging
+and branding, not the API.
+
+```bash
+export JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk
+pnpm --filter @resort/mobile run build:android
+adb -s emulator-5554 install -r apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+**B. Live dev APK (full UI + API).** Loads the host shell in the WebView; cookies and MF2 remotes
+stay same-origin.
+
+```bash
+pnpm stack:up
+adb -s emulator-5554 reverse tcp:3000 tcp:3000
+adb -s emulator-5554 reverse tcp:3001 tcp:3001
+adb -s emulator-5554 reverse tcp:3002 tcp:3002
+adb -s emulator-5554 reverse tcp:3003 tcp:3003
+
+CAP_SERVER_URL=http://localhost:3000 \
+  JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk \
+  pnpm --filter @resort/mobile run build:android
+adb -s emulator-5554 install -r apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Launch `com.resort.rewards`, sign in with a demo account, and verify wallet / venues / ×3 / SSE.
+Rebuild without `CAP_SERVER_URL` to restore the bundled APK. On this machine the emulator is
+visible in the T3 Device panel and driven with `agent-device`; `adb` is only used for install,
+reverse ports and logs.
+
+**Verified in emulator:** app launch, login (`guest@demo.resort`), wallet GOLD 12,400, ledger,
+perks, Marina Bay 32%, venue list with ×3 badge, SSE `Live`, device back navigation.
+**Not wired yet:** native camera capture and biometric prompts (adapters exist in
+`apps/mobile-capacitor/src/native/`, no shell import).
+
+## 8. Useful commands
+
+Feature-by-feature UI test and recording script: [`docs/DEMO-CHECKLIST.md`](./docs/DEMO-CHECKLIST.md).
 
 ```bash
 pnpm cdc:smoke                     # 3-hop event spine proof

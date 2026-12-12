@@ -31,6 +31,8 @@ If it is not here, it does not exist.
 - [x] Final live check: shell 200, manifest/SW 200, login+wallet via proxy (2026-12-12)
 - [x] RUNBOOK + stack/smoke/test scripts committed (2026-12-12)
 - [x] Tests: unit 75/75, API 12/12, UI 15/15, mobile 3/3, `test:all` green (2026-12-12)
+- [x] Android 17 emulator: login, wallet, venues, ×3, SSE Live verified (2026-12-12)
+- [x] BrandMark H + CAP_SERVER_URL dev-server support; production APK rebuilt (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress

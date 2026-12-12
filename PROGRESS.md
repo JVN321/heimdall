@@ -1,7 +1,7 @@
 # PROGRESS — Heimdall
 
 **What this is:** resort loyalty, show booking and play-limit platform (Brief #06).
-**Updated:** 2026-12-12 17:28 IST · manager: DeepSeek · planners: Antigravity (Gemini 4 Hydrogen)
+**Updated:** 2026-12-12 18:05 IST · manager: DeepSeek · planners: Antigravity (Gemini 4 Hydrogen)
 
 ---
 
@@ -17,7 +17,7 @@
 | CDC spine | ✅ done | Debezium → Redpanda, 4 workers, smoke 3/3 hops |
 | Web UI (shell + 3 MFEs) | ✅ done | T1–T6a committed, each lane gated |
 | PWA + final smoke | ✅ done | T7: 8/8 headless checks; manifest + SW served from :3000 |
-| Android wrapper | ✅ final APK | 14.3 MB, app name Heimdall, www remotes embedded |
+| Android wrapper | ✅ final APK + emulator-verified | 13.7 MB bundled; Android 17 emulator: login, wallet, venues, ×3 badge, SSE Live |
 | Legacy SOAP | 🟡 stub only | JDK SOAP server runs; real JAX-WS + adapter pending |
 | Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
 | Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
@@ -93,6 +93,7 @@ Run everything: `pnpm test:all` (gates → unit → mobile unit → stack up →
 | UI E2E (headless Chrome/CDP) | **15** | ✅ | `pnpm smoke:ui` |
 | Mobile `www` assembly | **3** | ✅ | `pnpm --filter @resort/mobile test` |
 | Android APK build | 1 | ✅ | `pnpm --filter @resort/mobile run build:android` |
+| Android emulator (agent-driven) | 1 flow | ✅ | install + login + wallet/venues + SSE on Android 17 |
 
 Per package: core 33 · bff-web 8 · bff-mobile 6 · workers 3 · web-shell 4 · mfe-loyalty 6 ·
 mfe-shows 6 · mfe-limits 6 · mobile 3.
@@ -101,7 +102,8 @@ UI E2E checks: title, login cookie, wallet 12,400/GOLD, ×3 badge, venue list, g
 SSE `Live`, manifest + SW, offline drawer, empty state, zero uncaught exceptions.
 
 **Not covered yet:** visual regression, cross-browser (Chromium only), native camera/biometric on
-a device, load tests (P8), security scans (P9).
+a device, load tests (P8), security scans (P9). The emulator run covers the WebView UI;
+the native camera/biometric adapters are exported but not wired into the shell yet.
 
 ## 5. Known gaps (accepted for the prototype)
 
@@ -112,11 +114,11 @@ a device, load tests (P8), security scans (P9).
 4. **No top-up or self-lock mutation** — the limits UI shows an honest blocked-top-up demo.
 5. **No admin earn-rate/boost-band editor** — occupancy override is live; rules are read-only.
 6. **Check-in emits two SSE events** (`wallet.credited` + `reservation.checked_in`) → two toasts.
-7. **APK uses relative `/graphql`** — emulator/device needs a `server.url` or API base; the web demo is unaffected.
+7. **APK networking** — the bundled APK has no reachable BFF and shows the offline screen. For live emulator testing, build with `CAP_SERVER_URL=http://localhost:3000` and `adb reverse` 3000–3003 (documented in RUNBOOK).
 8. **Internal npm scope is `@resort/*`**, compose project name and DB `resort` unchanged, app id
    `com.resort.rewards`; product brand is **Heimdall** (rename is cosmetic, deferred).
 9. **JAX-WS not installed** — `apps/legacy-soap` currently uses the JDK HttpServer stub.
-10. **No visual-regression or cross-browser suite**; E2E is Chromium-only, native device tests are deferred.
+10. **No visual-regression or cross-browser suite**; web E2E is Chromium-only. Android 17 emulator was verified manually/agent-driven; native camera and biometric prompts are not wired into the UI.
 
 ---
 
@@ -129,6 +131,7 @@ a device, load tests (P8), security scans (P9).
 | `PROGRESS.md` | this file — state, gaps, estimates |
 | `PROBLEM_STATEMENT.md` | the hackathon brief, verbatim |
 | `RUNBOOK.md` | run, demo, test and troubleshoot commands |
+| `docs/DEMO-CHECKLIST.md` | full UI feature checklist + recording run-of-show |
 | `AGENTS.md` | build contract + swarm protocol |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phase ladder and lanes |
 | `docs/state/LOGBOOK.md` | append-only journal |
