@@ -27,13 +27,12 @@ void (async () => {
       createElement(
         QueryClientProvider,
         { client: queryClient },
-        createElement(ShowsWidget, {
-          showName: "Cirque du Lumiere",
-          seatsLeft: 42,
-          priceCents: 18_000,
-          boostMultiplierBps: 15_000,
-          basePoints: 90,
-        }),
+        createElement(
+          "div",
+          { style: { maxWidth: 1080, margin: "0 auto", padding: "24px 16px 56px" } },
+          // No props: the widget resolves marina-bay and the cookie session itself.
+          createElement(ShowsWidget, null),
+        ),
       ),
     ),
   );
