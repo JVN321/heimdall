@@ -375,7 +375,28 @@ async function main() {
     logFail("sign-up creates a session and lands on Home", "Create an account link not found");
   }
 
-  // F2/F3 — property admin sees the Manage console.
+  // F2 — property selection exposes coins-per-dollar ratio.
+  const openedPicker = await evalJs(`(() => {
+    const btn = document.querySelector('button[aria-label^="Property:"]');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (openedPicker) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await check(
+      "property selector displays coins per dollar",
+      "document.body.innerText.includes('coins / $1')",
+    );
+    await evalJs(`(() => {
+      const close = document.querySelector('[role="dialog"] button[aria-label="Close"]');
+      if (close) { close.click(); return true; }
+      return false;
+    })()`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+
+  // F3 — property admin lands on Property Dashboard with Team, Events & Logs tabs.
   const adminLogin = await evalJs(`(async () => {
     const res = await fetch('/graphql', {
       method: 'POST',
@@ -388,44 +409,87 @@ async function main() {
   if (adminLogin?.data?.login?.role === 'PROPERTY_ADMIN') {
     await cdp.send("Page.reload", { ignoreCache: true });
     await waitFor("document.readyState === 'complete'", "property admin reload");
-    await waitFor("document.body ? /Good (morning|afternoon|evening)/.test(document.body.innerText) : false", "property admin shell", 12_000);
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    if (await openTab("Wallet")) {
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      const manage = await evalJs(`(() => {
-        const button = Array.from(document.querySelectorAll('button')).find((el) =>
-          el.textContent.replace(/\\s+/g, ' ').trim() === 'Manage');
-        if (!button) return false;
-        button.click();
-        return true;
-      })()`);
-      if (manage) {
-        await new Promise((resolve) => setTimeout(resolve, 700));
-        await check(
-          "admin console exposes Team and Venues",
-          "document.body.innerText.includes('Team') && document.body.innerText.includes('Venues')",
-        );
-        const teamTab = await evalJs(`(() => {
-          const button = Array.from(document.querySelectorAll('button')).find((el) =>
-            el.textContent.replace(/\\s+/g, ' ').trim() === 'Team');
-          if (!button) return false;
-          button.click();
-          return true;
-        })()`);
-        if (teamTab) {
-          await new Promise((resolve) => setTimeout(resolve, 800));
-          await check("team panel renders the add form", "document.body.innerText.includes('Add member')");
-        } else {
-          logFail("team panel renders the add form", "Team segment not found");
-        }
-      } else {
-        logFail("admin console exposes Team and Venues", "Manage button not found");
-      }
+    await waitFor(
+      "document.body ? document.body.innerText.toLowerCase().includes('property dashboard') : false",
+      "property admin dashboard",
+      12_000,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await check(
+      "property admin exposes Team, Events and Logs",
+      "(() => { const t = document.body.innerText.toLowerCase(); return t.includes('team') && t.includes('events') && t.includes('logs'); })()",
+    );
+    if (await openTab("Team")) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await check("team panel renders the add form", "document.body.innerText.toLowerCase().includes('add member')");
     } else {
-      logFail("admin console exposes Team and Venues", "Wallet tab not found");
+      logFail("team panel renders the add form", "Team tab not found");
+    }
+    if (await openTab("Logs")) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await check("audit logs panel renders", "document.body.innerText.toLowerCase().includes('audit log')");
+    } else {
+      logFail("audit logs panel renders", "Logs tab not found");
     }
   } else {
     logFail("property admin can sign in", "login mutation failed");
+  }
+
+  // F4 — staff lands on Desk/Events with no guest Wallet/Limits tabs.
+  const staffLogin = await evalJs(`(async () => {
+    const res = await fetch('/graphql', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation { login(email:"staff@demo.resort", password:"demo1234") { role } }' }),
+    });
+    return res.json();
+  })()`);
+  if (staffLogin?.data?.login?.role === 'STAFF') {
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await waitFor("document.readyState === 'complete'", "staff reload");
+    await waitFor(
+      "document.body ? document.body.innerText.includes('Scan a pass') : false",
+      "staff desk workspace",
+      12_000,
+    );
+    await check(
+      "staff has no guest Wallet or Limits tabs",
+      "!document.body.innerText.includes('POINTS BALANCE') && !Array.from(document.querySelectorAll('nav button')).some((b) => ['Wallet','Limits','Book'].includes(b.textContent.trim()))",
+    );
+    if (await openTab("Events")) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await check("staff events workspace exposes Host event", "document.body.innerText.includes('Host event')");
+    }
+  } else {
+    logFail("staff can sign in", "login mutation failed");
+  }
+
+  // F5 — group admin lands on Group Overview with low-revenue detection & Properties tab.
+  const groupLogin = await evalJs(`(async () => {
+    const res = await fetch('/graphql', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation { login(email:"admin@demo.resort", password:"demo1234") { role } }' }),
+    });
+    return res.json();
+  })()`);
+  if (groupLogin?.data?.login?.role === 'GROUP_ADMIN') {
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await waitFor("document.readyState === 'complete'", "group admin reload");
+    await waitFor(
+      "document.body ? document.body.innerText.toLowerCase().includes('group overview') : false",
+      "group admin overview",
+      12_000,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await check(
+      "group dashboard flags low-revenue property",
+      "(() => { const t = document.body.innerText.toLowerCase(); return t.includes('low revenue') && t.includes('group revenue'); })()",
+    );
+  } else {
+    logFail("group admin can sign in", "login mutation failed");
   }
 
   const exceptions = cdp.events.filter((event) => event.method === "Runtime.exceptionThrown");

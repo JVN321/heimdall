@@ -281,7 +281,7 @@ async function main() {
     }`,
     {
       propertyId: marina.id,
-      title: "Staff Venue",
+      title: `Staff Venue ${stamp}`,
       kind: "SHOW",
       startsAt,
       capacity: 10,
@@ -289,7 +289,30 @@ async function main() {
     },
     staff.cookie,
   );
-  assert("staff cannot create venues", staffVenue.code === "forbidden", staffVenue.code);
+  assert("staff hosts an event at own property", Boolean(staffVenue.data?.createVenue?.id), staffVenue.code ?? "");
+
+  const staffDeleteVenue = await post(
+    `mutation Delete($id:ID!) { deleteVenue(venueId:$id) }`,
+    { id: staffVenue.data?.createVenue?.id ?? venue.id },
+    staff.cookie,
+  );
+  assert("staff cannot delete venues", staffDeleteVenue.code === "forbidden", staffDeleteVenue.code ?? "");
+
+  const guestVenue = await post(
+    `mutation Create($propertyId:ID!,$title:String!,$kind:VenueKind!,$startsAt:DateTime!,$capacity:Int!,$priceCents:Int!) {
+      createVenue(propertyId:$propertyId, title:$title, kind:$kind, startsAt:$startsAt, capacity:$capacity, priceCents:$priceCents) { id }
+    }`,
+    {
+      propertyId: marina.id,
+      title: "Guest Venue",
+      kind: "SHOW",
+      startsAt,
+      capacity: 10,
+      priceCents: 1000,
+    },
+    guestCookie,
+  );
+  assert("guest cannot create venues", guestVenue.code === "forbidden", guestVenue.code ?? "");
 
   const badCapacity = await post(
     `mutation Create($propertyId:ID!,$title:String!,$kind:VenueKind!,$startsAt:DateTime!,$capacity:Int!,$priceCents:Int!) {

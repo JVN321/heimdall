@@ -47,10 +47,10 @@ Open **http://localhost:3000**. Logins (password `demo1234`):
 
 | User | Role | What to see |
 | --- | --- | --- |
-| `guest@demo.resort` | GUEST | 12,400 pts, GOLD, marina-bay 32% / ×3, booking + limits |
-| `staff@demo.resort` | STAFF | marina-bay only, staff check-in panel |
-| `padmin@demo.resort` | PROPERTY_ADMIN | marina-bay only, team + venues + occupancy |
-| `admin@demo.resort` | GROUP_ADMIN | all properties, team across the group, occupancy override |
+| `guest@demo.resort` | GUEST | 12,400 pts, GOLD, property selector with `coins / $1`, Home/Wallet/Book/Limits |
+| `staff@demo.resort` | STAFF | marina-bay only, `Desk` (QR scan + arrivals roster) + `Events` (host/edit + attendee check-in), zero guest tabs |
+| `padmin@demo.resort` | PROPERTY_ADMIN | marina-bay only, `Dashboard` (earnings/revenue + occupancy), `Team` (add/edit/suspend/delete), `Events`, `Logs` |
+| `admin@demo.resort` | GROUP_ADMIN | all properties, `Overview` (group revenue, low-revenue badge + 1-click boost), `Properties` CRUD + `coins / $1` config, `Team`, `Logs` |
 
 Stop the apps (keeps containers and data): `pnpm stack:down`.
 Stop everything: `bash scripts/stack.sh down --all`.
@@ -61,30 +61,24 @@ Status: `pnpm stack:status`. Keep data on next boot: `NO_RESET=1 pnpm stack:up`.
 ## 3. Five-minute demo script
 
 1. **Guest login** (`guest@demo.resort`) → **Home** shows **GOLD · 12,400 pts**, the next booking and
-   a limits strip; the app bar shows Marina Bay and the light/dark toggle.
-2. **Boost**: Home shows **32% occupancy · ×3**. Open **Book** → *Neon Tide Live* → the sheet
-   itemises base + tier + boost + threshold before the blue **Book seats** button.
+   a limits strip; tap the property pill to inspect each casino's **`coins / $1`** ratio and active offer.
+2. **Boost**: Home shows **32% occupancy · 3×**. Open **Book** → *Neon Tide Live* → the sheet
+   itemises base + tier + boost + threshold before **Book seats**.
 3. **Pass** → confirmation renders a **real QR** with a signed `hd1:` payload, valid once for 24 h.
    It is saved to `localStorage` (`resort.offlinePasses.v1`); the **Passes** segment shows it offline.
-4. **Limits**: **Limits** tab → confirm the seeded **$500** cap → *Judge demo tools* → simulate
-   \$250 twice (\$685 > \$500) → the server locks top-ups; the bar turns red and the honest lock
-   banner replaces the action. (Adjusting the cap is optional; the form only saves a change.)
-5. **Staff check-in**: sign out → `staff@demo.resort` → **Desk** → **Scan pass** with the camera
-   (or **Capture photo**, or type the reservation id under *Enter the reservation id by hand*).
-   Do **not** paste the `hd1:` payload into the id field — a signed token only travels through
-   the QR scan. The verdict shows the credited points. Repeat the scan: the second attempt says
-   *already checked in* and credits nothing.
-6. **Admin boost flip**: sign in as `admin@demo.resort` → **Wallet** → **Manage** → **Occupancy**
-   → set Marina Bay occupancy to 80% → the guest's ×3 badge disappears live via SSE (no reload).
-7. **Stored value**: **Limits** → **Wallet top-up** → add \$25 → cash balance updates; simulate spend to
-   the cap → the top-up button disables with the server reason.
-8. **Admin edits**: `padmin@demo.resort` → **Manage** → Team `Edit member` (name/password;
-   role is group-admin only) and Venues `Edit` / `Delete`; `admin@demo.resort` can edit across
-   properties and assign STAFF ↔ PROPERTY_ADMIN. **Account → Profile & security** changes the
-   display name and password (current password required).
-9. **Expired pass**: **Book → Passes → Preview expired** shows the genuinely expired signed token;
-   scanning it is rejected with `pass_expired` (also covered by `pnpm smoke:pass`).
-10. **CDC proof**: `pnpm cdc:smoke` → Debezium → Redpanda → Mongo + Valkey, 3/3 hops.
+4. **Limits**: **Limits** tab → confirm the seeded **$500** cap → simulate spend past **$500** →
+   the server locks top-ups and the bar highlights the active lock.
+5. **Staff check-in & events**: sign in as `staff@demo.resort` → notice **Desk** & **Events** only
+   (no guest Wallet/Limits). In **Desk**, scan/check in a pass from the arrivals roster or manual ID;
+   in **Events**, host or edit an event and check in attendees.
+6. **Property Admin console**: sign in as `padmin@demo.resort` → **Dashboard** shows property gross
+   revenue, checked-in revenue, venue breakdown, and live occupancy override; **Team** supports
+   creating, editing, suspending, and deleting staff; **Events** manages venues; **Logs** shows
+   property-scoped audit activity.
+7. **Group Admin boost & properties**: sign in as `admin@demo.resort` → **Overview** flags any
+   underperforming property with **Low Revenue** and offers 1-click **Boost Coins / $1**;
+   **Properties** supports full property CRUD plus `coins / $1` base ratios and offer headlines.
+8. **CDC proof**: `pnpm cdc:smoke` → Debezium → Redpanda → Mongo + Valkey, 3/3 hops.
 
 Reset before a clean run: `pnpm db:reset && pnpm db:seed`.
 

@@ -122,6 +122,7 @@ lane, and never during a gate run.
 - Errors: Result-style at boundaries, throw only for programmer error.
 - Tests colocated as `*.test.ts`. Every bug fix gets a regression test.
 - Comments explain *why*, never *what*.
+- **Production-ready UI copy only:** Do not add extra explanations for basic features (such as night/light mode descriptions, theme toggle hints, or "demo prototype" / "Judge demo tools" disclaimers). Treat Heimdall as a production-ready platform with crisp, direct labels and zero unnecessary tutorial or filler text.
 
 ## Do not
 

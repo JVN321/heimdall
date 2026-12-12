@@ -14,28 +14,27 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "..", "docs", "diagrams");
 
 const palette = {
-  bg: "#08080B",
-  panel: "#12121A",
-  panelAlt: "#0D0D12",
-  gold: "#C9A86A",
-  goldBright: "#EAD6A8",
-  ivory: "#F4EFE6",
-  muted: "#C9C2B6",
-  blue: "#9CC4F0",
-  green: "#7BD3B4",
-  red: "#E0716B",
-  line: "rgba(201,168,106,0.55)",
+  bg: "#120F17",
+  panel: "#1B1622",
+  panelAlt: "#17131D",
+  orange: "#F97316",
+  peach: "#FED7AA",
+  ember: "#9A3412",
+  white: "#FFFFFF",
+  muted: "#D4D4D8",
+  blue: "#93C5FD",
+  green: "#6EE7B7",
 };
 
 /** x/y/w/h in diagram units; `tone` picks stroke/fill. */
 const nodes = [
   // Clients
-  { id: "mobile", x: 60, y: 90, w: 250, h: 92, icon: "📱", title: "Mobile app", sub: "Capacitor WebView · shell + 3 MFEs", tone: "gold" },
-  { id: "web", x: 340, y: 90, w: 250, h: 92, icon: "🌐", title: "Web PWA", sub: "shell + loyalty / shows / limits", tone: "gold" },
+  { id: "mobile", x: 60, y: 90, w: 250, h: 92, icon: "📱", title: "Mobile app", sub: "Capacitor · Guest & Staff MFEs", tone: "orange" },
+  { id: "web", x: 340, y: 90, w: 250, h: 92, icon: "🌐", title: "Web PWA", sub: "Guest / Staff / Property / Group", tone: "orange" },
 
   // Edge
-  { id: "bffweb", x: 60, y: 270, w: 250, h: 96, icon: "⚡", title: "bff-web :4001", sub: "GraphQL · cookie + bearer · CORS", tone: "blue" },
-  { id: "bffmobile", x: 340, y: 270, w: 250, h: 96, icon: "📡", title: "bff-mobile :4002", sub: "REST · OpenAPI 3.1 · ETag", tone: "blue" },
+  { id: "bffweb", x: 60, y: 270, w: 250, h: 96, icon: "⚡", title: "bff-web :4001", sub: "GraphQL · RBAC · Earnings · CORS", tone: "blue" },
+  { id: "bffmobile", x: 340, y: 270, w: 250, h: 96, icon: "📡", title: "bff-mobile :4002", sub: "REST · OpenAPI 3.1 · Staff QR", tone: "blue" },
   { id: "sse", x: 620, y: 270, w: 200, h: 96, icon: "📶", title: "SSE :4010", sub: "live fan-out", tone: "blue" },
 
   // Data
@@ -43,7 +42,7 @@ const nodes = [
   { id: "cdc", x: 340, y: 470, w: 250, h: 96, icon: "🔄", title: "Debezium", sub: "logical replication", tone: "green" },
   { id: "rp", x: 620, y: 470, w: 200, h: 96, icon: "🚌", title: "Redpanda", sub: "domain.*.v1 topics", tone: "green" },
   { id: "workers", x: 620, y: 650, w: 200, h: 96, icon: "⚙️", title: "Workers", sub: "idempotent consumers", tone: "green" },
-  { id: "mongo", x: 60, y: 650, w: 250, h: 96, icon: "🍃", title: "Mongo", sub: "read projections", tone: "green" },
+  { id: "mongo", x: 60, y: 650, w: 250, h: 96, icon: "🍃", title: "Mongo", sub: "audit logs + projections", tone: "green" },
   { id: "valkey", x: 340, y: 650, w: 250, h: 96, icon: "🔴", title: "Valkey", sub: "cache + rate limits", tone: "green" },
   { id: "legacy", x: 340, y: 830, w: 250, h: 96, icon: "🏛️", title: "Legacy SOAP", sub: "JAX-WS · ACL adapter", tone: "muted" },
 
@@ -68,10 +67,10 @@ const edges = [
 ];
 
 const TONES = {
-  gold: { stroke: palette.gold, fill: "#1A1710", label: palette.goldBright },
-  blue: { stroke: palette.blue, fill: "#101820", label: palette.ivory },
-  green: { stroke: palette.green, fill: "#0F1A18", label: palette.ivory },
-  muted: { stroke: "#5A554E", fill: palette.panelAlt, label: palette.muted },
+  orange: { stroke: palette.orange, fill: "#2A0F0A", label: palette.white },
+  blue: { stroke: palette.blue, fill: "#131926", label: palette.white },
+  green: { stroke: palette.green, fill: "#101E1B", label: palette.white },
+  muted: { stroke: "#52525B", fill: palette.panelAlt, label: palette.muted },
 };
 
 let seed = 1000;
@@ -144,7 +143,6 @@ for (const edge of edges) {
   if (!from || !to) throw new Error(`missing node for ${edge.from}->${edge.to}`);
   const a = center(from);
   const b = center(to);
-  // Pick anchor sides: vertical when columns overlap, else horizontal.
   const overlapsX = Math.min(from.x + from.w, to.x + to.w) > Math.max(from.x, to.x);
   let sx = a.x;
   let sy = a.y;
@@ -167,7 +165,7 @@ for (const edge of edges) {
       y: sy,
       width: Math.abs(ex - sx),
       height: Math.abs(ey - sy),
-      strokeColor: palette.gold,
+      strokeColor: palette.orange,
       backgroundColor: "transparent",
       fillStyle: "solid",
       strokeStyle: edge.dashed ? "dashed" : "solid",
@@ -189,7 +187,7 @@ for (const edge of edges) {
       y: midY - 18,
       width: 120,
       height: 16,
-      strokeColor: palette.muted,
+      strokeColor: palette.peach,
       backgroundColor: "transparent",
       fillStyle: "solid",
       text: edge.label,
@@ -213,7 +211,7 @@ elements.push(
     y: 0,
     width: 760,
     height: 40,
-    strokeColor: palette.goldBright,
+    strokeColor: palette.white,
     backgroundColor: "transparent",
     fillStyle: "solid",
     text: "Heimdall — simplified architecture",
@@ -241,7 +239,7 @@ const esc = (value) =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="990" viewBox="0 0 900 990" role="img" aria-label="Heimdall simplified architecture">\n`;
 svg += `<rect width="900" height="990" fill="${palette.bg}"/>\n`;
-svg += `<text x="60" y="24" fill="${palette.goldBright}" font-family="Sora, sans-serif" font-size="24" font-weight="600">Heimdall — simplified architecture</text>\n`;
+svg += `<text x="60" y="34" fill="${palette.white}" font-family="Sora, sans-serif" font-size="24" font-weight="600">Heimdall — simplified architecture</text>\n`;
 for (const edge of edges) {
   const from = nodes.find((n) => n.id === edge.from);
   const to = nodes.find((n) => n.id === edge.to);
@@ -252,8 +250,8 @@ for (const edge of edges) {
   const sy = overlapsX ? a.y + (to.y > from.y ? from.h / 2 : -from.h / 2) : a.y;
   const ex = overlapsX ? b.x : b.x - (to.x > from.x ? to.w / 2 : -to.w / 2);
   const ey = overlapsX ? b.y - (to.y > from.y ? to.h / 2 : -to.h / 2) : b.y;
-  svg += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${palette.gold}" stroke-width="1.5"${edge.dashed ? ' stroke-dasharray="6 5"' : ""} marker-end="url(#arrow)"/>\n`;
-  svg += `<text x="${(sx + ex) / 2}" y="${(sy + ey) / 2 - 6}" fill="${palette.muted}" font-family="Manrope, sans-serif" font-size="10" text-anchor="middle">${esc(edge.label)}</text>\n`;
+  svg += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${palette.orange}" stroke-width="1.5"${edge.dashed ? ' stroke-dasharray="6 5"' : ""} marker-end="url(#arrow)"/>\n`;
+  svg += `<text x="${(sx + ex) / 2}" y="${(sy + ey) / 2 - 6}" fill="${palette.peach}" font-family="Manrope, sans-serif" font-size="10" text-anchor="middle">${esc(edge.label)}</text>\n`;
 }
 for (const node of nodes) {
   const tone = TONES[node.tone];
@@ -261,7 +259,7 @@ for (const node of nodes) {
   svg += `<text x="${node.x + node.w / 2}" y="${node.y + 40}" fill="${tone.label}" font-family="Sora, sans-serif" font-size="15" font-weight="600" text-anchor="middle">${esc(node.icon)}  ${esc(node.title)}</text>\n`;
   svg += `<text x="${node.x + node.w / 2}" y="${node.y + 64}" fill="${palette.muted}" font-family="Manrope, sans-serif" font-size="11" text-anchor="middle">${esc(node.sub)}</text>\n`;
 }
-svg += `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${palette.gold}"/></marker></defs>`;
+svg += `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${palette.orange}"/></marker></defs>`;
 svg += `</svg>\n`;
 
 await mkdir(OUT, { recursive: true });

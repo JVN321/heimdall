@@ -18,8 +18,9 @@ Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 | Workflow | Status |
 | --- | --- |
 | Public guest sign-up with auto-login and an empty wallet | ✅ |
-| Team management: create/edit staff and property admins, suspend/reactivate | ✅ |
-| Admin venue creation/editing/deletion (show/dining/cabana/table) → bookable immediately | ✅ |
+| Team management: create/edit/suspend/delete staff and property admins | ✅ |
+| Admin & Staff venue creation/editing (admin deletion guarded by reservations) → bookable immediately | ✅ |
+| Role-isolated workspaces: Guest (`coins/$1` selector), Staff (`Desk` & `Events` only), Property Admin (`Dashboard`/`Team`/`Events`/`Logs`), Group Admin (`Overview` w/ low-revenue flags + `Properties` CRUD) | ✅ |
 | Profile edit + self-service password change; expired-pass preview | ✅ |
 | Stored-value top-up guarded by the group-wide limit | ✅ |
 | Live loyalty points, tier progress, ledger, perk redemption | ✅ |
@@ -76,23 +77,19 @@ pnpm --filter @resort/mfe-limits dev
 Open **http://localhost:3000** and sign in with a demo account.
 Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
 
-**Design:** Luxury Noir + glassmorphism — deep charcoal, champagne gold, frosted glass, Sora +
-Manrope, no italics. The contract is [`docs/16-LUXURY-NOIR-DESIGN.md`](./docs/16-LUXURY-NOIR-DESIGN.md);
-the checklist is [`docs/15-LUXURY-NOIR-REDESIGN.md`](./docs/15-LUXURY-NOIR-REDESIGN.md). Phone and
-desktop captures live in `docs/screens/` (`pnpm screens` regenerates them). A simplified editable
-architecture diagram is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
+**Design:** Dark obsidian (`#120f17`), white (`#ffffff`) and orange (`#f97316`) frosted glass powered by React Bits `GrainientPattern` (halftone gradient) and standardized **shadcn/ui** primitives (`Sora` + `Manrope`, zero italics). See [`docs/adr/0002-shadcn-and-reactbits-ui.md`](./docs/adr/0002-shadcn-and-reactbits-ui.md) and [`docs/17-ROLE-AND-SHADCN-REDESIGN.md`](./docs/17-ROLE-AND-SHADCN-REDESIGN.md). Phone and desktop captures live in `docs/screens/` (`pnpm screens` regenerates them). A simplified editable architecture diagram is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
 
 ## Test it
 
 ```bash
-pnpm test:all     # gates + 163 unit/integration + mobile unit + stack + API + UI
-pnpm test         # unit/integration only
-pnpm smoke:api    # needs the stack (12 checks, --cdc for the event spine)
-pnpm smoke:ui       # headless Chrome E2E (27 checks)
-pnpm smoke:admin    # create/edit/delete a venue + edit a member through the UI (9 checks)
-pnpm smoke:features # sign-up → team → venue → top-up → booking → check-in (28 checks)
-pnpm test:pass      # QR + signed one-time pass unit tests
-pnpm smoke:pass     # book → QR → staff check-in → replay/tamper proof
+pnpm test:all     # gates + unit/integration + mobile unit + stack + API + UI
+pnpm test         # unit/integration across 13 packages
+pnpm smoke:api    # needs the stack (12 checks with --cdc)
+pnpm smoke:ui     # headless Chrome E2E (37 checks across all 4 roles)
+pnpm smoke:admin  # property/group admin CRUD + profile UI E2E (14 checks)
+pnpm smoke:features # sign-up → team → venue → top-up → booking → check-in (30 checks)
+pnpm test:pass      # QR + signed one-time pass unit tests (18 tests)
+pnpm smoke:pass     # book → QR → staff check-in → replay/tamper proof (16 checks)
 pnpm screens      # phone/desktop captures → docs/screens/
 pnpm verify:wiring # cookie + bearer + CORS + all four demo accounts (14 checks)
 pnpm diagram:arch  # regenerate the simplified Excalidraw architecture map
@@ -149,8 +146,9 @@ packages/
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phases, lanes, gates |
-| `docs/15-LUXURY-NOIR-REDESIGN.md` | **current redesign**: lanes, checklist, gates |
-| `docs/16-LUXURY-NOIR-DESIGN.md` | **design system**: Luxury Noir palette, glass recipe, type, motion |
+| `docs/17-ROLE-AND-SHADCN-REDESIGN.md` | **current redesign**: Grainient, shadcn/ui & role workspaces checklist |
+| `docs/adr/0002-shadcn-and-reactbits-ui.md` | ADR: standardized shadcn/ui & React Bits background |
+| `docs/15-LUXURY-NOIR-REDESIGN.md` · `docs/16-LUXURY-NOIR-DESIGN.md` | historical Noir checklist & design system |
 | `docs/12-DESIGN-LANGUAGE.md` | historical Bauhaus contract (superseded) |
 | `docs/13-REDESIGN-PLAN.md` | historical R1–R6 packets + P7/P8 continuation |
 | `docs/14-FEATURE-COMPLETION-PLAN.md` | sign-up, team management, venue creation, native biometrics |

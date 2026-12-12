@@ -112,12 +112,17 @@ async function evalJs(expression) {
 }
 
 async function waitText(text, timeout = 12_000) {
+  const needle = JSON.stringify(text.toLowerCase());
   const started = Date.now();
   while (Date.now() - started < timeout) {
-    const found = await evalJs(
-      `document.body ? document.body.innerText.includes(${JSON.stringify(text)}) : false`,
-    );
-    if (found) return true;
+    try {
+      const found = await evalJs(
+        `document.body ? document.body.innerText.toLowerCase().includes(${needle}) : false`,
+      );
+      if (found) return true;
+    } catch {
+      // Navigation swaps the execution context; retry until timeout.
+    }
     await sleep(250);
   }
   return false;
@@ -150,7 +155,13 @@ async function clickDeleteFor(title) {
     await sleep(300);
   }
   const clicked = await evalJs(`(() => {
-    const row = Array.from(document.querySelectorAll('li')).find((el) =>
+    const direct = Array.from(document.querySelectorAll('button[aria-label^="Delete "]')).find((el) =>
+      (el.getAttribute('aria-label') ?? '').includes(${JSON.stringify(title)}));
+    if (direct) {
+      direct.click();
+      return true;
+    }
+    const row = Array.from(document.querySelectorAll('li, [data-card]')).find((el) =>
       el.textContent.includes(${JSON.stringify(title)}));
     if (!row) return false;
     const button = Array.from(row.querySelectorAll('button')).find((el) =>
@@ -218,13 +229,11 @@ async function main() {
   if (login?.data?.login?.role !== "PROPERTY_ADMIN") throw new Error("padmin login failed");
 
   await cdp.send("Page.reload", { ignoreCache: true });
-  await waitText("Good ");
-  await evalJs("window.location.hash = '#/wallet'; true");
-  await sleep(1200);
-  if (!(await clickText("Manage"))) throw new Error("Manage button not found");
+  await waitText("Property dashboard");
+  ok("property admin dashboard loads", "Gross revenue");
 
-  // Team: create a staff member through the form.
-  if (!(await clickText("Team"))) throw new Error("Team segment not found");
+  // Team: create, edit, and delete a staff member through the dedicated Team tab.
+  if (!(await clickText("Team"))) throw new Error("Team tab not found");
   const suffix = Date.now();
   const email = `ui-staff-${suffix}@demo.resort`;
   const filledTeam =
@@ -264,8 +273,28 @@ async function main() {
     fail("team member edited from the admin UI", "Edit member not found");
   }
 
-  // Venues: create a show through the form.
-  if (!(await clickText("Venues"))) throw new Error("Venues segment not found");
+  // Delete the created staff member through the UI (by displayName aria-label).
+  if (await clickDeleteFor(`UI Front Desk ${suffix}`)) {
+    if (await clickText("Confirm delete")) {
+      let gone = false;
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        gone = await evalJs(
+          `!document.body.innerText.includes(${JSON.stringify(email)})`,
+        );
+        if (gone) break;
+        await sleep(300);
+      }
+      if (gone) ok("team member deleted from the admin UI", email);
+      else fail("team member deleted from the admin UI", "row still present");
+    } else {
+      fail("team member deleted from the admin UI", "Confirm delete not found");
+    }
+  } else {
+    fail("team member deleted from the admin UI", "Delete not found");
+  }
+
+  // Events: create, edit, and delete a venue through the dedicated Events tab.
+  if (!(await clickText("Events"))) throw new Error("Events tab not found");
   const title = `UI Night ${suffix}`;
   const starts = new Date(Date.now() + 4 * 60 * 60 * 1000);
   const pad = (n) => String(n).padStart(2, "0");
@@ -315,7 +344,7 @@ async function main() {
       let gone = false;
       for (let attempt = 0; attempt < 20; attempt += 1) {
         gone = await evalJs(
-          `!Array.from(document.querySelectorAll('li')).some((el) => el.textContent.includes('Edited Venue ${suffix}'))`,
+          `!document.body.innerText.includes('Edited Venue ${suffix}')`,
         );
         if (gone) break;
         await sleep(300);
@@ -390,6 +419,38 @@ async function main() {
     } else {
       fail("password changed from the account sheet", "Change password not found");
     }
+  }
+
+  // Group admin: overview, low-revenue flag, and properties management.
+  const groupLogin = await evalJs(`(async () => {
+    const res = await fetch('/graphql', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation { login(email:"admin@demo.resort", password:"demo1234") { role } }' }),
+    });
+    return res.json();
+  })()`);
+  if (groupLogin?.data?.login?.role === "GROUP_ADMIN") {
+    await evalJs("window.location.hash = '#/home'; true");
+    await cdp.send("Page.reload", { ignoreCache: true });
+    if (await waitText("Group overview", 12_000)) {
+      ok("group admin overview loads");
+      const lowRev = await evalJs("document.body.innerText.toLowerCase().includes('low revenue')");
+      if (lowRev) ok("group overview flags low-revenue property");
+      else fail("group overview flags low-revenue property", "Low Revenue badge missing");
+      if (await clickText("Properties")) {
+        const propsOk = await waitText("Add property", 10_000);
+        if (propsOk) ok("group properties panel loads");
+        else fail("group properties panel loads", "Add property missing");
+      } else {
+        fail("group properties panel loads", "Properties tab not found");
+      }
+    } else {
+      fail("group admin overview loads", "Group overview missing");
+    }
+  } else {
+    fail("group admin login", "failed");
   }
 
   const exceptions = await evalJs(`window.__heimdallErrors ?? 0`);

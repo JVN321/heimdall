@@ -736,3 +736,15 @@ PROGRESS R0 row marked historical, docs/13 source-of-truth line marked supersede
 Demo re-seeded.
 
 Next: P7 (real JAX-WS), P8 (OTel wiring/alerts), P9 (security CI), P10 (deck/video).
+
+## 2026-12-12 23:45 IST — Role-based workspaces, Grainient Obsidian & shadcn/ui redesign (R7 wave)
+
+Implemented full role separation, React Bits Grainient + halftone design system, and shadcn/ui component standardization end-to-end:
+
+- **U1 (`@resort/ui` + ADR-0002):** Added `clsx`, `tailwind-merge`, `class-variance-authority`; built `GrainientPattern` (`#120f17/#2a0f0a/#9a3412/#f97316/#fed7aa` gradient + flat halftone grid, no waves); created 12 shadcn/ui primitives + semantic CSS variables with dark obsidian frosted glass and white/orange accents (`Sora` + `Manrope`, zero italics); updated `BrandMark`, PWA SVGs, and `AGENTS.md` production copy rule.
+- **B1 (`@resort/core`, Drizzle `0002_slow_post.sql`, `seed.ts`):** Added `properties.offerTitle`, soft-delete `deleteTeamMember`, `property/service.ts` (CRUD + `setPropertyCoinsOffer`), `analytics/service.ts` (`getPropertyEarnings`, `getGroupDashboard`, `listAuditLogs`, `listPropertyReservations`), and differentiated revenue seed data (`vip@demo.resort`, $1,510 Marina / $640 Riverbend / $180 Summit).
+- **B2 (`bff-web`, `bff-mobile`, `workers`):** Added GraphQL queries/mutations for property/group dashboards, audit logs, property CRUD, team delete, and `STAFF` own-property venue hosting; added `/api/v1/staff/*` and enriched `/api/v1/properties`; handled `domain.show.v1` and `account.deleted` in `apps/workers`.
+- **F1–F4 (`web-shell`, `mfe-loyalty`, `mfe-shows`, `mfe-limits`):** Mounted `GrainientPattern`, swept frosted glass & shadcn/ui across all surfaces, removed prototype/nightmode copy hints, exposed `coins / $1` ratios in `PropertyPicker`/`AccountSheet`, isolated `STAFF` (`Desk` + `Events`), `PROPERTY_ADMIN` (`Dashboard`/`Team`/`Events`/`Logs`), and `GROUP_ADMIN` (`Overview` w/ `Low Revenue` detection & 1-click boost + `Properties`/`Team`/`Logs`).
+- **Artifacts & Docs:** Rebuilt bundled Capacitor `www` + `app-debug.apk` (15 MB), regenerated `docs/diagrams/heimdall-architecture.{excalidraw,svg}`, captured 25 dark/role screenshots (`pnpm screens`), added `docs/17-ROLE-AND-SHADCN-REDESIGN.md`, and updated `ARCHITECTURE.md`, `PROGRESS.md`, `README.md`, and `RUNBOOK.md`.
+
+Verified cleanly: `pnpm test` across 13 packages (core 103, bff-web 83, bff-mobile 9, workers 4, shell/MFEs/mobile), `test:pass` 18/18, `smoke:pass` 16/16, `smoke:features` 30/30, `smoke:api --cdc` 12/12, `smoke:ui` 37/37, `smoke:admin` 14/14, `verify:wiring` 14/14.

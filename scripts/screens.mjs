@@ -103,12 +103,17 @@ async function evalJs(expression) {
 }
 
 async function waitText(text, timeout = 15_000) {
+  const needle = JSON.stringify(text.toLowerCase());
   const started = Date.now();
   while (Date.now() - started < timeout) {
-    const found = await evalJs(
-      `document.body ? document.body.innerText.includes(${JSON.stringify(text)}) : false`,
-    );
-    if (found) return true;
+    try {
+      const found = await evalJs(
+        `document.body ? document.body.innerText.toLowerCase().includes(${needle}) : false`,
+      );
+      if (found) return true;
+    } catch {
+      // Navigation swaps the execution context; retry until timeout.
+    }
     await sleep(250);
   }
   return false;
@@ -219,30 +224,51 @@ async function main() {
   await cdp.send("Runtime.enable");
 
   await setViewport(390, 844, true);
+  await setTheme("dark");
   await cdp.send("Page.reload", { ignoreCache: true });
-  await sleep(1500);
-  await shot("login-light-390");
+  await waitText("Sign in");
+  await sleep(1000);
+  await shot("login-dark-390");
 
   if (await clickText("Create an account")) {
     await sleep(500);
-    await shot("signup-light-390");
+    await shot("signup-dark-390");
     await clickText("Back to sign in");
   }
 
   if (!(await login("guest@demo.resort"))) throw new Error("guest login failed");
-  await setTheme("light");
+  await setTheme("dark");
   await reloadAndWait();
-  await shot("home-light-390");
+  await shot("home-dark-390");
+
+  // Guest property picker showing coins / $1 ratio & boost offers.
+  const openedPicker = await evalJs(`(() => {
+    const btn = document.querySelector('button[aria-label^="Property:"]');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (openedPicker) {
+    await waitText("coins / $1");
+    await sleep(500);
+    await shot("property-picker-dark-390");
+    await evalJs(`(() => {
+      const close = document.querySelector('[role="dialog"] button[aria-label="Close"]');
+      if (close) { close.click(); return true; }
+      return false;
+    })()`);
+    await sleep(400);
+  }
 
   if (await clickText("Wallet")) {
     await sleep(800);
-    await shot("wallet-light-390");
+    await shot("wallet-dark-390");
   }
 
   if (await clickText("Book")) {
     await sleep(800);
     await waitText("Neon Tide");
-    await shot("book-light-390");
+    await shot("book-dark-390");
     if (await clickContains("Neon Tide")) {
       await sleep(700);
       await shot("book-detail-sheet-390");
@@ -261,10 +287,13 @@ async function main() {
         await sleep(500);
       }
     }
-    if (await clickContains("Bookings")) await shot("bookings-light-390");
+    if (await clickContains("Bookings")) {
+      await sleep(600);
+      await shot("bookings-dark-390");
+    }
     if (await clickContains("Passes")) {
       await sleep(700);
-      await shot("passes-light-390");
+      await shot("passes-dark-390");
       if (await clickText("Preview expired")) {
         await sleep(700);
         await shot("passes-expired-390");
@@ -273,20 +302,9 @@ async function main() {
     }
   }
 
-  await setTheme("dark");
-  await goTab("home");
-  await shot("home-dark-390");
-  await goTab("wallet");
-  await shot("wallet-dark-390");
-  await goTab("book");
-  await shot("book-dark-390");
-  await goTab("limits");
-  await shot("limits-dark-390");
-
-  await setTheme("light");
   if (await clickText("Limits")) {
     await sleep(800);
-    await shot("limits-light-390");
+    await shot("limits-dark-390");
     if (await clickText("Adjust limit")) {
       await shot("limits-sheet-390");
       await evalJs(`(() => {
@@ -305,94 +323,90 @@ async function main() {
       });
       return true;
     })()`);
-    await sleep(1800);
+    await sleep(1500);
     await shot("limits-locked-390");
   }
 
-  await setViewport(1440, 900, false);
+  // Light-mode spot check.
   await setTheme("light");
+  await goTab("home");
+  await shot("home-light-390");
+
+  // Desktop guest views (dark default).
+  await setViewport(1440, 900, false);
+  await setTheme("dark");
   await sleep(600);
   await goTab("home");
-  await shot("home-light-1440");
+  await shot("home-dark-1440");
   await goTab("wallet");
-  await shot("wallet-light-1440");
+  await shot("wallet-dark-1440");
   await goTab("book");
-  await shot("book-light-1440");
+  await shot("book-dark-1440");
   await goTab("limits");
-  await shot("limits-light-1440");
+  await shot("limits-dark-1440");
 
-  // Staff: Home + Desk.
+  // Staff: Desk + Events (no guest tabs).
   if (!(await login("staff@demo.resort"))) throw new Error("staff login failed");
   await setViewport(390, 844, true);
-  await reloadAndWait();
-  await shot("staff-home-light-390");
-  if (await clickText("Desk")) await shot("desk-light-390");
-  await clickContains("Close camera");
+  await setTheme("dark");
+  await reloadAndWait("Scan a pass");
+  await shot("staff-desk-dark-390");
+  if (await clickText("Events")) {
+    await waitText("Host event");
+    await sleep(700);
+    await shot("staff-events-dark-390");
+  }
 
-  // Property admin: Home + Manage (Occupancy / Team / Venues).
+  // Property admin: Dashboard / Team / Events / Logs + Account sheet.
   if (!(await login("padmin@demo.resort"))) throw new Error("padmin login failed");
-  await reloadAndWait();
-  await shot("admin-home-light-390");
-  if (await clickText("Wallet")) {
-    await sleep(900);
-    await shot("admin-wallet-light-390");
-    if (await clickText("Manage")) {
-      await sleep(800);
-      await shot("admin-manage-occupancy-390");
-      if (await clickText("Team")) {
-        await sleep(900);
-        await shot("admin-manage-team-390");
-        if (await clickText("Edit member")) {
-          await sleep(600);
-          await shot("admin-team-edit-390");
-          await clickText("Cancel");
-        }
-      }
-      if (await clickText("Venues")) {
-        await sleep(900);
-        await shot("admin-manage-venues-390");
-        if (await clickText("Edit")) {
-          await sleep(600);
-          await shot("admin-venue-edit-390");
-          await clickText("Cancel");
-        }
-        if (await clickText("Delete")) {
-          await sleep(500);
-          await shot("admin-venue-delete-390");
-          await clickText("Cancel");
-        }
-      }
-      // Account sheet: profile & security (native and web).
-      await evalJs(`(() => {
-        const btn = document.querySelector('button[aria-label^="Account:"]');
-        if (btn) { btn.click(); return true; }
-        return false;
-      })()`);
-      await sleep(700);
-      const openedProfile = await evalJs(`(() => {
-        const summary = document.querySelector('details summary');
-        if (!summary) return false;
-        summary.click();
-        return true;
-      })()`);
-      if (openedProfile) {
-        await sleep(500);
-        await shot("account-profile-390");
-      }
-    }
+  await reloadAndWait("Property dashboard");
+  await shot("padmin-dashboard-dark-390");
+  if (await clickText("Team")) {
+    await waitText("Add member");
+    await sleep(700);
+    await shot("padmin-team-dark-390");
+  }
+  if (await clickText("Events")) {
+    await waitText("Add venue");
+    await sleep(700);
+    await shot("padmin-events-dark-390");
+  }
+  if (await clickText("Logs")) {
+    await waitText("Audit log");
+    await sleep(700);
+    await shot("padmin-logs-dark-390");
+  }
+  await evalJs(`(() => {
+    const btn = document.querySelector('button[aria-label^="Account:"]');
+    if (btn) { btn.click(); return true; }
+    return false;
+  })()`);
+  await sleep(700);
+  const openedProfile = await evalJs(`(() => {
+    const summary = document.querySelector('details summary');
+    if (!summary) return false;
+    summary.click();
+    return true;
+  })()`);
+  if (openedProfile) {
+    await sleep(500);
+    await shot("account-profile-390");
   }
 
-  // Group admin: manage across properties.
+  // Group admin: Group Overview + Properties (mobile + desktop).
   if (!(await login("admin@demo.resort"))) throw new Error("group admin login failed");
-  await reloadAndWait();
-  await shot("group-admin-home-light-390");
-  if (await clickText("Wallet")) {
-    await sleep(800);
-    if (await clickText("Manage")) {
-      await sleep(800);
-      if (await clickText("Team")) await shot("group-admin-team-390");
-    }
+  await reloadAndWait("Group overview");
+  await shot("group-overview-dark-390");
+  if (await clickText("Properties")) {
+    await waitText("Add property");
+    await sleep(700);
+    await shot("group-properties-dark-390");
   }
+  await setViewport(1440, 900, false);
+  await goTab("home");
+  await waitText("Group overview");
+  await sleep(700);
+  await shot("group-overview-dark-1440");
 }
 
 try {

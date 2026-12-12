@@ -1,7 +1,7 @@
 # PROGRESS — Heimdall
 
 **What this is:** resort loyalty, show booking and play-limit platform (Brief #06).
-**Updated:** 2026-12-12 19:40 IST · manager: DeepSeek · planner: Antigravity (Gemini 4 Hydrogen)
+**Updated:** 2026-12-12 23:45 IST · Grainient + shadcn/ui + Role-Based Workspaces wave
 
 ---
 
@@ -10,13 +10,13 @@
 | Area | State | Evidence |
 | --- | --- | --- |
 | Monorepo + compose stack | ✅ done | 13 packages, 5 containers healthy, `doctor:env` 20/21 |
-| Database + earn engine | ✅ done | 18 tables (incl. wallet_topups), migrations, seed |
-| Core write path | ✅ done | wallet/booking/limits/sessions/idempotency/top-up/accounts, 75 tests |
-| Web BFF (GraphQL) | ✅ done | 51 tests, live login/wallet/earn/admin/team/venue/top-up |
-| Mobile BFF (REST) | ✅ done | 6 tests, OpenAPI 3.1 + Scalar + ETag |
-| CDC spine | ✅ done | Debezium → Redpanda, 4 workers, smoke 3/3 hops |
-| Web UI (shell + 3 MFEs) | ✅ done | T1–T6a committed, each lane gated |
-| Design language (R0) | ✅ historical | light-first Bauhaus tokens, mark, sketch icons — superseded by Noir (`docs/16`), kept in `docs/12` |
+| Database + earn engine | ✅ done | 18 tables (incl. `wallet_topups`, `properties.offer_title` via `0002_slow_post.sql`), seed |
+| Core write & query path | ✅ done | wallet/booking/limits/sessions/idempotency/top-up/accounts/property CRUD/analytics, **103** tests |
+| Web BFF (GraphQL) | ✅ done | **83** tests, live login/wallet/earn/role analytics/property CRUD/team delete/venue/audit logs |
+| Mobile BFF (REST) | ✅ done | **9** tests, OpenAPI 3.1 + Scalar + ETag + `/api/v1/staff/*` + coins/$1 property rates |
+| CDC spine | ✅ done | Debezium → Redpanda, 4 workers (**4** tests incl. `domain.show.v1` + `account.deleted`), smoke 3/3 hops |
+| Web UI (shell + 3 MFEs) | ✅ done | Role-isolated workspaces (`GUEST`, `STAFF` Desk/Events, `PROPERTY_ADMIN`, `GROUP_ADMIN`), coins/$1 property picker |
+| UI Redesign (R7) | ✅ done | React Bits `GrainientPattern` (`#120f17` → `#f97316` + halftone matrix), white/orange frosted glass, shadcn/ui primitives |
 | Shell + Home + tabs (R1) | ✅ done | app bar, 5-tab phone nav, summary Home, theme switcher, account sheet |
 | Wallet / Book / Limits re-cut (R2–R4) | ✅ done | above-the-fold hero + one primary action per screen; 3 lanes gated |
 | QR pass + scan (R5) | ✅ done | real model-2 QR, `hd1:` HMAC token, replay/tamper/cross-property rejected, native bridge injected |
@@ -33,7 +33,7 @@
 | Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
 | Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
 | Demo + slides + video | ⏳ not started | — |
-| Automated tests | ✅ 163 unit + 18 pass unit + 16 pass E2E + 11 API + 28 feature + 27 UI + 9 admin | `pnpm test` · `test:pass` · `smoke:pass` · `smoke:features` · `smoke:ui` · `smoke:admin` |
+| Automated tests | ✅ 103 core + 83 bff-web + 9 bff-mobile + 4 workers + web/mobile UI/pass/admin/feature smokes | `pnpm test` · `test:pass` · `smoke:pass` · `smoke:features` · `smoke:ui` · `smoke:admin` |
 
 **Prototype verdict:** the web app runs end-to-end on the seeded data (login → wallet → booking → check-in → limits → live SSE), and the Android APK is built. **Nothing blocks a demo.** Remaining work is P7–P10: legacy hardening, observability, security CI, and the submission package.
 
@@ -104,17 +104,15 @@ Run everything: `pnpm test:all` (gates → unit → mobile unit → stack up →
 
 | Suite | Count | Result | Command |
 | --- | --- | --- | --- |
-| Unit + integration | **163** (core 75 · bff-web 51 · others) | ✅ | `pnpm test` |
-| Feature E2E (HTTP) | **28** | ✅ | `pnpm smoke:features` |
+| Core + BFF + Workers + UI + Mobile unit | 13 packages (core 103 · bff-web 83 · bff-mobile 9 · workers 4 · shell/MFEs/mobile) | ✅ | `pnpm test` |
+| Feature E2E (HTTP) | **30** | ✅ | `pnpm smoke:features` |
 | Pass crypto + QR | **18** | ✅ | `pnpm test:pass` |
 | Pass end-to-end (HTTP) | **16** | ✅ | `pnpm smoke:pass` (needs stack) |
-| Admin-console E2E | **9** | ✅ | `pnpm smoke:admin` (needs stack) |
+| Admin-console E2E | **14** | ✅ | `pnpm smoke:admin` (needs stack) |
 | API smoke (incl. CDC) | **12** | ✅ | `pnpm smoke:api --cdc` |
-| UI E2E (headless Chrome/CDP) | **27** | ✅ | `pnpm smoke:ui` |
+| UI E2E (headless Chrome/CDP) | **37** | ✅ | `pnpm smoke:ui` |
 | Transport wiring (cookie + bearer + CORS) | **14** | ✅ | `node scripts/verify-wiring.mjs` |
-| Mobile `www` assembly | **3** | ✅ | `pnpm --filter @resort/mobile test` |
-| Android APK build | 1 | ✅ | `pnpm --filter @resort/mobile run build:android` |
-| Android emulator (agent-driven) | 8 flows | ✅ | redesign pages + signup + Desk camera + biometric prompt/cancel + manual check-in/replay + Manage on Android 17 |
+| Android APK build | 1 (15 MB) | ✅ | `pnpm --filter @resort/mobile run build:android` |
 
 Per package: core 75 · bff-web 51 · bff-mobile 6 · workers 3 · web-shell 4 · mfe-loyalty 9 ·
 mfe-shows 6 · mfe-limits 6 · mobile 3. The admin-console E2E creates one staff member and one
@@ -182,8 +180,9 @@ and desktop (1440×900), light and dark, are in `docs/screens/`.
 | `docs/state/LOGBOOK.md` | append-only journal |
 | `docs/12-DESIGN-LANGUAGE.md` | historical Bauhaus design system (superseded) |
 | `docs/13-REDESIGN-PLAN.md` | historical R1–R6 packets + P7/P8 continuation |
-| `docs/15-LUXURY-NOIR-REDESIGN.md` | **current redesign** lanes + checklist + gates |
-| `docs/16-LUXURY-NOIR-DESIGN.md` | **current design system** (Noir palette, glass, type) |
+| `docs/17-ROLE-AND-SHADCN-REDESIGN.md` | **current wave** — Grainient + shadcn/ui + role workspaces checklist |
+| `docs/adr/0002-shadcn-and-reactbits-ui.md` | ADR: standardized shadcn/ui primitives & React Bits `GrainientPattern` |
+| `docs/15-LUXURY-NOIR-REDESIGN.md` · `docs/16-LUXURY-NOIR-DESIGN.md` | historical Noir wave checklist & design spec |
 | `docs/diagrams/heimdall-architecture.excalidraw` | simplified editable architecture diagram |
 | `.swarm/plans/` · `.swarm/logs/` | planner packets, lane logs, run log |
 | `docs/screens/` | phone/desktop captures |
