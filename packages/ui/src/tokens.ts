@@ -164,7 +164,7 @@ export const typeScale = {
   heroNumber: {
     margin: 0,
     fontFamily: font.display,
-    fontSize: "clamp(42px, 13vw, 58px)",
+    fontSize: "clamp(30px, 9.2vw, 54px)",
     lineHeight: 0.98,
     letterSpacing: "-0.045em",
     fontWeight: 500,
@@ -755,6 +755,20 @@ em, i { font-style: normal; }
   margin: 0 auto 12px;
   border-radius: 999px;
   background: var(--hd-line-soft);
+}
+@media (max-width: 640px) {
+  :root { --radius: 12px; }
+  .hd-ui-card-header { padding: 11px 13px 0; gap: 3px; }
+  .hd-ui-card-content { padding: 11px 13px; }
+  .hd-ui-card-footer { padding: 0 13px 11px; }
+  .hd-ui-card-title { font-size: 15.5px; }
+  .hd-ui-input, .hd-ui-select { min-height: 40px; padding: 8px 11px; font-size: 13.5px; }
+  .hd-ui-btn-size-md { min-height: 40px; padding: 0 14px; font-size: 13.5px; }
+  .hd-ui-btn-size-sm { min-height: 36px; padding: 0 11px; font-size: 12.5px; }
+  .hd-ui-tabs-trigger { min-height: 36px; padding: 0 8px; font-size: 12px; }
+  .hd-ui-alert { padding: 10px 12px; }
+  .hd-ui-table th { padding: 8px 8px; }
+  .hd-ui-table td { padding: 9px 8px; font-size: 13px; }
 }
 `;
 

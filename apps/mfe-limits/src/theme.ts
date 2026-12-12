@@ -40,7 +40,7 @@ export const eyebrowStyle: CSSProperties = {
 export const titleStyle: CSSProperties = {
   margin: 0,
   fontFamily: font.display,
-  fontSize: 30,
+  fontSize: "clamp(22px, 6vw, 30px)",
   lineHeight: 1.06,
   letterSpacing: "-0.035em",
   fontWeight: 600,

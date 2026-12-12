@@ -208,6 +208,46 @@ export const shellCss = `
   align-items: end;
 }
 .hd-hide-mobile { display: none; }
+.hd-login-wrap {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 16px 20px;
+  background: transparent;
+  color: var(--hd-ink-900);
+}
+.hd-login-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: stretch;
+}
+.hd-login-full { display: none; }
+.hd-login-compact { display: block; }
+@media (max-width: 799px) {
+  .hd-login-wrap { align-items: flex-start; padding: 8px 12px 12px; }
+  .hd-login-grid { gap: 8px; grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 800px) {
+  .hd-login-full { display: block; }
+  .hd-login-compact { display: none; }
+}
+@media (min-width: 360px) and (max-width: 899px) {
+  .hd-home-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+}
+@media (max-width: 640px) {
+  .hd-shell-main { padding: 8px 12px calc(70px + env(safe-area-inset-bottom)); }
+  .hd-appbar-inner { padding: 6px 12px; min-height: 48px; gap: 8px; }
+  .hd-tabbar { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: 18px; }
+  .hd-tab { min-height: 48px; padding: 5px 2px; gap: 2px; font-size: 9.5px; }
+  .hd-tab-mark { width: 34px; height: 22px; }
+  .hd-grid { gap: 10px; }
+  .hd-split { gap: 10px; }
+  .hd-actions { gap: 8px; }
+  .hd-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hd-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
 @media (min-width: 900px) {
   .hd-shell {
     display: grid;

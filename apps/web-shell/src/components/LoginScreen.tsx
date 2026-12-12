@@ -91,32 +91,19 @@ function Poster({ compact }: { compact: boolean }) {
         <CardContent
           style={{
             position: "relative",
-            padding: "12px 16px",
+            padding: "8px 12px",
             display: "flex",
             alignItems: "center",
-            gap: 10,
+            gap: 8,
           }}
         >
-          <h1
-            id="login-brand"
-            style={{
-              position: "absolute",
-              width: 1,
-              height: 1,
-              overflow: "hidden",
-              clip: "rect(0 0 0 0)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            Heimdall — Aurelia Resorts
-          </h1>
-          <BrandMark size={30} />
-          <Wordmark size={18} />
+          <BrandMark size={26} />
+          <Wordmark size={16} />
           <span
             aria-hidden="true"
             style={{
               marginLeft: "auto",
-              fontSize: 10,
+              fontSize: 9.5,
               fontWeight: 700,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
@@ -339,35 +326,23 @@ export function LoginScreen() {
   const pending = loginMutation.isPending || signUpMutation.isPending;
 
   return (
-    <div
-      style={{
-        minHeight: "100dvh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: isSignup ? "10px 16px 14px" : "12px 16px 20px",
-        background: "transparent",
-        color: color.ink900,
-      }}
-    >
-      <div style={{ width: "100%", maxWidth: 980, display: "grid", gap: isSignup ? 10 : 14 }}>
-        <div
-          style={{
-            display: "grid",
-            gap: 16,
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))",
-            alignItems: "stretch",
-          }}
-        >
-          <Poster compact={isSignup} />
+    <div className="hd-login-wrap">
+      <div style={{ width: "100%", maxWidth: 980, display: "grid", gap: 8 }}>
+        <div className="hd-login-grid">
+          <div className="hd-login-full">
+            <Poster compact={isSignup} />
+          </div>
+          <div className="hd-login-compact">
+            <Poster compact />
+          </div>
 
           <Card aria-labelledby="login-form-title">
             <CardContent
               style={{
-                padding: isSignup ? 16 : 20,
+                padding: isSignup ? 14 : 16,
                 display: "flex",
                 flexDirection: "column",
-                gap: isSignup ? 10 : 12,
+                gap: isSignup ? 7 : 9,
               }}
             >
               <div
@@ -375,7 +350,7 @@ export function LoginScreen() {
                   display: "flex",
                   alignItems: "flex-start",
                   justifyContent: "space-between",
-                  gap: 10,
+                  gap: 8,
                 }}
               >
                 <div>
@@ -394,9 +369,9 @@ export function LoginScreen() {
                   <h2
                     id="login-form-title"
                     style={{
-                      margin: "5px 0 0",
+                      margin: "3px 0 0",
                       fontFamily: font.display,
-                      fontSize: 24,
+                      fontSize: 21,
                       letterSpacing: "-0.03em",
                       fontWeight: 600,
                       fontStyle: "normal",
@@ -408,7 +383,7 @@ export function LoginScreen() {
                 <ThemeToggle compact />
               </div>
 
-              <div role="group" aria-label="Accounts" style={{ display: "grid", gap: 6 }}>
+              <div role="group" aria-label="Accounts" style={{ display: "grid", gap: 5 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   <span
                     style={{
@@ -423,7 +398,7 @@ export function LoginScreen() {
                   </span>
                   <Badge variant="secondary">{DEMO_PASSWORD}</Badge>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                   {demoAccounts.map((account) => {
                     const hovered = hoveredDemo === account.email;
                     return (
@@ -440,8 +415,8 @@ export function LoginScreen() {
                           alignItems: "flex-start",
                           justifyContent: "center",
                           gap: 1,
-                          minHeight: 48,
-                          padding: "6px 11px",
+                          minHeight: 40,
+                          padding: "5px 9px",
                           border: hovered ? border.structural : border.glass,
                           borderRadius: radius.soft,
                           background: hovered ? "var(--hd-glass-strong)" : "var(--hd-glass)",
@@ -455,14 +430,14 @@ export function LoginScreen() {
                           minWidth: 0,
                         }}
                       >
-                        <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                          <Icon name={DEMO_ICON[account.label] ?? "user"} size={15} />
-                          <span style={{ fontWeight: 700, fontSize: 13 }}>{account.label}</span>
+                        <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                          <Icon name={DEMO_ICON[account.label] ?? "user"} size={14} />
+                          <span style={{ fontWeight: 700, fontSize: 12.5 }}>{account.label}</span>
                         </span>
                         <span
                           style={{
-                            fontSize: 10.5,
-                            lineHeight: 1.3,
+                            fontSize: 10,
+                            lineHeight: 1.25,
                             color: color.ink600,
                             maxWidth: "100%",
                             overflow: "hidden",
@@ -478,14 +453,14 @@ export function LoginScreen() {
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Separator style={{ flex: 1 }} />
                 <span style={{ fontSize: 10, letterSpacing: "0.12em", color: color.ink400 }}>OR</span>
                 <Separator style={{ flex: 1 }} />
               </div>
 
               {isSignup ? (
-                <form onSubmit={handleSignUp} noValidate style={{ display: "grid", gap: 9 }}>
+                <form onSubmit={handleSignUp} noValidate style={{ display: "grid", gap: 6 }}>
                   <SignupField
                     id="signup-name"
                     label="Full name"
@@ -545,8 +520,8 @@ export function LoginScreen() {
                   </Button>
                 </form>
               ) : (
-                <form onSubmit={handleLogin} style={{ display: "grid", gap: 10 }}>
-                  <div style={{ display: "grid", gap: 5 }}>
+                <form onSubmit={handleLogin} style={{ display: "grid", gap: 8 }}>
+                  <div style={{ display: "grid", gap: 4 }}>
                     <Label htmlFor="login-email">Email</Label>
                     <Input
                       id="login-email"
@@ -557,7 +532,7 @@ export function LoginScreen() {
                       placeholder="you@resort.example"
                     />
                   </div>
-                  <div style={{ display: "grid", gap: 5 }}>
+                  <div style={{ display: "grid", gap: 4 }}>
                     <Label htmlFor="login-password">Password</Label>
                     <Input
                       id="login-password"
@@ -573,7 +548,7 @@ export function LoginScreen() {
                       <AlertDescription>{formError}</AlertDescription>
                     </Alert>
                   ) : null}
-                  <Button type="submit" disabled={loginMutation.isPending} style={{ width: "100%", marginTop: 2 }}>
+                  <Button type="submit" disabled={loginMutation.isPending} style={{ width: "100%" }}>
                     {loginMutation.isPending ? "Signing in…" : "Sign in"}
                   </Button>
                   <Button

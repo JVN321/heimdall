@@ -128,14 +128,14 @@ export function PageHeader({
         flexWrap: "wrap",
         alignItems: "flex-end",
         justifyContent: "space-between",
-        gap: 12,
+        gap: 8,
       }}
     >
-      <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+      <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
         <p style={typeScale.eyebrow}>{eyebrow}</p>
-        <h1 style={{ ...typeScale.screenTitle, fontSize: 26 }}>{title}</h1>
+        <h1 style={{ ...typeScale.screenTitle, fontSize: "clamp(20px, 5.2vw, 26px)" }}>{title}</h1>
         {description ? (
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: color.ink600 }}>
+          <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.4, color: color.ink600 }}>
             {description}
           </p>
         ) : null}
@@ -159,12 +159,12 @@ export function Kpi({
 }) {
   return (
     <Card tone="plain">
-      <CardContent style={{ display: "grid", gap: 4, padding: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <CardContent style={{ display: "grid", gap: 3, padding: "10px 12px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
           <p
             style={{
               margin: 0,
-              fontSize: 10,
+              fontSize: 9.5,
               fontWeight: 700,
               letterSpacing: "0.12em",
               textTransform: "uppercase",
@@ -180,7 +180,7 @@ export function Kpi({
           style={{
             margin: 0,
             fontFamily: font.display,
-            fontSize: 26,
+            fontSize: "clamp(19px, 5vw, 25px)",
             fontWeight: 600,
             letterSpacing: "-0.03em",
             lineHeight: 1.1,
@@ -189,7 +189,7 @@ export function Kpi({
         >
           {value}
         </p>
-        {hint ? <p style={{ margin: 0, fontSize: 11.5, color: color.ink400 }}>{hint}</p> : null}
+        {hint ? <p style={{ margin: 0, fontSize: 11, color: color.ink400 }}>{hint}</p> : null}
       </CardContent>
     </Card>
   );

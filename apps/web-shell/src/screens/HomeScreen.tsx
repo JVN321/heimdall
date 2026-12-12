@@ -8,7 +8,6 @@ import {
   CardTitle,
   Icon,
   Progress,
-  Separator,
   ShadcnButton as Button,
   color,
   font,
@@ -77,12 +76,12 @@ export function HomeScreen({
     limits?.locked || (cap !== null && spent >= cap) ? "red" : ratio >= 0.8 ? "yellow" : "blue";
 
   return (
-    <div className="hd-grid" style={{ paddingTop: 4 }}>
-      <header style={{ display: "grid", gap: 2 }}>
+    <div className="hd-grid">
+      <header style={{ display: "grid", gap: 1 }}>
         <p style={typeScale.eyebrow}>
           {property ? `Member · ${property.name}` : "Member"}
         </p>
-        <h1 style={{ ...typeScale.screenTitle, fontSize: 26 }}>
+        <h1 style={{ ...typeScale.screenTitle, fontSize: "clamp(20px, 5.4vw, 26px)" }}>
           {greeting()}, {firstName}.
         </h1>
       </header>
@@ -115,29 +114,35 @@ export function HomeScreen({
       {summary ? (
         <>
           <Card>
-            <CardContent style={{ display: "grid", gap: 10 }}>
+            <CardContent style={{ display: "grid", gap: 8 }}>
               <div className="hd-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <p style={typeScale.eyebrow}>Points balance</p>
-                  <p className="hd-tabular" style={{ ...typeScale.heroNumber, marginTop: 4 }}>
+                  <p className="hd-tabular" style={{ ...typeScale.heroNumber, marginTop: 2 }}>
                     {pointsFormat.format(summary.wallet.points)}
-                    <span style={{ fontSize: 16, fontWeight: 600, marginLeft: 6, letterSpacing: 0 }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, marginLeft: 5, letterSpacing: 0 }}>
                       pts
                     </span>
                   </p>
                 </div>
-                <Badge variant="default">{summary.wallet.tier}</Badge>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <Badge variant="default">{summary.wallet.tier}</Badge>
+                  <Button variant="primary" size="sm" onClick={() => onNavigate("wallet")}>
+                    <Icon name="wallet" size={14} />
+                    Open wallet
+                  </Button>
+                </div>
               </div>
 
               {progress ? (
-                <div style={{ display: "grid", gap: 5 }}>
+                <div style={{ display: "grid", gap: 4 }}>
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
                       gap: 8,
-                      fontSize: 12,
+                      fontSize: 11.5,
                       color: color.ink600,
                     }}
                   >
@@ -151,26 +156,18 @@ export function HomeScreen({
                   <Progress value={progress.progressPct / 100} tone="orange" />
                 </div>
               ) : null}
-
-              <Separator />
-
-              <div className="hd-actions">
-                <Button variant="primary" size="sm" onClick={() => onNavigate("wallet")}>
-                  <Icon name="wallet" size={16} />
-                  Open wallet
-                </Button>
-              </div>
             </CardContent>
           </Card>
 
           <Card tone="orange">
-            <CardContent style={{ display: "grid", gap: 10 }}>
+            <CardContent style={{ display: "grid", gap: 6 }}>
               <div
                 style={{
                   display: "flex",
-                  alignItems: "baseline",
+                  alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 10,
+                  gap: 8,
+                  flexWrap: "wrap",
                 }}
               >
                 <div>
@@ -178,9 +175,9 @@ export function HomeScreen({
                   <p
                     className="hd-tabular"
                     style={{
-                      margin: "3px 0 0",
+                      margin: "2px 0 0",
                       fontFamily: font.display,
-                      fontSize: 30,
+                      fontSize: "clamp(22px, 6vw, 30px)",
                       fontWeight: 600,
                       letterSpacing: "-0.03em",
                     }}
@@ -188,62 +185,62 @@ export function HomeScreen({
                     {coinsPerDollarLabel(property?.effectiveCoinsPerDollar ?? 0)}
                   </p>
                 </div>
-                {offer ? <Badge variant="orange">{offer}</Badge> : null}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  {offer ? <Badge variant="orange">{offer}</Badge> : null}
+                  <Badge variant="quiet">{occupancyLabel(property?.occupancyPct ?? null)} occ.</Badge>
+                  <Button variant="ghost" size="sm" onClick={onOpenProperty}>
+                    <Icon name="building" size={14} />
+                    Property
+                  </Button>
+                </div>
               </div>
               <p style={{ ...typeScale.meta }}>
                 Room, dining, shows, spa and tables at {property?.name ?? "your property"}. Gaming is
                 excluded.
               </p>
-              <div className="hd-actions">
-                <Badge variant="quiet">{occupancyLabel(property?.occupancyPct ?? null)} occupancy</Badge>
-                <Button variant="ghost" size="sm" onClick={onOpenProperty}>
-                  <Icon name="building" size={16} />
-                  Change property
-                </Button>
-              </div>
             </CardContent>
           </Card>
 
-          <div className="hd-split">
+          <div className="hd-split hd-home-pair">
             <Card tone={next ? "blue" : "plain"} aria-live="polite">
-              <CardContent style={{ display: "grid", gap: 8 }}>
-                <p style={typeScale.eyebrow}>Next booking</p>
-                {next ? (
-                  <>
-                    <p style={{ ...typeScale.sectionTitle, fontSize: 19 }}>{next.show.title}</p>
-                    <p style={{ ...typeScale.meta, color: color.ink600 }}>
-                      {whenLabel(next.show.startsAt)} · {next.reservation.seats}{" "}
-                      {next.reservation.seats === 1 ? "seat" : "seats"} ·{" "}
-                      {moneyFormat.format(next.reservation.amountCents / 100)}
-                    </p>
-                    <div className="hd-actions" style={{ marginTop: 4 }}>
-                      <Button size="sm" variant="secondary" onClick={() => onNavigate("book")}>
-                        <Icon name="eye" size={16} />
-                        Show pass
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p style={{ ...typeScale.sectionTitle, fontSize: 19 }}>Nothing booked yet</p>
-                    <p style={{ ...typeScale.meta, color: color.ink600 }}>
-                      Shows, dining and cabanas are open.
-                    </p>
-                    <div className="hd-actions" style={{ marginTop: 4 }}>
-                      <Button size="sm" variant="primary" onClick={() => onNavigate("book")}>
-                        <Icon name="ticket" size={16} />
-                        Browse tonight
-                      </Button>
-                    </div>
-                  </>
-                )}
+              <CardContent style={{ display: "grid", gap: 6, height: "100%", alignContent: "space-between" }}>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <p style={typeScale.eyebrow}>Next booking</p>
+                  {next ? (
+                    <>
+                      <p style={{ ...typeScale.sectionTitle, fontSize: 16 }}>{next.show.title}</p>
+                      <p style={{ ...typeScale.meta, color: color.ink600 }}>
+                        {whenLabel(next.show.startsAt)} · {next.reservation.seats}{" "}
+                        {next.reservation.seats === 1 ? "seat" : "seats"} ·{" "}
+                        {moneyFormat.format(next.reservation.amountCents / 100)}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p style={{ ...typeScale.sectionTitle, fontSize: 16 }}>Nothing booked yet</p>
+                      <p style={{ ...typeScale.meta, color: color.ink600 }}>
+                        Shows, dining and cabanas open.
+                      </p>
+                    </>
+                  )}
+                </div>
+                <div className="hd-actions">
+                  <Button
+                    size="sm"
+                    variant={next ? "secondary" : "primary"}
+                    onClick={() => onNavigate("book")}
+                  >
+                    <Icon name={next ? "eye" : "ticket"} size={14} />
+                    {next ? "Show pass" : "Browse tonight"}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <CardTitle style={{ fontSize: 16 }}>Play limits</CardTitle>
+              <CardHeader style={{ paddingBottom: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                  <CardTitle style={{ fontSize: 15 }}>Play limits</CardTitle>
                   <Badge
                     variant={
                       limits?.locked
@@ -265,8 +262,8 @@ export function HomeScreen({
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent style={{ display: "grid", gap: 10 }}>
-                <p style={{ ...typeScale.sectionTitle, fontSize: 19 }}>
+              <CardContent style={{ display: "grid", gap: 6, paddingTop: 6 }}>
+                <p style={{ ...typeScale.sectionTitle, fontSize: 16 }}>
                   {cap === null
                     ? "No daily cap set"
                     : `${moneyFormat.format(Math.max(0, cap - spent) / 100)} left today`}
@@ -278,17 +275,17 @@ export function HomeScreen({
                   />
                 ) : (
                   <p style={{ ...typeScale.meta }}>
-                    A daily cap and a session reminder apply at every property.
+                    Daily cap across every property.
                   </p>
                 )}
                 {cap !== null ? (
                   <p style={{ ...typeScale.meta }}>
-                    {moneyFormat.format(spent / 100)} of {moneyFormat.format(cap / 100)} spent today.
+                    {moneyFormat.format(spent / 100)} of {moneyFormat.format(cap / 100)} today.
                   </p>
                 ) : null}
                 <div className="hd-actions">
                   <Button variant="ghost" size="sm" onClick={() => onNavigate("limits")}>
-                    <Icon name="shield" size={16} />
+                    <Icon name="shield" size={14} />
                     Review limits
                   </Button>
                 </div>

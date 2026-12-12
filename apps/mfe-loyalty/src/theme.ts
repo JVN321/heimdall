@@ -49,7 +49,7 @@ export const theme = {
 /** The remote is a screen body: the shell owns the page frame. */
 export const rootStyle: CSSProperties = {
   display: "grid",
-  gap: space.xl,
+  gap: space.md,
   alignContent: "start",
   minWidth: 0,
   color: color.ink900,

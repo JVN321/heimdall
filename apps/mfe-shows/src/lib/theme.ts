@@ -70,7 +70,7 @@ export const cardStyle: CSSProperties = {
   background: glass.background,
   backdropFilter: glass.backdropFilter,
   WebkitBackdropFilter: glass.WebkitBackdropFilter,
-  padding: 18,
+  padding: 14,
   color: color.ink900,
   boxShadow: shadow.raised,
 };
