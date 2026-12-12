@@ -10,7 +10,6 @@ import {
   color,
   font,
   radius,
-  shadow,
 } from "@resort/ui";
 
 import { fetchProperties, logout, shellQueryKeys, type Account, type Property } from "../lib/auth.js";
@@ -169,14 +168,11 @@ function RailNav({
                 padding: "0 12px",
                 border: "1px solid transparent",
                 borderRadius: radius.soft,
-                background: activeTab
-                  ? "linear-gradient(135deg, #F97316, #EA580C 62%)"
-                  : "transparent",
-                color: activeTab ? "#FFFFFF" : color.ink900,
+                background: activeTab ? "var(--hd-accent)" : "transparent",
+                color: activeTab ? "#0B0B0D" : color.ink900,
                 fontFamily: font.body,
                 fontSize: 14,
                 fontWeight: activeTab ? 700 : 500,
-                boxShadow: activeTab ? shadow.gold : shadow.none,
                 textAlign: "left",
                 cursor: "pointer",
               }}
@@ -258,7 +254,6 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
         account={account}
         property={selectedProperty}
         connection={connection}
-        title={tabs.find((entry) => entry.id === tab)?.title}
         canSwitchProperties={canSwitchProperties}
         onOpenAccount={() => setAccountOpen(true)}
         onOpenProperty={() => setPropertyPickerOpen(true)}

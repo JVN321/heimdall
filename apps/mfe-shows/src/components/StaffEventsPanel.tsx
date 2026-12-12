@@ -10,6 +10,8 @@ import {
   Label,
   Select,
   ShadcnCard,
+  Skeleton,
+  SkeletonCard,
   color,
   font,
 } from "@resort/ui";
@@ -37,7 +39,13 @@ import {
   toDateTimeLocal,
   venueKindLabel,
 } from "../lib/format.js";
-import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle } from "../lib/theme.js";
+import {
+  eyebrowStyle,
+  mutedTextStyle,
+  noticeSurface,
+  sectionHeadingStyle,
+  srOnlyStyle,
+} from "../lib/theme.js";
 
 const VENUE_KINDS: ReadonlyArray<{ value: VenueKind; label: string }> = [
   { value: "SHOW", label: "Show" },
@@ -226,8 +234,7 @@ function EventForm({
       {error ? (
         <Alert
           style={{
-            boxShadow: `inset 3px 0 0 ${color.red}`,
-            background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+            ...noticeSurface(color.red),
           }}
         >
           <div className="hd-ui-alert-body">
@@ -422,8 +429,7 @@ export function StaffEventsPanel({
         <Alert
           role="status"
           style={{
-            boxShadow: `inset 3px 0 0 ${color.green}`,
-            background: `linear-gradient(158deg, ${color.greenWash}, rgba(255, 255, 255, 0.02) 62%)`,
+            ...noticeSurface(color.green),
           }}
         >
           <AlertDescription style={{ flex: 1 }}>{notice}</AlertDescription>
@@ -477,8 +483,7 @@ export function StaffEventsPanel({
           <Alert
             style={{
               marginTop: 10,
-              boxShadow: `inset 3px 0 0 ${color.red}`,
-              background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+              ...noticeSurface(color.red),
             }}
           >
             <div className="hd-ui-alert-body" style={{ flex: 1 }}>
@@ -496,7 +501,14 @@ export function StaffEventsPanel({
             </ShadcnButton>
           </Alert>
         ) : showsQuery.isPending ? (
-          <p style={{ ...mutedTextStyle, marginTop: 10 }}>Loading events…</p>
+          <div aria-busy="true" style={{ marginTop: 10, display: "grid", gap: 10 }}>
+            <span role="status" style={srOnlyStyle}>
+              Loading events…
+            </span>
+            {[0, 1, 2].map((index) => (
+              <SkeletonCard key={index} lines={2} titleHeight={14} />
+            ))}
+          </div>
         ) : shows.length === 0 ? (
           <p style={{ ...mutedTextStyle, marginTop: 10 }}>No events yet.</p>
         ) : (
@@ -631,18 +643,19 @@ export function StaffEventsPanel({
                         }}
                       >
                         <p style={eyebrowStyle}>Guest list</p>
-                        <span style={{ fontSize: 11.5, color: color.ink400 }}>
-                          {attendeesQuery.isPending
-                            ? "Loading"
-                            : `${attendees.length} ${attendees.length === 1 ? "guest" : "guests"}`}
-                        </span>
+                        {attendeesQuery.isPending ? (
+                          <Skeleton width={54} height={10} />
+                        ) : (
+                          <span style={{ fontSize: 11.5, color: color.ink400 }}>
+                            {`${attendees.length} ${attendees.length === 1 ? "guest" : "guests"}`}
+                          </span>
+                        )}
                       </div>
 
                       {attendeesQuery.isError ? (
                         <Alert
                           style={{
-                            boxShadow: `inset 3px 0 0 ${color.red}`,
-                            background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+                            ...noticeSurface(color.red),
                           }}
                         >
                           <div className="hd-ui-alert-body" style={{ flex: 1 }}>
@@ -660,7 +673,31 @@ export function StaffEventsPanel({
                           </ShadcnButton>
                         </Alert>
                       ) : attendeesQuery.isPending ? (
-                        <p style={{ ...mutedTextStyle, margin: 0 }}>Loading guests…</p>
+                        <div aria-busy="true" style={{ display: "grid", gap: 0 }}>
+                          <span role="status" style={srOnlyStyle}>
+                            Loading guests…
+                          </span>
+                          {[0, 1, 2].map((index) => (
+                            <div
+                              key={index}
+                              aria-hidden="true"
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 10,
+                                padding: "10px 0",
+                                borderBottom: `1px solid ${color.lineSoft}`,
+                              }}
+                            >
+                              <div style={{ display: "grid", gap: 6, flex: "1 1 180px" }}>
+                                <Skeleton width={`${44 + index * 7}%`} height={12} />
+                                <Skeleton width="56%" height={8} />
+                              </div>
+                              <Skeleton width={92} height={22} radius={999} />
+                            </div>
+                          ))}
+                        </div>
                       ) : attendees.length === 0 ? (
                         <p style={{ ...mutedTextStyle, margin: 0 }}>No guests yet.</p>
                       ) : (
@@ -683,8 +720,7 @@ export function StaffEventsPanel({
                       !isUnauthorizedError(checkInMutation.error) ? (
                         <Alert
                           style={{
-                            boxShadow: `inset 3px 0 0 ${color.red}`,
-                            background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+                            ...noticeSurface(color.red),
                           }}
                         >
                           <div className="hd-ui-alert-body" style={{ flex: 1 }}>

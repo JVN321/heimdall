@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { stepUp } from "@resort/domain";
 import { useState } from "react";
 
-import { Badge, CardContent, Icon, ShadcnButton, ShadcnCard } from "@resort/ui";
+import { Badge, CardContent, Icon, ShadcnButton, ShadcnCard, SkeletonCard } from "@resort/ui";
 
 import { loyaltyQueryKeys, redeemPerk } from "../lib/api.js";
 import type { Perk } from "../lib/api.js";
 import { formatPoints } from "../lib/format.js";
 import { createIdempotencyKey, describeError } from "../lib/graphql.js";
-import { color, font, space, type } from "../theme.js";
+import { color, font, space, srOnlyStyle, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type PerksPanelProps = {
@@ -89,7 +89,21 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
           {feedback.message}
         </Notice>
       ) : null}
-      {isLoading ? <p style={type.meta}>Loading perks…</p> : null}
+      {isLoading ? (
+        <div
+          aria-busy="true"
+          style={{ display: "flex", gap: space.md, padding: "2px 4px 10px", overflow: "hidden" }}
+        >
+          <span role="status" style={srOnlyStyle}>
+            Loading perks…
+          </span>
+          {[0, 1, 2].map((index) => (
+            <div key={index} style={{ flex: "0 0 calc((100% - 36px) / 3)", minWidth: 92 }}>
+              <SkeletonCard lines={2} titleHeight={12} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       {errorText ? (
         <p style={{ ...type.meta, color: color.red }} role="alert">
           {errorText}

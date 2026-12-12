@@ -70,7 +70,7 @@ async function main() {
 
   const properties = await post(`query { properties { id slug name occupancyPct } }`, {}, guest.cookie);
   const marina = properties.data?.properties?.find((entry) => entry.slug === "marina-bay");
-  assert("Marina Bay property resolved", Boolean(marina?.id), marina?.name);
+  assert("Palm Cove Goa property resolved", Boolean(marina?.id), marina?.name);
   if (!marina) throw new Error("seed data missing marina-bay");
 
   const shows = await post(

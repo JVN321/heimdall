@@ -20,13 +20,15 @@ import {
 
 /** Formatting shared by every admin surface so a number reads the same everywhere. */
 
-const pointsFormat = new Intl.NumberFormat("en-US");
-const moneyFormat = new Intl.NumberFormat("en-US", {
+const LOCALE = "en-IN";
+
+const pointsFormat = new Intl.NumberFormat(LOCALE);
+const moneyFormat = new Intl.NumberFormat(LOCALE, {
   style: "currency",
-  currency: "USD",
+  currency: "INR",
   maximumFractionDigits: 0,
 });
-const ratioFormat = new Intl.NumberFormat("en-US", {
+const ratioFormat = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
@@ -45,7 +47,7 @@ export function ratioLabel(value: number): string {
 
 export function coinsPerDollarLabel(value: number): string {
   const unit = value === 1 ? "coin" : "coins";
-  return `${ratioLabel(value)} ${unit} / $1`;
+  return `${ratioLabel(value)} ${unit} / ₹1`;
 }
 
 export function occupancyLabel(value: number | null): string {

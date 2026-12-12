@@ -7,9 +7,9 @@ import {
   BrandMark,
   Card,
   CardContent,
+  DropdownMenu,
   Input,
   Label,
-  Select,
   Separator,
   ShadcnButton as Button,
   ThemeToggle,
@@ -17,6 +17,7 @@ import {
   color,
   font,
   radius,
+  type DropdownMenuGroup,
 } from "@resort/ui";
 
 import {
@@ -41,6 +42,18 @@ type FieldErrors = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Nine seeded accounts, grouped by the role the platform grants them. */
+const QUICK_ACCESS_GROUPS: DropdownMenuGroup[] = DEMO_GROUPS.map((group) => ({
+  label: group,
+  items: demoAccounts
+    .filter((account) => account.group === group)
+    .map((account) => ({
+      value: account.email,
+      label: account.label,
+      description: `${account.detail} · ${account.email}`,
+    })),
+}));
+
 function EmberGlow() {
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -53,8 +66,7 @@ function EmberGlow() {
           height: 320,
           borderRadius: radius.pill,
           background:
-            "radial-gradient(circle, rgba(249, 115, 22, 0.24) 0%, rgba(154, 52, 18, 0.14) 38%, transparent 72%)",
-          filter: "blur(8px)",
+            "radial-gradient(circle, rgba(249, 115, 22, 0.22) 0%, rgba(154, 52, 18, 0.12) 38%, transparent 72%)",
         }}
       />
       <div
@@ -66,8 +78,7 @@ function EmberGlow() {
           height: 340,
           borderRadius: radius.pill,
           background:
-            "radial-gradient(circle, rgba(254, 215, 170, 0.16) 0%, rgba(249, 115, 22, 0.08) 36%, transparent 72%)",
-          filter: "blur(16px)",
+            "radial-gradient(circle, rgba(254, 215, 170, 0.14) 0%, rgba(249, 115, 22, 0.07) 36%, transparent 72%)",
         }}
       />
     </div>
@@ -90,19 +101,6 @@ function Poster({ compact }: { compact: boolean }) {
         >
           <BrandMark size={26} />
           <Wordmark size={16} />
-          <span
-            aria-hidden="true"
-            style={{
-              marginLeft: "auto",
-              fontSize: 9.5,
-              fontWeight: 700,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: color.ink400,
-            }}
-          >
-            Aurelia Resorts
-          </span>
         </CardContent>
       </Card>
     );
@@ -149,7 +147,7 @@ function Poster({ compact }: { compact: boolean }) {
                 color: color.yellow,
               }}
             >
-              Aurelia Resorts
+              Resort loyalty
             </p>
             <h1
               id="login-brand"
@@ -334,18 +332,6 @@ export function LoginScreen() {
               <div className="hd-login-form-brand">
                 <BrandMark size={26} />
                 <Wordmark size={16} />
-                <span
-                  style={{
-                    marginLeft: "auto",
-                    fontSize: 9.5,
-                    fontWeight: 700,
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    color: color.ink400,
-                  }}
-                >
-                  Aurelia Resorts
-                </span>
               </div>
 
               <div
@@ -402,33 +388,18 @@ export function LoginScreen() {
                   </label>
                   <Badge variant="secondary">{DEMO_PASSWORD}</Badge>
                 </div>
-                <Select
+                <DropdownMenu
                   id="quick-access"
                   aria-label="Sign in as a demo account"
                   value=""
+                  groups={QUICK_ACCESS_GROUPS}
+                  placeholder="Select an account"
                   disabled={pending}
-                  onChange={(event) => {
-                    const email = event.target.value;
-                    event.currentTarget.value = "";
+                  onValueChange={(email) => {
                     if (email.length > 0) useDemoAccount(email);
                   }}
-                  style={{ width: "100%", minHeight: 42 }}
-                >
-                  <option value="" disabled>
-                    Select an account…
-                  </option>
-                  {DEMO_GROUPS.map((group) => (
-                    <optgroup key={group} label={group}>
-                      {demoAccounts
-                        .filter((account) => account.group === group)
-                        .map((account) => (
-                          <option key={account.email} value={account.email}>
-                            {account.label} — {account.detail}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                </Select>
+                  style={{ minHeight: 42 }}
+                />
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -447,7 +418,7 @@ export function LoginScreen() {
                     value={displayName}
                     onChange={setDisplayName}
                     error={fieldErrors.displayName}
-                    placeholder="Ada Lovelace"
+                    placeholder="Aarav Sharma"
                   />
                   <SignupField
                     id="signup-email"
@@ -531,7 +502,7 @@ export function LoginScreen() {
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
                     disabled={loginMutation.isPending}
                     onClick={openSignup}
                     style={{ width: "100%", boxShadow: "none" }}

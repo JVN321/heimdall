@@ -57,10 +57,10 @@ export function PropertyPicker({
                 minHeight: 56,
                 padding: "12px 14px",
                 border: active
-                  ? "1px solid var(--hd-line)"
-                  : "1px solid var(--hd-line-soft)",
+                  ? "1px solid var(--hd-accent)"
+                  : "1px solid var(--hd-hairline)",
                 borderRadius: 14,
-                background: active ? "var(--hd-glass-strong)" : "var(--hd-glass)",
+                background: active ? "var(--hd-surface-2)" : "var(--hd-surface)",
                 color: color.ink900,
                 fontFamily: font.body,
                 textAlign: "left",

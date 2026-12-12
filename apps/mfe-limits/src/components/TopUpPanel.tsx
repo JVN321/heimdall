@@ -72,7 +72,7 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
 
       <CardContent style={{ display: "grid", gap: 12 }}>
         <Label htmlFor="top-up-amount" style={{ display: "grid", gap: 6 }}>
-          Amount (USD)
+          Amount (₹)
           <Input
             id="top-up-amount"
             inputMode="decimal"

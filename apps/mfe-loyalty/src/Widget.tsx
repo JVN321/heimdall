@@ -9,6 +9,8 @@ import {
   Icon,
   ShadcnButton,
   ShadcnCard,
+  Skeleton,
+  SkeletonCard,
 } from "@resort/ui";
 
 import { LedgerList } from "./components/LedgerList.js";
@@ -24,7 +26,7 @@ import {
   loyaltyQueryKeys,
 } from "./lib/api.js";
 import { describeError, isUnauthorized } from "./lib/graphql.js";
-import { color, font, rootStyle, space, type } from "./theme.js";
+import { color, rootStyle, space, srOnlyStyle, type } from "./theme.js";
 
 export type ShellRole = "GUEST" | "STAFF" | "PROPERTY_ADMIN" | "GROUP_ADMIN";
 
@@ -158,44 +160,37 @@ export function LoyaltyWidget(props: ShellScope = {}) {
     return (
       <Frame>
         <ScreenHeading propertyLabel={propertyLabel} />
-        <ShadcnCard>
-          <CardContent style={{ display: "grid", gap: space.md }}>
-            <p
-              role="status"
-              style={{
-                margin: 0,
-                display: "flex",
-                alignItems: "center",
-                gap: space.sm,
-                fontFamily: font.body,
-                fontSize: 14,
-                color: color.ink600,
-              }}
-            >
-              <Icon name="clock" size={18} color={color.ink400} />
-              Loading your wallet…
-            </p>
-            <div aria-hidden="true" style={{ display: "grid", gap: space.sm }}>
-              <div
-                style={{
-                  height: 10,
-                  borderRadius: 999,
-                  background:
-                    "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
-                }}
-              />
-              <div
-                style={{
-                  height: 10,
-                  width: "58%",
-                  borderRadius: 999,
-                  background:
-                    "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
-                }}
-              />
-            </div>
-          </CardContent>
-        </ShadcnCard>
+        <div aria-busy="true" style={{ display: "grid", gap: space.md, minWidth: 0 }}>
+          <p role="status" style={srOnlyStyle}>
+            Loading your wallet…
+          </p>
+
+          <ShadcnCard tone="orange" aria-hidden="true">
+            <CardContent style={{ display: "grid", gap: space.md, minWidth: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: space.sm }}>
+                <Skeleton width={104} height={10} />
+                <Skeleton width={64} height={18} radius={999} />
+              </div>
+              <Skeleton width="56%" height={38} radius={10} />
+              <Skeleton width="72%" height={10} />
+              <Skeleton height={8} radius={999} />
+              <Skeleton width="48%" height={9} />
+            </CardContent>
+          </ShadcnCard>
+
+          <div
+            aria-hidden="true"
+            style={{ display: "flex", gap: space.md, padding: "2px 4px 10px", overflow: "hidden" }}
+          >
+            {[0, 1, 2].map((index) => (
+              <div key={index} style={{ flex: "0 0 calc((100% - 36px) / 3)", minWidth: 92 }}>
+                <SkeletonCard lines={2} titleHeight={12} />
+              </div>
+            ))}
+          </div>
+
+          <SkeletonCard lines={5} titleHeight={14} />
+        </div>
       </Frame>
     );
   }

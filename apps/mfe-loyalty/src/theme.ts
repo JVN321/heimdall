@@ -1,16 +1,6 @@
 import type { CSSProperties } from "react";
 
-import {
-  border,
-  color,
-  font,
-  glass,
-  palette,
-  radius,
-  shadow,
-  space,
-  type as typeScale,
-} from "@resort/ui";
+import { border, color, font, palette, radius, shadow, space, type as typeScale } from "@resort/ui";
 
 /**
  * Wallet theme facade.
@@ -22,14 +12,14 @@ import {
  * carries layout values and the few semantic aliases components still spell out.
  */
 
-export { border, color, font, glass, palette, radius, shadow, space };
+export { border, color, font, palette, radius, shadow, space };
 export const type = typeScale;
 
-/** Colour roles by meaning, never by mood. */
+/** Colour roles by meaning, never by mood. Surfaces are flat, never glass. */
 export const theme = {
   bg: color.paper0,
-  surface: color.glass,
-  surfaceAlt: color.paper1,
+  surface: color.surface,
+  surfaceAlt: color.surface2,
   text: color.ink900,
   textMuted: color.ink600,
   faint: color.ink400,
@@ -45,6 +35,19 @@ export const theme = {
   successWash: color.greenWash,
   infoWash: color.blueWash,
 } as const;
+
+/** Screen-reader-only status text for skeleton regions. */
+export const srOnlyStyle: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+};
 
 /** The remote is a screen body: the shell owns the page frame. */
 export const rootStyle: CSSProperties = {

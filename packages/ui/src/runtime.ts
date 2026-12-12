@@ -83,7 +83,11 @@ export function getApiBase(): string {
     const origin = window.location.origin;
     const localBundle =
       /^https?:\/\/localhost(?::\d+)?$/.test(origin) || origin.startsWith("capacitor://");
-    if (localBundle) return "http://10.0.2.2:4001";
+    if (localBundle) {
+      // Android emulator reaches the host at 10.0.2.2; the iOS simulator shares
+      // the Mac loopback. A physical device sets its LAN origin in Account.
+      return bridge?.platform === "ios" ? "http://127.0.0.1:4001" : "http://10.0.2.2:4001";
+    }
   }
   return "";
 }

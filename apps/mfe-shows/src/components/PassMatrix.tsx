@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { ShadcnCard, color, font, shadow } from "@resort/ui";
+import { ShadcnCard, color, font } from "@resort/ui";
 
 import { formatDateTime, shortId } from "../lib/format.js";
 import type { OfflinePass } from "../lib/passes.js";
@@ -29,13 +29,13 @@ export function PassMatrix({ pass, size = 168, caption = true }: PassMatrixProps
 
   return (
     <figure style={{ margin: 0, display: "grid", gap: 8, justifyItems: "center" }}>
-      {/* Frosted glass surround; the QR keeps its own white card so the quiet zone stays scannable. */}
+      {/* Flat surround; the QR keeps its own white card so the quiet zone stays scannable. */}
       <ShadcnCard
         tone={expired ? "red" : "plain"}
         style={{
           padding: size >= 120 ? 12 : 8,
           borderRadius: 14,
-          boxShadow: expired ? shadow.pressed : shadow.gold,
+          boxShadow: "none",
         }}
       >
         <svg

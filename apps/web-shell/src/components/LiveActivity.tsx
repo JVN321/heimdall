@@ -43,7 +43,8 @@ export function LiveConnectionDot({ connection }: { connection: LiveConnection }
         aria-hidden="true"
         style={{ width: 7, height: 7, borderRadius: 999, background: palette.color }}
       />
-      {palette.label}
+      {/* On a phone only the dot is visible; the word returns on desktop. */}
+      <span className="hd-live-text">{palette.label}</span>
     </span>
   );
 }

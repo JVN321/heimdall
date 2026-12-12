@@ -49,7 +49,7 @@ export type Property = {
   status: PropertyStatus;
   offerTitle: string | null;
   occupancyPct: number | null;
-  /** Base non-gaming coins per $1 at this property. */
+  /** Base non-gaming coins per ₹1 at this property. */
   baseCoinsPerDollar: number;
   /** Live occupancy boost; 1 means the base rate is paying. */
   boostMultiplier: number;

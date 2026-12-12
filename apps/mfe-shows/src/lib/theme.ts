@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { border, color, font, glass, radius, shadow } from "@resort/ui";
+import { border, color, font, radius, shadow } from "@resort/ui";
 
 /**
  * Typography roles from docs/16. `packages/ui` publishes the scale as `type`,
@@ -64,21 +64,21 @@ export const theme = {
   blueWash: color.blueWash,
 } as const;
 
+/** Opaque flat card: hairline border, one soft shadow, no blur. */
 export const cardStyle: CSSProperties = {
-  border: border.glass,
+  border: border.hairline,
   borderRadius: radius.card,
-  background: glass.background,
-  backdropFilter: glass.backdropFilter,
-  WebkitBackdropFilter: glass.WebkitBackdropFilter,
+  background: color.surface,
   padding: 14,
   color: color.ink900,
   boxShadow: shadow.raised,
 };
 
+/** Raised row inside a card: flat `surface-2`, never a translucent wash. */
 export const insetCardStyle: CSSProperties = {
-  border: border.glass,
+  border: border.hairline,
   borderRadius: radius.soft,
-  background: "rgba(255, 255, 255, 0.035)",
+  background: color.surface2,
   padding: 12,
   color: color.ink900,
 };
@@ -86,12 +86,22 @@ export const insetCardStyle: CSSProperties = {
 /** One orange hairline, for emphasis only (totals, active rows). */
 export const accentHairline = `1px solid ${color.line}`;
 
-/** Frosted glass without padding: the surround for a white QR card, chips. */
-export const glassSurface: CSSProperties = {
-  background: glass.background,
-  backdropFilter: glass.backdropFilter,
-  WebkitBackdropFilter: glass.WebkitBackdropFilter,
+/** Flat panel without padding: the surround for a white QR card, chips. */
+export const panelSurface: CSSProperties = {
+  background: color.surface,
 };
+
+/**
+ * Semantic alert on an opaque card with a single coloured edge. Replaces the
+ * old tinted-glass gradients; the tone still reads from the edge and the icon.
+ */
+export function noticeSurface(accent: string): CSSProperties {
+  return {
+    background: color.surface,
+    borderColor: color.lineSoft,
+    boxShadow: `inset 3px 0 0 ${accent}`,
+  };
+}
 
 export const eyebrowStyle: CSSProperties = {
   ...typeTokens.eyebrow,
@@ -109,3 +119,15 @@ export const mutedTextStyle: CSSProperties = {
   lineHeight: 1.5,
 };
 
+/** Screen-reader-only status text for skeleton regions. */
+export const srOnlyStyle: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+};

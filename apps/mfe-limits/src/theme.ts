@@ -85,6 +85,19 @@ export const errorTextStyle: CSSProperties = {
   color: palette.red,
 };
 
+/** Screen-reader-only status text for skeleton regions. */
+export const srOnlyStyle: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+};
+
 /**
  * Plain CSS for the states inline styles cannot express: the native disclosure
  * marker, its rotation and the shared hover wash. Focus rings come from the
@@ -100,7 +113,7 @@ export const LIMITS_CSS = `
   display: none;
 }
 .resort-limits-shell summary:hover {
-  background: var(--hd-glass);
+  background: var(--hd-hover);
 }
 .resort-limits-shell .resort-limits-chevron {
   display: inline-flex;

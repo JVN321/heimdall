@@ -2,7 +2,16 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { stepUp } from "@resort/domain";
-import { Badge, CardContent, Icon, Progress, ShadcnButton, ShadcnCard, Sheet } from "@resort/ui";
+import {
+  Badge,
+  CardContent,
+  Icon,
+  ShadcnButton,
+  ShadcnCard,
+  Sheet,
+  Skeleton,
+  SkeletonCard,
+} from "@resort/ui";
 
 import { LimitsForm } from "./components/LimitsForm.js";
 import { LockBanner, StatusNotice, type NoticeTone } from "./components/LockBanner.js";
@@ -25,7 +34,7 @@ import {
   type PlayLimits,
 } from "./lib/limits.js";
 import type { ShellScope } from "./lib/scope.js";
-import { eyebrowStyle, palette, subtitleStyle, titleStyle } from "./theme.js";
+import { eyebrowStyle, palette, srOnlyStyle, subtitleStyle, titleStyle } from "./theme.js";
 
 /** Props follow the shared T3/T4/T5 scope contract; every field is optional. */
 export type LimitsWidgetProps = ShellScope;
@@ -118,14 +127,43 @@ export function LimitsWidget(props: ShellScope) {
   if (limitsQuery.isPending) {
     return (
       <Frame>
-        <header style={{ display: "grid", gap: 6 }}>
-          <Eyebrow />
-          <h2 id="limits-heading" style={titleStyle}>
-            Loading limits
-          </h2>
-          <p style={subtitleStyle}>Fetching your group-wide cap.</p>
-        </header>
-        <Progress value={0.4} aria-label="Loading limits" />
+        <div aria-busy="true" style={{ display: "grid", gap: 16, minWidth: 0 }}>
+          <span role="status" style={srOnlyStyle}>
+            Loading limits…
+          </span>
+
+          <header style={{ display: "grid", gap: 6 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <Skeleton width={92} height={10} />
+              <Skeleton width={86} height={22} radius={999} />
+            </div>
+            <Skeleton width="62%" height={26} radius={8} />
+            <Skeleton width="44%" height={10} />
+          </header>
+
+          <div
+            aria-hidden="true"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: 12,
+            }}
+          >
+            <SkeletonCard lines={3} titleHeight={16} />
+            <SkeletonCard lines={2} titleHeight={16} />
+          </div>
+
+          <Skeleton height={40} radius={10} />
+          <SkeletonCard lines={2} titleHeight={16} />
+          <SkeletonCard lines={3} titleHeight={16} />
+        </div>
       </Frame>
     );
   }

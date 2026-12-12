@@ -10,12 +10,13 @@ import {
   ShadcnButton,
   ShadcnCard,
   Sheet,
+  Skeleton,
 } from "@resort/ui";
 
 import type { LedgerEntry } from "../lib/api.js";
 import { formatDateTime, formatMoney, formatPoints } from "../lib/format.js";
 import { formatMultiplier } from "../lib/tier.js";
-import { color, font, space, type } from "../theme.js";
+import { color, font, space, srOnlyStyle, type } from "../theme.js";
 
 export type LedgerListProps = {
   entries: LedgerEntry[];
@@ -102,6 +103,34 @@ function LedgerRows({ entries }: { entries: LedgerEntry[] }) {
   );
 }
 
+/** Five placeholder rows shaped like a real ledger entry: icon, source, meta, amount. */
+function LedgerRowsSkeleton() {
+  return (
+    <div aria-hidden="true" style={{ display: "grid", gap: 0 }}>
+      {[0, 1, 2, 3, 4].map((index) => (
+        <div
+          key={index}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: space.md,
+            minHeight: 48,
+            padding: "10px 0",
+            borderBottom: index === 4 ? "none" : `1px solid ${color.lineSoft}`,
+          }}
+        >
+          <Skeleton width={20} height={20} radius={999} />
+          <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 0 }}>
+            <Skeleton width={`${48 + index * 7}%`} height={10} />
+            <Skeleton width="34%" height={8} />
+          </div>
+          <Skeleton width={62} height={12} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function StateLine({ children, tone }: { children: string; tone?: "quiet" | "error" }) {
   return (
     <p
@@ -145,13 +174,22 @@ export function LedgerList({ entries, isLoading, errorText }: LedgerListProps) {
             }}
           >
             <CardTitle id="loyalty-ledger-title">Activity</CardTitle>
-            <Badge variant="quiet" className="hd-tabular">
-              {entries.length > 0 ? `${entries.length} entries` : "No entries"}
-            </Badge>
+            {isLoading ? (
+              <Skeleton width={64} height={18} radius={999} />
+            ) : (
+              <Badge variant="quiet" className="hd-tabular">
+                {entries.length > 0 ? `${entries.length} entries` : "No entries"}
+              </Badge>
+            )}
           </div>
         </CardHeader>
         <CardContent style={{ display: "grid", gap: space.xs, paddingTop: space.md }}>
-          {isLoading ? <StateLine>Loading activity…</StateLine> : null}
+          {isLoading ? (
+            <div aria-busy="true" role="status">
+              <span style={srOnlyStyle}>Loading activity…</span>
+              <LedgerRowsSkeleton />
+            </div>
+          ) : null}
           {errorText ? <StateLine tone="error">{errorText}</StateLine> : null}
           {!isLoading && !errorText && entries.length === 0 ? (
             <StateLine>No activity yet.</StateLine>

@@ -18,7 +18,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   tone?: CardTone;
 }
 
-/** Frosted-glass surface: blur(38px) saturate(145%), crisp white hairlines. */
+/** Flat near-opaque surface: hairline border, one soft shadow, no card blur. */
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, tone = "plain", ...props }, ref) => (
     <div ref={ref} className={cn("hd-ui-card", TONE_CLASS[tone], className)} {...props} />

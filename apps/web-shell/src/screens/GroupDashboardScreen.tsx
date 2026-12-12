@@ -24,6 +24,7 @@ import {
 } from "../lib/admin.js";
 import { shellQueryKeys, type Property } from "../lib/auth.js";
 import { describeError } from "../lib/graphql.js";
+import { KpiSkeleton, LoadingRegion, RowSkeletons } from "../components/Skeletons.js";
 import { EmptyRow, Kpi, PageHeader, coinsPerDollarLabel, moneyLabel, pointsLabel, ratioLabel } from "./shared.js";
 
 /**
@@ -65,7 +66,7 @@ function BoostForm({
     <div style={{ display: "grid", gap: 8 }}>
       <div className="hd-form-grid">
         <div style={{ display: "grid", gap: 4 }}>
-          <Label htmlFor={`boost-coins-${property.id}`}>Coins / $1</Label>
+          <Label htmlFor={`boost-coins-${property.id}`}>Coins / ₹1</Label>
           <Input
             id={`boost-coins-${property.id}`}
             type="number"
@@ -108,7 +109,7 @@ function BoostForm({
             })
           }
         >
-          {mutation.isPending ? "Applying…" : "Boost Coins / $1"}
+          {mutation.isPending ? "Applying…" : "Boost coins / ₹1"}
         </Button>
       </div>
       {mutation.isError ? (
@@ -139,7 +140,7 @@ function PropertyRow({
 
   if (!property) {
     return (
-      <li style={{ padding: "12px 0", borderBottom: "1px solid var(--hd-line-soft)" }}>
+      <li style={{ padding: "12px 0", borderBottom: "1px solid var(--hd-hairline)" }}>
         <EmptyRow>Property unavailable.</EmptyRow>
       </li>
     );
@@ -151,7 +152,7 @@ function PropertyRow({
         display: "grid",
         gap: 10,
         padding: "14px 0",
-        borderBottom: "1px solid var(--hd-line-soft)",
+        borderBottom: "1px solid var(--hd-hairline)",
       }}
     >
       <div
@@ -170,7 +171,7 @@ function PropertyRow({
             <Badge variant="orange">{coinsPerDollarLabel(property.effectiveCoinsPerDollar)}</Badge>
           </span>
           <span style={{ fontSize: 12, color: color.ink400 }}>
-            {pointsLabel(row.bookings)} bookings · {pointsLabel(row.activeStaffCount)} staff ·{" "}
+            {pointsLabel(row.bookings)} {row.bookings === 1 ? "booking" : "bookings"} · {pointsLabel(row.activeStaffCount)} {row.activeStaffCount === 1 ? "staff member" : "staff"} ·{" "}
             {pointsLabel(row.upcomingEventsCount)} upcoming events
           </span>
         </div>
@@ -193,7 +194,7 @@ function PropertyRow({
             </p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => setEditing((next) => !next)}>
-            {editing ? "Close" : "Boost Coins / $1"}
+            {editing ? "Close" : "Boost coins / ₹1"}
           </Button>
         </div>
       </div>
@@ -236,11 +237,10 @@ export function GroupDashboardScreen({ onOpenProperties }: { onOpenProperties: (
       />
 
       {dashboardQuery.isPending ? (
-        <Card>
-          <CardContent>
-            <EmptyRow>Loading the group rollup…</EmptyRow>
-          </CardContent>
-        </Card>
+        <LoadingRegion label="Loading the group rollup" style={{ display: "grid", gap: 12 }}>
+          <KpiSkeleton count={3} />
+          <RowSkeletons rows={3} />
+        </LoadingRegion>
       ) : null}
 
       {dashboardQuery.isError ? (
@@ -268,7 +268,7 @@ export function GroupDashboardScreen({ onOpenProperties }: { onOpenProperties: (
             <Kpi
               label="Group revenue"
               value={moneyLabel(dashboard.totalRevenueCents)}
-              hint={`${pointsLabel(dashboard.totalBookings)} bookings`}
+              hint={`${pointsLabel(dashboard.totalBookings)} ${dashboard.totalBookings === 1 ? "booking" : "bookings"}`}
             />
             <Kpi
               label="Average per property"

@@ -81,7 +81,7 @@ export function VenueCard({
 
   const ratioLabel =
     rates && rates.effectiveCoinsPerDollar > 0
-      ? `${rates.effectiveCoinsPerDollar} coins per dollar`
+      ? `${rates.effectiveCoinsPerDollar} coins per rupee`
       : null;
 
   const label = [
@@ -135,7 +135,6 @@ export function VenueCard({
               flexShrink: 0,
               background: mark,
               borderRadius: 999,
-              boxShadow: `0 0 10px ${mark}`,
             }}
           />
           <span

@@ -9,6 +9,7 @@ import {
   Icon,
   Sheet,
   ShadcnButton,
+  SkeletonCard,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -59,6 +60,8 @@ import {
   eyebrowStyle,
   insetCardStyle,
   mutedTextStyle,
+  noticeSurface,
+  srOnlyStyle,
 } from "./lib/theme.js";
 
 export type ShowsWidgetProps = ShellScope;
@@ -102,7 +105,7 @@ const VENUE_FILTERS: ReadonlyArray<{ id: VenueFilter; label: string }> = [
   { id: "TABLE", label: "Tables" },
 ];
 
-/** One-line notice: tinted glass with a thin semantic edge, never an opaque fill. */
+/** One-line notice: opaque flat card with a single semantic edge, never a wash. */
 function Notice({
   tone,
   title,
@@ -115,18 +118,16 @@ function Notice({
   action?: ReactNode;
 }) {
   const accent = tone === "red" ? color.red : tone === "yellow" ? color.yellow : color.blue;
-  const wash = tone === "red" ? color.redWash : tone === "yellow" ? color.yellowWash : color.blueWash;
 
   return (
     <Alert
       role={tone === "red" ? "alert" : "status"}
       style={{
+        ...noticeSurface(accent),
         alignItems: "center",
         justifyContent: "space-between",
         gap: 10,
         flexWrap: "wrap",
-        background: `linear-gradient(158deg, ${wash}, rgba(255, 255, 255, 0.02) 62%)`,
-        boxShadow: `inset 3px 0 0 ${accent}`,
       }}
     >
       <div className="hd-ui-alert-body" style={{ flex: 1, minWidth: 0 }}>
@@ -169,10 +170,10 @@ function FilterChips({
             key={chip.id}
             type="button"
             size="sm"
-            variant={active ? "primary" : "ghost"}
+            variant={active ? "primary" : "outline"}
             aria-pressed={active}
             onClick={() => onChange(chip.id)}
-            style={{ borderRadius: 999, flexShrink: 0 }}
+            style={{ borderRadius: 999, flexShrink: 0, minHeight: 36, height: 36, padding: "0 14px" }}
           >
             {chip.label}
           </ShadcnButton>
@@ -184,7 +185,36 @@ function FilterChips({
 
 type SegmentOption = { id: BookSegment; label: string; count?: number };
 
-/** Frosted shadcn tabs: the role workspace switcher. */
+/** Venue grid placeholder: the same auto-fill columns as the real list. */
+function VenueListSkeleton({
+  label = "Loading venues…",
+  count = 4,
+}: {
+  label?: string;
+  count?: number;
+}) {
+  return (
+    <div aria-busy="true" style={{ display: "grid", gap: 12, minWidth: 0 }}>
+      <span role="status" style={srOnlyStyle}>
+        {label}
+      </span>
+      <div
+        aria-hidden="true"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+          gap: 12,
+        }}
+      >
+        {Array.from({ length: count }, (_, index) => (
+          <SkeletonCard key={index} lines={2} titleHeight={16} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Flat shadcn tabs: the role workspace switcher. */
 function WorkspaceTabs({
   options,
   value,
@@ -218,8 +248,10 @@ function WorkspaceTabs({
                     fontSize: 10,
                     padding: "1px 6px",
                     borderRadius: 999,
-                    border: `1px solid ${active ? "rgba(255, 255, 255, 0.5)" : color.lineSoft}`,
-                    color: active ? "#FFFFFF" : color.ink600,
+                    border: `1px solid ${
+                      active ? "rgba(11, 11, 13, 0.35)" : color.lineSoft
+                    }`,
+                    color: active ? "var(--primary-foreground)" : color.ink600,
                   }}
                 >
                   {option.count}
@@ -794,10 +826,10 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
                 message="No resort property is available to book."
               />
             ) : (
-              <p style={mutedTextStyle}>Resolving property…</p>
+              <VenueListSkeleton label="Resolving property…" count={2} />
             )
           ) : showsQuery.isPending ? (
-            <p style={mutedTextStyle}>Loading venues…</p>
+            <VenueListSkeleton />
           ) : showsQuery.isError && !isUnauthorizedError(showsQuery.error) ? (
             <Notice
               tone="red"

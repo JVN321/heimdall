@@ -10,6 +10,7 @@ import {
   Select,
   ShadcnButton,
   ShadcnCard,
+  SkeletonCard,
 } from "@resort/ui";
 
 import {
@@ -29,7 +30,7 @@ import type {
   UpdateTeamMemberInput,
 } from "../lib/api.js";
 import { createIdempotencyKey, describeError } from "../lib/graphql.js";
-import { color, fieldErrorStyle, fieldStyle, font, space, type } from "../theme.js";
+import { color, fieldErrorStyle, fieldStyle, font, space, srOnlyStyle, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type TeamSectionProps = {
@@ -364,7 +365,19 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
         <Notice tone="error">No property in scope, so the team cannot be listed.</Notice>
       ) : null}
 
-      {scopedPropertyId && teamQuery.isPending ? <p style={type.meta}>Loading team…</p> : null}
+      {scopedPropertyId && teamQuery.isPending ? (
+        <div
+          aria-busy="true"
+          style={{ display: "grid", gap: space.sm, minWidth: 0 }}
+        >
+          <span role="status" style={srOnlyStyle}>
+            Loading team…
+          </span>
+          {[0, 1, 2].map((index) => (
+            <SkeletonCard key={index} lines={2} titleHeight={12} />
+          ))}
+        </div>
+      ) : null}
       {teamQuery.isError ? (
         <Notice tone="error">{describeError(teamQuery.error)}</Notice>
       ) : null}

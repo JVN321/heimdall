@@ -27,6 +27,7 @@ import {
 } from "../lib/admin.js";
 import type { AccountRole, Property } from "../lib/auth.js";
 import { describeError } from "../lib/graphql.js";
+import { LoadingRegion, RowSkeletons } from "../components/Skeletons.js";
 import { EmptyRow, PageHeader } from "./shared.js";
 
 const ROLE_LABEL: Record<AccountRole, string> = {
@@ -84,7 +85,7 @@ function MemberRow({
         display: "grid",
         gap: 8,
         padding: "12px 0",
-        borderBottom: "1px solid var(--hd-line-soft)",
+        borderBottom: "1px solid var(--hd-hairline)",
       }}
     >
       <div
@@ -380,7 +381,11 @@ export function TeamPanel({
         </CardHeader>
         <CardContent style={{ paddingTop: 4 }}>
           <Separator />
-          {teamQuery.isPending ? <EmptyRow>Loading the roster…</EmptyRow> : null}
+          {teamQuery.isPending ? (
+            <LoadingRegion label="Loading the roster">
+              <RowSkeletons rows={4} />
+            </LoadingRegion>
+          ) : null}
           {teamQuery.isError ? (
             <EmptyRow>{describeError(teamQuery.error)}</EmptyRow>
           ) : null}

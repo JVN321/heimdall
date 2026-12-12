@@ -43,7 +43,7 @@ export function BrandMark({
       <rect x="45" y="12" width="11" height="40" rx="3" fill={color.ink900} />
       <rect x="19" y="27" width="26" height="11" rx="2.5" fill={color.ink900} />
       <circle cx="38" cy="17" r="6" fill={color.yellow} />
-      <circle cx="38" cy="17" r="2.4" fill="#120F17" opacity="0.6" />
+      <circle cx="38" cy="17" r="2.4" fill={color.paper0} opacity="0.6" />
     </svg>
   );
 }

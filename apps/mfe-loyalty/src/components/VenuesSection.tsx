@@ -10,6 +10,7 @@ import {
   Select,
   ShadcnButton,
   ShadcnCard,
+  SkeletonCard,
 } from "@resort/ui";
 
 import { createVenue, deleteVenue, fetchShows, loyaltyQueryKeys, updateVenue } from "../lib/api.js";
@@ -22,7 +23,7 @@ import type {
 } from "../lib/api.js";
 import { formatDateTime, formatMoney, toDateTimeLocal } from "../lib/format.js";
 import { describeError } from "../lib/graphql.js";
-import { color, fieldErrorStyle, fieldStyle, space, type } from "../theme.js";
+import { color, fieldErrorStyle, fieldStyle, space, srOnlyStyle, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type VenuesSectionProps = {
@@ -106,7 +107,7 @@ function Field({
 
 /**
  * Upcoming venues for the scoped property plus create/edit/delete. Prices are
- * collected in dollars and stored as integer cents, never float dollars.
+ * collected in rupees and stored as integer paise, never float rupees.
  */
 export function VenuesSection({ role, propertyId, properties }: VenuesSectionProps) {
   const queryClient = useQueryClient();
@@ -364,7 +365,16 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
         <Notice tone="error">No property in scope, so venues cannot be listed.</Notice>
       ) : null}
 
-      {scopedPropertyId && showsQuery.isPending ? <p style={type.meta}>Loading venues…</p> : null}
+      {scopedPropertyId && showsQuery.isPending ? (
+        <div aria-busy="true" style={{ display: "grid", gap: space.sm, minWidth: 0 }}>
+          <span role="status" style={srOnlyStyle}>
+            Loading venues…
+          </span>
+          {[0, 1, 2].map((index) => (
+            <SkeletonCard key={index} lines={2} titleHeight={12} />
+          ))}
+        </div>
+      ) : null}
       {showsQuery.isError ? (
         <Notice tone="error">{describeError(showsQuery.error)}</Notice>
       ) : null}
@@ -496,7 +506,7 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
 
                           <Field
                             id={`venue-edit-price-${show.id}`}
-                            label="Price (USD)"
+                            label="Price (₹)"
                             error={editErrors.price}
                           >
                             <Input
@@ -672,7 +682,7 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
                 />
               </Field>
 
-              <Field id="venue-price" label="Price (USD)" error={fieldErrors.price}>
+              <Field id="venue-price" label="Price (₹)" error={fieldErrors.price}>
                 <Input
                   id="venue-price"
                   type="number"

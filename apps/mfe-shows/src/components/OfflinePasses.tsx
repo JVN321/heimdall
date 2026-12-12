@@ -12,7 +12,7 @@ import type { BadgeProps } from "@resort/ui";
 
 import type { OfflinePass } from "../lib/passes.js";
 import { formatDateTime, shortId } from "../lib/format.js";
-import { glassSurface, eyebrowStyle, sectionHeadingStyle, mutedTextStyle } from "../lib/theme.js";
+import { panelSurface, eyebrowStyle, sectionHeadingStyle, mutedTextStyle } from "../lib/theme.js";
 import { PassMatrix } from "./PassMatrix.js";
 
 type OfflinePassesProps = {
@@ -59,7 +59,7 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
     <section
       aria-labelledby="offline-passes"
       style={{
-        ...glassSurface,
+        ...panelSurface,
         border: `1px solid ${color.lineSoft}`,
         borderRadius: radius.card,
         padding: 18,

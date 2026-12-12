@@ -192,7 +192,7 @@ function ProfileSecurity({ account }: { account: Account }) {
   };
 
   return (
-    <details style={{ borderTop: "1px solid var(--hd-line-soft)", paddingTop: 10 }}>
+    <details style={{ borderTop: "1px solid var(--hd-hairline)", paddingTop: 10 }}>
       <summary
         style={{
           cursor: "pointer",
@@ -285,9 +285,9 @@ function PropertyRow({
         width: "100%",
         minHeight: 52,
         padding: "10px 12px",
-        border: active ? "1px solid var(--hd-line)" : "1px solid var(--hd-line-soft)",
+        border: active ? "1px solid var(--hd-accent)" : "1px solid var(--hd-hairline)",
         borderRadius: 12,
-        background: active ? "var(--hd-glass-strong)" : "transparent",
+        background: active ? "var(--hd-surface-2)" : "var(--hd-surface)",
         color: color.ink900,
         textAlign: "left",
         fontFamily: font.body,
@@ -389,9 +389,9 @@ export function AccountSheet({
           alignItems: "center",
           gap: 12,
           padding: 14,
-          border: "1px solid var(--hd-line-soft)",
+          border: "1px solid var(--hd-hairline)",
           borderRadius: 16,
-          background: "var(--hd-glass)",
+          background: "var(--hd-surface-2)",
         }}
       >
         <div
@@ -401,8 +401,8 @@ export function AccountSheet({
             display: "grid",
             placeItems: "center",
             borderRadius: 12,
-            background: "linear-gradient(135deg, #FED7AA, #F97316 58%, #C2410C)",
-            color: "#FFFFFF",
+            background: "var(--hd-accent)",
+            color: "#0B0B0D",
             fontFamily: font.display,
             fontSize: 20,
             fontWeight: 600,

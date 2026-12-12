@@ -7,8 +7,11 @@ import {
   CardHeader,
   CardTitle,
   ShadcnButton as Button,
+  SkeletonCard,
   color,
 } from "@resort/ui";
+
+import { LoadingRegion } from "./Skeletons.js";
 
 export type RemoteErrorBoundaryProps = {
   /** Remote name (`mfe_loyalty`, …) shown in the fallback and console diagnostics. */
@@ -81,8 +84,14 @@ export class RemoteErrorBoundary extends Component<
 /** Suspense fallback for a remote chunk that is still loading. */
 export function RemoteLoading({ remote }: { remote: string }): ReactNode {
   return (
-    <Card aria-busy="true">
-      <CardContent style={{ fontSize: 13, color: color.ink600 }}>Loading {remote}…</CardContent>
-    </Card>
+    <LoadingRegion label={`Loading ${remote}`}>
+      <div className="hd-grid">
+        <SkeletonCard lines={2} titleHeight={16} />
+        <div className="hd-split">
+          <SkeletonCard lines={4} />
+          <SkeletonCard lines={3} />
+        </div>
+      </div>
+    </LoadingRegion>
   );
 }

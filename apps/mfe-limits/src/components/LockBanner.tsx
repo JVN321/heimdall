@@ -18,16 +18,10 @@ const NOTICE_ACCENT: Record<NoticeTone, string> = {
   info: palette.blue,
 };
 
-const NOTICE_WASH: Record<NoticeTone, string> = {
-  success: palette.greenWash,
-  danger: palette.redWash,
-  info: palette.blueWash,
-};
-
 /**
  * Red lock banner. It renders whenever the server flag is set *or* the server
  * spend has reached the cap: the UI must never wait for `locked` alone while
- * the numbers already prove the cap is hit.
+ * the numbers already prove the cap is hit. Flat opaque wash, red edge.
  */
 export function LockBanner({ limits }: { limits: PlayLimits }) {
   const capReached = isCapReached(limits);
@@ -38,8 +32,9 @@ export function LockBanner({ limits }: { limits: PlayLimits }) {
       aria-labelledby="limits-lock-heading"
       style={{
         alignItems: "flex-start",
+        borderColor: "rgba(248, 113, 113, 0.42)",
         borderLeft: `4px solid ${palette.red}`,
-        background: `linear-gradient(158deg, ${palette.redWash}, rgba(255, 255, 255, 0.03) 72%)`,
+        background: "color-mix(in srgb, var(--hd-red) 16%, var(--hd-surface))",
       }}
     >
       <div style={{ display: "grid", gap: 8, flex: 1, minWidth: 0 }}>
@@ -68,8 +63,9 @@ export function StatusNotice({ tone, children }: { tone: NoticeTone; children: R
       role={tone === "danger" ? "alert" : "status"}
       aria-live="polite"
       style={{
+        borderColor: palette.lineSoft,
         borderLeft: `4px solid ${accent}`,
-        background: `linear-gradient(158deg, ${NOTICE_WASH[tone]}, rgba(255, 255, 255, 0.03) 72%)`,
+        background: "var(--hd-surface)",
       }}
     >
       <div style={{ display: "grid", gap: 2, flex: 1, minWidth: 0 }}>

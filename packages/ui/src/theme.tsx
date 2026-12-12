@@ -25,7 +25,7 @@ function applyTheme(mode: ThemeMode): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", mode === "dark" ? "#120F17" : "#FAF8F5");
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#08080A" : "#FAF8F5");
 }
 
 /** Apply the resolved theme before React paints (call from main.tsx). */
@@ -103,14 +103,11 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         width: compact ? 44 : 48,
         height: compact ? 44 : 48,
         padding: 0,
-        border: `1px solid ${color.lineSoft}`,
+        border: `1px solid ${color.hairline}`,
         borderRadius: 12,
-        background: "var(--hd-glass)",
-        backdropFilter: "blur(28px) saturate(145%)",
-        WebkitBackdropFilter: "blur(28px) saturate(145%)",
-        color: color.ink900,
+        background: color.surface2,
+        color: color.text,
         cursor: "pointer",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
       }}
     >
       <Icon name={mode === "light" ? "moon" : "sun"} size={20} />

@@ -34,6 +34,7 @@ import {
 } from "../lib/admin.js";
 import type { Property } from "../lib/auth.js";
 import { describeError } from "../lib/graphql.js";
+import { LoadingRegion, RowSkeletons } from "../components/Skeletons.js";
 import {
   EmptyRow,
   PageHeader,
@@ -109,7 +110,7 @@ function VenueRow({
         display: "grid",
         gap: 8,
         padding: "12px 0",
-        borderBottom: "1px solid var(--hd-line-soft)",
+        borderBottom: "1px solid var(--hd-hairline)",
       }}
     >
       <div
@@ -292,7 +293,7 @@ function AttendeesPanel({ propertyId }: { propertyId: string }) {
           justifyContent: "space-between",
           gap: 8,
           padding: "10px 0",
-          borderBottom: "1px solid var(--hd-line-soft)",
+          borderBottom: "1px solid var(--hd-hairline)",
         }}
       >
         <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
@@ -360,7 +361,11 @@ function AttendeesPanel({ propertyId }: { propertyId: string }) {
           </p>
         ) : null}
 
-        {reservationsQuery.isPending ? <EmptyRow>Loading attendees…</EmptyRow> : null}
+        {reservationsQuery.isPending ? (
+          <LoadingRegion label="Loading attendees">
+            <RowSkeletons rows={3} />
+          </LoadingRegion>
+        ) : null}
         {reservationsQuery.isError ? (
           <EmptyRow>{describeError(reservationsQuery.error)}</EmptyRow>
         ) : null}
@@ -398,7 +403,7 @@ export function EventsPanel({ property }: { property: Property | null }) {
   const [kind, setKind] = useState<VenueKind>("SHOW");
   const [startsAt, setStartsAt] = useState("");
   const [capacity, setCapacity] = useState("40");
-  const [price, setPrice] = useState("25");
+  const [price, setPrice] = useState("2500");
   const propertyId = property?.id ?? null;
 
   const venuesQuery = useQuery({
@@ -475,7 +480,7 @@ export function EventsPanel({ property }: { property: Property | null }) {
                     id="venue-title"
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
-                    placeholder="Neon Tide"
+                    placeholder="Sunset Ragas"
                   />
                 </div>
                 <div style={{ display: "grid", gap: 4 }}>
@@ -553,7 +558,9 @@ export function EventsPanel({ property }: { property: Property | null }) {
               <Separator />
               {propertyId === null ? <EmptyRow>Select a property first.</EmptyRow> : null}
               {venuesQuery.isPending && propertyId !== null ? (
-                <EmptyRow>Loading venues…</EmptyRow>
+                <LoadingRegion label="Loading venues">
+                  <RowSkeletons rows={4} />
+                </LoadingRegion>
               ) : null}
               {venuesQuery.isError ? <EmptyRow>{describeError(venuesQuery.error)}</EmptyRow> : null}
               {venuesQuery.isSuccess && venuesQuery.data.length === 0 ? (

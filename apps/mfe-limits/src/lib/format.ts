@@ -1,15 +1,16 @@
-const usdFormatter = new Intl.NumberFormat("en-US", {
+/** `amountCents` is paise: ₹1 = 100. */
+const inrFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
-  currency: "USD",
+  currency: "INR",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
 export function formatCents(cents: number): string {
-  return usdFormatter.format(cents / 100);
+  return inrFormatter.format(cents / 100);
 }
 
-/** Dollars for the editable input; integers stay short (`500`, not `500.00`). */
+/** Rupees for the editable input; integers stay short (`500`, not `500.00`). */
 export function centsToDollarInput(cents: number | null): string {
   if (cents === null) return "";
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);

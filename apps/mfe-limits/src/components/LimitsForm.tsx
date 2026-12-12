@@ -8,18 +8,18 @@ import { errorTextStyle, hintStyle, palette, sectionLabelStyle, subtitleStyle, t
 type CapParse = { cents: number | null; error: string | null };
 type MinutesParse = { minutes: number | null; error: string | null };
 
-const MAX_CAP_CENTS = 100_000_000; // $1,000,000
+const MAX_CAP_CENTS = 100_000_000; // ₹10,00,000
 const MAX_SESSION_MINUTES = 1_440; // 24h
 
 function parseCap(value: string): CapParse {
   const trimmed = value.trim();
   if (trimmed === "") return { cents: null, error: null };
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
-    return { cents: null, error: "Enter dollars and cents, for example 500 or 250.50." };
+    return { cents: null, error: "Enter rupees and paise, for example 500 or 250.50." };
   }
   const cents = Math.round(Number(trimmed) * 100);
   if (!Number.isFinite(cents) || cents > MAX_CAP_CENTS) {
-    return { cents: null, error: "Keep the daily cap at or below $1,000,000." };
+    return { cents: null, error: "Keep the daily cap at or below ₹10,00,000." };
   }
   return { cents, error: null };
 }
@@ -103,7 +103,7 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
       >
         <div>
           <Label htmlFor="limits-daily-cap" style={{ display: "block", marginBottom: 6 }}>
-            Daily cap (USD)
+            Daily cap (₹)
           </Label>
           <Input
             id="limits-daily-cap"
@@ -120,7 +120,7 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
             style={showCapError ? { borderColor: palette.red } : undefined}
           />
           <p id="limits-daily-cap-hint" style={{ ...hintStyle, marginTop: 6 }}>
-            Blank clears the cap. $0 blocks top-ups.
+            Blank clears the cap. ₹0 blocks top-ups.
           </p>
           {showCapError ? (
             <p id="limits-daily-cap-error" style={errorTextStyle} role="alert">

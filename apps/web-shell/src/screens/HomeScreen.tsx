@@ -9,6 +9,7 @@ import {
   Icon,
   Progress,
   ShadcnButton as Button,
+  SkeletonCard,
   color,
   font,
   typeScale,
@@ -17,12 +18,16 @@ import {
 import type { Account, Property } from "../lib/auth.js";
 import { fetchHomeSummary, homeQueryKey, nextReservation, tierProgress } from "../lib/home.js";
 import type { TabId } from "../shell/nav.js";
+import { LoadingRegion } from "../components/Skeletons.js";
 import { coinsPerDollarLabel, occupancyLabel, offerBadgeLabel } from "./shared.js";
 
-const pointsFormat = new Intl.NumberFormat("en-US");
-const moneyFormat = new Intl.NumberFormat("en-US", {
+const LOCALE = "en-IN";
+const DEFAULT_TIMEZONE = "Asia/Kolkata";
+
+const pointsFormat = new Intl.NumberFormat(LOCALE);
+const moneyFormat = new Intl.NumberFormat(LOCALE, {
   style: "currency",
-  currency: "USD",
+  currency: "INR",
   maximumFractionDigits: 0,
 });
 
@@ -34,13 +39,14 @@ function greeting(): string {
   return "Good evening";
 }
 
-function whenLabel(iso: string): string {
+function whenLabel(iso: string, timeZone: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(LOCALE, {
     weekday: "short",
     hour: "numeric",
     minute: "2-digit",
+    timeZone,
   });
 }
 
@@ -88,11 +94,13 @@ export function HomeScreen({
       </header>
 
       {homeQuery.isPending && propertyId !== null ? (
-        <Card>
-          <CardContent>
-            <p style={{ ...typeScale.meta, margin: 0 }}>Reading your account…</p>
-          </CardContent>
-        </Card>
+        <LoadingRegion label="Loading your summary" style={{ display: "grid", gap: 10 }}>
+          <SkeletonCard lines={2} titleHeight={18} />
+          <div className="hd-split hd-home-pair">
+            <SkeletonCard lines={3} />
+            <SkeletonCard lines={3} />
+          </div>
+        </LoadingRegion>
       ) : null}
 
       {homeQuery.isError ? (
@@ -214,7 +222,11 @@ export function HomeScreen({
                     <>
                       <p style={{ ...typeScale.sectionTitle, fontSize: 16 }}>{next.show.title}</p>
                       <p style={{ ...typeScale.meta, color: color.ink600 }}>
-                        {whenLabel(next.show.startsAt)} · {next.reservation.seats}{" "}
+                        {whenLabel(
+                          next.show.startsAt,
+                          property?.timezone ?? DEFAULT_TIMEZONE,
+                        )}{" "}
+                        · {next.reservation.seats}{" "}
                         {next.reservation.seats === 1 ? "seat" : "seats"} ·{" "}
                         {moneyFormat.format(next.reservation.amountCents / 100)}
                       </p>

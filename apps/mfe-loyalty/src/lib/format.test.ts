@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCoins, toDateTimeLocal } from "./format.js";
+import { formatCoins, formatMoney, toDateTimeLocal } from "./format.js";
 
 describe("toDateTimeLocal", () => {
   it("renders the browser wall clock without a timezone suffix", () => {
@@ -15,6 +15,14 @@ describe("toDateTimeLocal", () => {
 
   it("returns an empty value for junk so the input stays blank", () => {
     expect(toDateTimeLocal("not-a-date")).toBe("");
+  });
+});
+
+describe("formatMoney", () => {
+  it("renders paise as INR with Indian grouping and no dollar sign", () => {
+    expect(formatMoney(108_000)).toBe("₹1,080");
+    expect(formatMoney(108_050)).toBe("₹1,080.50");
+    expect(formatMoney(15_000_000)).toBe("₹1,50,000");
   });
 });
 

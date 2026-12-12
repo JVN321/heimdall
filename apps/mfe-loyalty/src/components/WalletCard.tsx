@@ -13,8 +13,8 @@ export type WalletCardProps = {
 
 /**
  * Hero block: the balance is the largest thing on the screen, the tier badge
- * names the standing and the earn-rate badge states what the next dollar is
- * worth at the active property. Everything else stays quiet glass.
+ * names the standing and the earn-rate badge states what the next rupee is
+ * worth at the active property. Everything else stays a flat, quiet surface.
  */
 export function WalletCard({ wallet, property, propertyName }: WalletCardProps) {
   const progress = tierProgress(wallet.tierCredits);
@@ -78,7 +78,7 @@ export function WalletCard({ wallet, property, propertyName }: WalletCardProps) 
           >
             <Badge variant="orange" className="hd-tabular">
               <Icon name="coins" size={13} />
-              {formatCoins(property.effectiveCoinsPerDollar)} coins / $1
+              {formatCoins(property.effectiveCoinsPerDollar)} coins / ₹1
             </Badge>
             {boosted ? (
               <Badge variant="yellow" className="hd-tabular">

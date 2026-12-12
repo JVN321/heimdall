@@ -26,6 +26,7 @@ import {
 } from "../lib/admin.js";
 import { shellQueryKeys, type Property, type PropertyStatus } from "../lib/auth.js";
 import { describeError } from "../lib/graphql.js";
+import { LoadingRegion, RowSkeletons } from "../components/Skeletons.js";
 import {
   EmptyRow,
   PageHeader,
@@ -116,7 +117,7 @@ function PropertyRow({ property }: { property: Property }) {
         display: "grid",
         gap: 10,
         padding: "14px 0",
-        borderBottom: "1px solid var(--hd-line-soft)",
+        borderBottom: "1px solid var(--hd-hairline)",
       }}
     >
       <div
@@ -299,7 +300,7 @@ function PropertyRow({ property }: { property: Property }) {
 
           <div className="hd-form-grid">
             <div style={{ display: "grid", gap: 4 }}>
-              <Label htmlFor={`property-coins-${property.id}`}>Coins / $1</Label>
+              <Label htmlFor={`property-coins-${property.id}`}>Coins / ₹1</Label>
               <Input
                 id={`property-coins-${property.id}`}
                 type="number"
@@ -337,7 +338,7 @@ function PropertyRow({ property }: { property: Property }) {
             </Button>
           </div>
           <p style={{ margin: 0, fontSize: 11.5, color: color.ink400 }}>
-            Base {ratioLabel(property.baseCoinsPerDollar)} coins / $1 · effective{" "}
+            Base {ratioLabel(property.baseCoinsPerDollar)} coins / ₹1 · effective{" "}
             {coinsPerDollarLabel(property.effectiveCoinsPerDollar)}
           </p>
         </div>
@@ -356,8 +357,8 @@ export function PropertiesPanel() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
-  const [timezone, setTimezone] = useState("Asia/Singapore");
-  const [currency, setCurrency] = useState("USD");
+  const [timezone, setTimezone] = useState("Asia/Kolkata");
+  const [currency, setCurrency] = useState("INR");
   const [baseCoins, setBaseCoins] = useState("10");
 
   const propertiesQuery = useQuery({
@@ -415,7 +416,7 @@ export function PropertiesPanel() {
                 id="property-new-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Aurelia Cove"
+                placeholder="Palm Cove Goa"
               />
             </div>
             <div style={{ display: "grid", gap: 4 }}>
@@ -424,7 +425,7 @@ export function PropertiesPanel() {
                 id="property-new-slug"
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
-                placeholder="aurelia-cove"
+                placeholder="palm-cove-goa"
               />
             </div>
             <div style={{ display: "grid", gap: 4 }}>
@@ -445,7 +446,7 @@ export function PropertiesPanel() {
               />
             </div>
             <div style={{ display: "grid", gap: 4 }}>
-              <Label htmlFor="property-new-coins">Coins / $1</Label>
+              <Label htmlFor="property-new-coins">Coins / ₹1</Label>
               <Input
                 id="property-new-coins"
                 type="number"
@@ -484,7 +485,11 @@ export function PropertiesPanel() {
         </CardHeader>
         <CardContent style={{ paddingTop: 4 }}>
           <Separator />
-          {propertiesQuery.isPending ? <EmptyRow>Loading properties…</EmptyRow> : null}
+          {propertiesQuery.isPending ? (
+            <LoadingRegion label="Loading properties">
+              <RowSkeletons rows={4} />
+            </LoadingRegion>
+          ) : null}
           {propertiesQuery.isError ? (
             <EmptyRow>{describeError(propertiesQuery.error)}</EmptyRow>
           ) : null}

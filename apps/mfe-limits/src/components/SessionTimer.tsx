@@ -90,7 +90,6 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
               strokeDasharray={`${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`}
               strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress / 100)}
               transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-              style={{ filter: `drop-shadow(0 0 5px ${ringColor})` }}
             />
           </svg>
           <span

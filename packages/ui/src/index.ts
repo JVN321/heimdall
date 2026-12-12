@@ -71,6 +71,18 @@ export {
 export { Progress, type ProgressProps, type ProgressTone } from "./components/ui/progress.js";
 export { Separator, type SeparatorProps } from "./components/ui/separator.js";
 export { Alert, AlertDescription, AlertTitle } from "./components/ui/alert.js";
+export { Skeleton, SkeletonCard, SkeletonText } from "./components/ui/skeleton.js";
+export type {
+  SkeletonCardProps,
+  SkeletonProps,
+  SkeletonTextProps,
+} from "./components/ui/skeleton.js";
+export { DropdownMenu } from "./components/ui/dropdown-menu.js";
+export type {
+  DropdownMenuGroup,
+  DropdownMenuOption,
+  DropdownMenuProps,
+} from "./components/ui/dropdown-menu.js";
 export {
   Table,
   TableBody,
@@ -82,7 +94,12 @@ export {
 
 // Utilities + backgrounds
 export { cn } from "./lib/utils.js";
-export { GrainientPattern, GRAINIENT_PALETTE, type GrainientPatternProps } from "./backgrounds/GrainientPattern.js";
+export {
+  AmbientBackground,
+  GRAINIENT_PALETTE,
+  type AmbientBackgroundProps,
+} from "./backgrounds/AmbientBackground.js";
+export { GrainientPattern, type GrainientPatternProps } from "./backgrounds/GrainientPattern.js";
 
 // Runtime helpers
 export {

@@ -5,9 +5,12 @@ import {
   CardHeader,
   CardTitle,
   ShadcnButton as Button,
+  Skeleton,
+  Wordmark,
   color,
-  font,
 } from "@resort/ui";
+
+import { LoadingRegion } from "./Skeletons.js";
 
 const centered = {
   minHeight: "100dvh",
@@ -18,29 +21,32 @@ const centered = {
   color: color.ink900,
 };
 
+/**
+ * Session boot: the mark plus a shaped placeholder, so the first paint already
+ * has the weight and rhythm of the account surface rather than a bare spinner.
+ */
 export function BootScreen() {
   return (
     <div style={centered}>
-      <div
-        aria-busy="true"
-        aria-live="polite"
-        style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}
+      <LoadingRegion
+        label="Opening your account"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 16,
+          width: "100%",
+          maxWidth: 320,
+        }}
       >
         <BrandMark size={56} />
-        <p
-          className="hd-gold-text"
-          style={{
-            margin: 0,
-            fontFamily: font.display,
-            fontSize: 13,
-            fontWeight: 600,
-            letterSpacing: "0.18em",
-          }}
-        >
-          HEIMDALL
-        </p>
-        <p style={{ margin: 0, fontSize: 14, color: color.ink600 }}>Opening your account…</p>
-      </div>
+        <Wordmark size={18} />
+        <div style={{ display: "grid", gap: 10, width: "100%", justifyItems: "center" }}>
+          <Skeleton width="62%" height={16} radius={8} />
+          <Skeleton width="88%" height={12} radius={6} />
+          <Skeleton width="48%" height={12} radius={6} />
+        </div>
+      </LoadingRegion>
     </div>
   );
 }

@@ -206,7 +206,7 @@ async function main() {
 
   if (await openTab("Book")) {
     await new Promise((resolve) => setTimeout(resolve, 1200));
-    await check("venue list renders", "document.body.innerText.includes('Neon Tide')");
+    await check("venue list renders", "document.body.innerText.includes('Sunset Ragas')");
   } else {
     logFail("venue list renders", "Book tab not found");
   }
@@ -227,7 +227,7 @@ async function main() {
     if (topUpFilled) {
       const topUpClicked = await evalJs(`(() => {
         const button = Array.from(document.querySelectorAll('button')).find((el) =>
-          el.textContent.replace(/\\s+/g, ' ').trim().startsWith('Add $'));
+          el.textContent.replace(/\\s+/g, ' ').trim().startsWith('Add ₹'));
         if (!button) return false;
         button.click();
         return true;
@@ -385,8 +385,8 @@ async function main() {
   if (openedPicker) {
     await new Promise((resolve) => setTimeout(resolve, 600));
     await check(
-      "property selector displays coins per dollar",
-      "document.body.innerText.includes('coins / $1')",
+      "property selector displays coins per rupee",
+      "document.body.innerText.includes('coins / ₹1')",
     );
     await evalJs(`(() => {
       const close = document.querySelector('[role="dialog"] button[aria-label="Close"]');

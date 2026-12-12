@@ -5,6 +5,7 @@ import {
   Badge,
   ShadcnButton,
   ShadcnCard,
+  Skeleton,
   color,
   font,
 } from "@resort/ui";
@@ -18,7 +19,7 @@ import {
   formatPoints,
   formatSeats,
 } from "../lib/format.js";
-import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle } from "../lib/theme.js";
+import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle, srOnlyStyle } from "../lib/theme.js";
 
 type ReservationsPanelProps = {
   reservations: readonly Reservation[];
@@ -199,7 +200,37 @@ export function ReservationsPanel({
       ) : null}
 
       {isLoading ? (
-        <p style={{ ...mutedTextStyle, marginTop: 8 }}>Loading your bookings…</p>
+        <div aria-busy="true" style={{ display: "grid", gap: 0, marginTop: 8 }}>
+          <span role="status" style={srOnlyStyle}>
+            Loading your bookings…
+          </span>
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              aria-hidden="true"
+              style={{
+                display: "grid",
+                gap: 8,
+                padding: "12px 0",
+                borderBottom: `1px solid ${color.lineSoft}`,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                <Skeleton width={76} height={16} radius={999} />
+                <Skeleton width={92} height={8} />
+              </div>
+              <Skeleton width={`${52 + index * 9}%`} height={12} />
+              <Skeleton width="42%" height={8} />
+            </div>
+          ))}
+        </div>
       ) : reservations.length === 0 ? (
         <ShadcnCard style={{ marginTop: 8, padding: 16 }}>
           <p style={{ ...mutedTextStyle, margin: 0 }}>

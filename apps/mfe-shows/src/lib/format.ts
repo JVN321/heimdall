@@ -1,24 +1,27 @@
 import type { VenueKind } from "./api.js";
 
-const wholeDollars = new Intl.NumberFormat("en-US", {
+const LOCALE = "en-IN";
+
+/** `amountCents` is paise: ₹1 = 100. */
+const wholeRupees = new Intl.NumberFormat(LOCALE, {
   style: "currency",
-  currency: "USD",
+  currency: "INR",
   maximumFractionDigits: 0,
 });
 
-const dollars = new Intl.NumberFormat("en-US", {
+const rupees = new Intl.NumberFormat(LOCALE, {
   style: "currency",
-  currency: "USD",
+  currency: "INR",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
 export function formatMoney(cents: number): string {
-  return cents % 100 === 0 ? wholeDollars.format(cents / 100) : dollars.format(cents / 100);
+  return cents % 100 === 0 ? wholeRupees.format(cents / 100) : rupees.format(cents / 100);
 }
 
 export function formatPoints(points: number): string {
-  return points.toLocaleString("en-US");
+  return points.toLocaleString(LOCALE);
 }
 
 /** 10_000 bps = 1x; the badge keeps fractional bands readable (1.5x, 2x, 3x). */
@@ -26,17 +29,17 @@ export function formatMultiplier(multiplierBps: number): string {
   return String(Math.round((multiplierBps / 10_000) * 100) / 100);
 }
 
-/** `3 coins / $1` — the headline rate the property pays today. */
+/** `3 coins / ₹1` — the headline rate the property pays today. */
 export function formatCoinsPerDollar(value: number): string {
   const coins = Math.round(value * 100) / 100;
-  return `${coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins / $1`;
+  return `${coins.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} coins / ₹1`;
 }
 
 /** `×2 boost`, or null when the property is at its base rate. */
 export function formatBoostLabel(multiplier: number): string | null {
   if (!Number.isFinite(multiplier) || multiplier <= 1.0001) return null;
   const rounded = Math.round(multiplier * 100) / 100;
-  return `×${rounded.toLocaleString("en-US", { maximumFractionDigits: 2 })} boost`;
+  return `×${rounded.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} boost`;
 }
 
 export function formatSeats(seats: number): string {

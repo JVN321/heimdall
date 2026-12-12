@@ -186,6 +186,7 @@ async function setTheme(mode) {
   await evalJs(`(() => {
     localStorage.setItem('heimdall.theme', ${JSON.stringify(mode)});
     document.documentElement.dataset.theme = ${JSON.stringify(mode)};
+    window.dispatchEvent(new CustomEvent('heimdall:theme', { detail: ${JSON.stringify(mode)} }));
     return true;
   })()`);
   await sleep(250);
@@ -241,7 +242,14 @@ async function main() {
   await reloadAndWait();
   await shot("home-dark-390");
 
-  // Guest property picker showing coins / $1 ratio & boost offers.
+  // Light spot check before the demo mutates spend/limits.
+  await setTheme("light");
+  await goTab("home");
+  await shot("home-light-390");
+  await setTheme("dark");
+  await goTab("home");
+
+  // Guest property picker showing coins / ₹1 ratio & boost offers.
   const openedPicker = await evalJs(`(() => {
     const btn = document.querySelector('button[aria-label^="Property:"]');
     if (!btn) return false;
@@ -249,7 +257,7 @@ async function main() {
     return true;
   })()`);
   if (openedPicker) {
-    await waitText("coins / $1");
+    await waitText("coins / ₹1");
     await sleep(500);
     await shot("property-picker-dark-390");
     await evalJs(`(() => {
@@ -267,9 +275,9 @@ async function main() {
 
   if (await clickText("Book")) {
     await sleep(800);
-    await waitText("Neon Tide");
+    await waitText("Sunset Ragas");
     await shot("book-dark-390");
-    if (await clickContains("Neon Tide")) {
+    if (await clickContains("Sunset Ragas")) {
       await sleep(700);
       await shot("book-detail-sheet-390");
       if (await clickText("Book seats")) {
@@ -326,11 +334,6 @@ async function main() {
     await sleep(1500);
     await shot("limits-locked-390");
   }
-
-  // Light-mode spot check.
-  await setTheme("light");
-  await goTab("home");
-  await shot("home-light-390");
 
   // Desktop guest views (dark default).
   await setViewport(1440, 900, false);

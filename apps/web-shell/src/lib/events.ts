@@ -164,7 +164,7 @@ export function describeEvent(event: EventEnvelope): { label: string; detail?: s
       const coins = numericField(event.payload, "coinsPerDollar");
       const boost = numericField(event.payload, "boostMultiplier");
       const parts: string[] = [];
-      if (coins !== undefined) parts.push(`${coins} coins / $1`);
+      if (coins !== undefined) parts.push(`${coins} coins / ₹1`);
       if (boost !== undefined && boost > 1) parts.push(`${boost}× boost`);
       return { label, detail: parts.length > 0 ? parts.join(" · ") : undefined };
     }

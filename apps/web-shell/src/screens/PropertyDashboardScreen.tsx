@@ -12,6 +12,7 @@ import {
   Progress,
   Separator,
   ShadcnButton as Button,
+  SkeletonCard,
   color,
   font,
 } from "@resort/ui";
@@ -24,6 +25,12 @@ import {
 } from "../lib/admin.js";
 import { shellQueryKeys, type Property } from "../lib/auth.js";
 import { describeError } from "../lib/graphql.js";
+import {
+  KpiSkeleton,
+  LoadingRegion,
+  RowSkeletons,
+  SplitSkeleton,
+} from "../components/Skeletons.js";
 import {
   EmptyRow,
   Kpi,
@@ -168,11 +175,11 @@ export function PropertyDashboardScreen({ property }: { property: Property | nul
       ) : null}
 
       {earningsQuery.isPending && propertyId !== null ? (
-        <Card>
-          <CardContent>
-            <EmptyRow>Loading earnings…</EmptyRow>
-          </CardContent>
-        </Card>
+        <LoadingRegion label="Loading earnings" style={{ display: "grid", gap: 12 }}>
+          <KpiSkeleton count={5} />
+          <SplitSkeleton />
+          <SkeletonCard lines={2} titleHeight={12} />
+        </LoadingRegion>
       ) : null}
 
       {earningsQuery.isError ? (
@@ -235,7 +242,7 @@ export function PropertyDashboardScreen({ property }: { property: Property | nul
                       >
                         <span style={{ fontWeight: 600 }}>{KIND_LABEL[row.kind] ?? row.kind}</span>
                         <span className="hd-tabular" style={{ color: color.ink600 }}>
-                          {moneyLabel(row.revenueCents)} · {pointsLabel(row.bookings)} bookings
+                          {moneyLabel(row.revenueCents)} · {pointsLabel(row.bookings)} {row.bookings === 1 ? "booking" : "bookings"}
                         </span>
                       </div>
                       <Progress
@@ -287,7 +294,7 @@ export function PropertyDashboardScreen({ property }: { property: Property | nul
               <CardTitle>Recent activity</CardTitle>
             </CardHeader>
             <CardContent style={{ paddingTop: 0 }}>
-              {activityQuery.isPending ? <EmptyRow>Loading activity…</EmptyRow> : null}
+              {activityQuery.isPending ? <RowSkeletons rows={3} lines={1} /> : null}
               {activityQuery.isError ? (
                 <EmptyRow>Activity is unavailable right now.</EmptyRow>
               ) : null}
@@ -304,7 +311,7 @@ export function PropertyDashboardScreen({ property }: { property: Property | nul
                       justifyContent: "space-between",
                       gap: 12,
                       padding: "9px 0",
-                      borderBottom: "1px solid var(--hd-line-soft)",
+                      borderBottom: "1px solid var(--hd-hairline)",
                       fontSize: 13,
                     }}
                   >

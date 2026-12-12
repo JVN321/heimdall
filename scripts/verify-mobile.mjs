@@ -82,22 +82,40 @@ async function pageTarget() {
 
 let cdp;
 async function evalJs(script) {
-  const result = await cdp.send("Runtime.evaluate", {
-    expression: script,
-    awaitPromise: true,
-    returnByValue: true,
-  });
-  if (result.exceptionDetails) {
-    throw new Error(result.exceptionDetails.text ?? "page evaluation failed");
+  // A navigation can destroy the execution context mid-evaluate, in which case
+  // Chrome never answers. Bound the wait so a dropped response surfaces as an
+  // error instead of hanging the whole run.
+  let timer;
+  try {
+    const result = await Promise.race([
+      cdp.send("Runtime.evaluate", {
+        expression: script,
+        awaitPromise: true,
+        returnByValue: true,
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("CDP evaluate timed out")), 10_000);
+      }),
+    ]);
+    if (result.exceptionDetails) {
+      throw new Error(result.exceptionDetails.text ?? "page evaluation failed");
+    }
+    return result.result?.value;
+  } finally {
+    clearTimeout(timer);
   }
-  return result.result?.value;
 }
 
 async function waitFor(expression, label, timeoutMs = 12_000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
-    if (await evalJs(`(() => { try { return Boolean(${expression}); } catch { return false; } })()`)) {
-      return true;
+    try {
+      const found = await evalJs(
+        `(() => { try { return Boolean(${expression}); } catch { return false; } })()`,
+      );
+      if (found) return true;
+    } catch {
+      // The execution context may be between documents; poll again.
     }
     await sleep(200);
   }
@@ -105,35 +123,80 @@ async function waitFor(expression, label, timeoutMs = 12_000) {
 }
 
 async function reloadAndWait() {
+  // Marker the old document, then wait until the new one no longer carries it.
+  // Without this, readyState can still report "complete" from the document that
+  // is a moment away from being replaced.
+  await evalJs(`window.__verifyReload = true; true`).catch(() => {});
   await cdp.send("Page.reload", { ignoreCache: true });
-  await waitFor(`document.readyState === "complete"`, "document ready");
+  await waitFor(
+    `document.readyState === "complete" && window.__verifyReload !== true`,
+    "document ready",
+  );
   await sleep(700);
 }
 
 async function logoutAndReload() {
-  await evalJs(`(async () => {
-    await fetch('/graphql', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ query: 'mutation { logout }' }),
-    });
-    return true;
-  })()`);
-  await reloadAndWait();
-  await waitFor(`document.querySelector('#quick-access') !== null`, "sign-in");
+  // A logout is a cookie-clearing mutation followed by a hard reload. The dev
+  // server can occasionally miss the reload while an SSE stream is open, so
+  // retry the pair before failing the whole run.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const loggedOut = await evalJs(`(async () => {
+      try {
+        const response = await fetch('/graphql', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ query: 'mutation { logout }' }),
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    })()`);
+    await reloadAndWait();
+    const onLogin = await evalJs(`document.querySelector('#quick-access') !== null`);
+    if (onLogin) return;
+    if (!loggedOut) await sleep(400);
+  }
+  throw new Error("logout did not return to the sign-in screen");
 }
 
 async function selectDemo(email) {
-  const changed = await evalJs(`(() => {
-    const select = document.querySelector('#quick-access');
-    if (!select) return false;
-    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
-    setter.call(select, ${JSON.stringify(email)});
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+  // The quick access control is a custom listbox, not a native select: open
+  // the trigger, then pick the option whose description carries the email.
+  // Re-tap if the first click lands before the freshly reloaded tree is ready.
+  let opened = false;
+  for (let attempt = 0; attempt < 4 && !opened; attempt += 1) {
+    const clicked = await evalJs(`(() => {
+      const trigger = document.querySelector('#quick-access');
+      if (!trigger) return false;
+      trigger.click();
+      return true;
+    })()`);
+    if (!clicked) throw new Error("quick-access trigger not found");
+    try {
+      await waitFor(`document.querySelector('[role="listbox"]') !== null`, "quick-access listbox", 1500);
+      opened = true;
+    } catch {
+      await sleep(250);
+    }
+  }
+  if (!opened) throw new Error("quick-access listbox did not open");
+  const chosen = await evalJs(`(() => {
+    const wanted = ${JSON.stringify(email)};
+    const options = Array.from(document.querySelectorAll('[role="listbox"] [role="option"]'));
+    // Options read "<detail> · <email>"; compare the trailing segment so
+    // "padmin@…" can never satisfy a request for "admin@…".
+    const match = options.find((el) => {
+      const text = (el.textContent || '').replace(/\\s+/g, ' ').trim();
+      const tail = text.split('·').pop().trim();
+      return tail === wanted;
+    });
+    if (!match) return false;
+    match.click();
     return true;
   })()`);
-  if (!changed) throw new Error("quick-access select not found");
+  if (!chosen) throw new Error(`quick-access option for ${email} not found`);
   await waitFor(`document.querySelector('#quick-access') === null`, `sign-in as ${email}`);
   await sleep(700);
 }
@@ -470,7 +533,7 @@ async function main() {
   } finally {
     cdp?.close();
     chrome.kill("SIGKILL");
-    await rm(userDataDir, { recursive: true, force: true });
+    await rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
   }
 
   console.log(

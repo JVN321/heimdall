@@ -21,6 +21,7 @@ import {
 import { adminQueryKeys, fetchAuditLogs } from "../lib/admin.js";
 import type { AccountRole, Property } from "../lib/auth.js";
 import { describeError } from "../lib/graphql.js";
+import { LoadingRegion, RowSkeletons } from "../components/Skeletons.js";
 import { EmptyRow, PageHeader, whenLabel } from "./shared.js";
 
 const LIMIT = 60;
@@ -89,7 +90,11 @@ export function LogsPanel({
           <CardTitle>Latest events</CardTitle>
         </CardHeader>
         <CardContent style={{ paddingTop: 6 }}>
-          {logsQuery.isPending ? <EmptyRow>Loading the audit trail…</EmptyRow> : null}
+          {logsQuery.isPending ? (
+            <LoadingRegion label="Loading the audit trail">
+              <RowSkeletons rows={5} />
+            </LoadingRegion>
+          ) : null}
           {logsQuery.isError ? <EmptyRow>{describeError(logsQuery.error)}</EmptyRow> : null}
           {logsQuery.isSuccess && rows.length === 0 ? (
             <EmptyRow>No events recorded yet.</EmptyRow>

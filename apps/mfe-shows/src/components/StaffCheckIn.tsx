@@ -9,6 +9,7 @@ import {
   Input,
   Label,
   ShadcnCard,
+  Skeleton,
   color,
   font,
   radius,
@@ -24,7 +25,13 @@ import {
 import { GraphQLRequestError, describeError, isUnauthorizedError } from "../lib/graphql.js";
 import { formatDateTime, formatPoints, formatSeats, isToday, shortId } from "../lib/format.js";
 import { decodeQrFromDataUrl, parsePassPayload } from "../lib/qr.js";
-import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle } from "../lib/theme.js";
+import {
+  eyebrowStyle,
+  mutedTextStyle,
+  noticeSurface,
+  sectionHeadingStyle,
+  srOnlyStyle,
+} from "../lib/theme.js";
 
 type BarcodeDetectorLike = {
   detect(source: CanvasImageSource): Promise<unknown>;
@@ -214,7 +221,7 @@ function CameraScanner({
         padding: 12,
         borderRadius: radius.soft,
         border: `1px solid ${color.lineSoft}`,
-        background: "rgba(255, 255, 255, 0.035)",
+        background: color.surface2,
       }}
     >
       <video
@@ -255,9 +262,8 @@ function VerdictCard({ result, onNext }: { result: CheckInResult; onNext: () => 
     <Alert
       role="status"
       style={{
+        ...noticeSurface(already ? color.yellow : color.green),
         marginTop: 12,
-        boxShadow: `inset 3px 0 0 ${already ? color.yellow : color.green}`,
-        background: `linear-gradient(158deg, ${already ? color.yellowWash : color.greenWash}, rgba(255, 255, 255, 0.02) 62%)`,
         alignItems: "center",
         flexWrap: "wrap",
       }}
@@ -567,9 +573,8 @@ export function StaffCheckIn({
           <Alert
             role="status"
             style={{
+              ...noticeSurface(color.yellow),
               marginTop: 8,
-              boxShadow: `inset 3px 0 0 ${color.yellow}`,
-              background: `linear-gradient(158deg, ${color.yellowWash}, rgba(255, 255, 255, 0.02) 62%)`,
             }}
           >
             <AlertDescription>{notice}</AlertDescription>
@@ -595,7 +600,7 @@ export function StaffCheckIn({
               padding: 12,
               borderRadius: radius.soft,
               border: `1px solid ${color.lineSoft}`,
-              background: "rgba(255, 255, 255, 0.035)",
+              background: color.surface2,
             }}
           >
             <input
@@ -632,9 +637,8 @@ export function StaffCheckIn({
         {verdictError ? (
           <Alert
             style={{
+              ...noticeSurface(color.red),
               marginTop: 12,
-              boxShadow: `inset 3px 0 0 ${color.red}`,
-              background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
             }}
           >
             <div className="hd-ui-alert-body" style={{ flex: 1 }}>
@@ -704,9 +708,8 @@ export function StaffCheckIn({
           {rosterQuery.isError ? (
             <Alert
               style={{
+                ...noticeSurface(color.red),
                 marginTop: 10,
-                boxShadow: `inset 3px 0 0 ${color.red}`,
-                background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
               }}
             >
               <div className="hd-ui-alert-body" style={{ flex: 1 }}>
@@ -724,7 +727,31 @@ export function StaffCheckIn({
               </ShadcnButton>
             </Alert>
           ) : rosterQuery.isPending ? (
-            <p style={{ ...mutedTextStyle, marginTop: 10 }}>Loading reservations…</p>
+            <div aria-busy="true" style={{ marginTop: 10, display: "grid", gap: 0 }}>
+              <span role="status" style={srOnlyStyle}>
+                Loading reservations…
+              </span>
+              {[0, 1, 2].map((index) => (
+                <div
+                  key={index}
+                  aria-hidden="true"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "10px 0",
+                    borderBottom: `1px solid ${color.lineSoft}`,
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 6, flex: "1 1 200px" }}>
+                    <Skeleton width={`${42 + index * 8}%`} height={12} />
+                    <Skeleton width="58%" height={8} />
+                  </div>
+                  <Skeleton width={104} height={22} radius={999} />
+                </div>
+              ))}
+            </div>
           ) : rosterRows.length === 0 ? (
             <p style={{ ...mutedTextStyle, marginTop: 10 }}>No reservations for this property.</p>
           ) : (
@@ -745,9 +772,8 @@ export function StaffCheckIn({
           {rosterCheckIn.isError && !isUnauthorizedError(rosterCheckIn.error) ? (
             <Alert
               style={{
+                ...noticeSurface(color.red),
                 marginTop: 10,
-                boxShadow: `inset 3px 0 0 ${color.red}`,
-                background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
               }}
             >
               <div className="hd-ui-alert-body" style={{ flex: 1 }}>

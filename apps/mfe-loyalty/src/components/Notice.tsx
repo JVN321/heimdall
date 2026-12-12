@@ -19,16 +19,9 @@ const TONE: Record<NoticeTone, string> = {
   warning: color.yellow,
 };
 
-/** A tinted wash over the frosted alert surface — never a flat opaque fill. */
-const WASH: Record<NoticeTone, string> = {
-  success: color.greenWash,
-  error: color.redWash,
-  warning: color.yellowWash,
-};
-
 /**
- * One line of semantic feedback on the shadcn/ui Alert, tinted by meaning.
- * `live` is set for mutation feedback only.
+ * One line of semantic feedback on the shadcn/ui Alert: an opaque surface with a
+ * single semantic edge, never a tinted glass fill.
  */
 export function Notice({
   tone,
@@ -47,8 +40,9 @@ export function Notice({
         alignItems: "flex-start",
         gap: space.sm,
         padding: "10px 12px",
-        borderColor: TONE[tone],
-        backgroundImage: `linear-gradient(90deg, ${WASH[tone]}, transparent 72%)`,
+        borderColor: color.lineSoft,
+        borderLeft: `3px solid ${TONE[tone]}`,
+        background: color.surface,
       }}
     >
       <Icon name={ICON[tone]} size={16} color={TONE[tone]} style={{ marginTop: 1 }} />

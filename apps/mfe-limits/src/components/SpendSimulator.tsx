@@ -3,9 +3,9 @@ import { ShadcnButton } from "@resort/ui";
 import { sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
 
 const QUICK_AMOUNTS = [
-  { label: "$100", cents: 10_000 },
-  { label: "$250", cents: 25_000 },
-  { label: "$500", cents: 50_000 },
+  { label: "₹100", cents: 10_000 },
+  { label: "₹250", cents: 25_000 },
+  { label: "₹500", cents: 50_000 },
 ] as const;
 
 type SpendSimulatorProps = {

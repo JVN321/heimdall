@@ -4,8 +4,8 @@ import { TabsList, TabsTrigger } from "./components/ui/tabs.js";
 export type SegmentOption<T extends string> = { id: T; label: string; count?: number };
 
 /**
- * Legacy `Segmented` — mapped onto the frosted-glass `TabsList`/`TabsTrigger`
- * pill style. API unchanged so existing screens compile until Wave 3.
+ * Legacy `Segmented` — mapped onto the flat `TabsList`/`TabsTrigger` pill
+ * style. API unchanged so existing screens compile until Wave 3.
  */
 export function Segmented<T extends string>({
   options,
@@ -40,8 +40,8 @@ export function Segmented<T extends string>({
                   fontSize: 10,
                   padding: "1px 6px",
                   borderRadius: 999,
-                  border: `1px solid ${active ? "rgba(255, 255, 255, 0.5)" : color.lineSoft}`,
-                  color: active ? "#FFFFFF" : color.ink600,
+                  border: `1px solid ${active ? "rgba(0, 0, 0, 0.32)" : color.lineSoft}`,
+                  color: active ? "var(--primary-foreground)" : color.ink600,
                 }}
               >
                 {option.count}
