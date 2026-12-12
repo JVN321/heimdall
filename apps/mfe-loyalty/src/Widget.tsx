@@ -2,8 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { Button, Card, Icon, Sheet } from "@resort/ui";
-import type { IconName } from "@resort/ui";
+import {
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Icon,
+  ShadcnButton,
+  ShadcnCard,
+} from "@resort/ui";
 
 import { LedgerList } from "./components/LedgerList.js";
 import { ManageSheet } from "./components/ManageSheet.js";
@@ -55,84 +61,36 @@ function SignInCard({ propertyLabel }: { propertyLabel?: string }) {
   return (
     <Frame>
       <ScreenHeading propertyLabel={propertyLabel} />
-      <Card padding={space.lg} style={{ display: "grid", gap: space.md }}>
-        <div style={{ display: "flex", alignItems: "center", gap: space.sm }}>
-          <Icon name="lock" size={20} />
-          <h3 style={{ margin: 0, fontFamily: font.body, fontSize: 16, fontWeight: 600 }}>
+      <ShadcnCard>
+        <CardHeader>
+          <CardTitle
+            style={{ display: "flex", alignItems: "center", gap: space.sm, fontSize: 17 }}
+          >
+            <Icon name="lock" size={18} color={color.yellow} />
             Sign in to view your wallet
-          </h3>
-        </div>
-        <p style={{ ...type.body, fontSize: 14 }}>
-          Points, tier progress and perks appear here once you sign in from the shell header.
-        </p>
-      </Card>
+          </CardTitle>
+        </CardHeader>
+        <CardContent style={{ paddingTop: space.sm }}>
+          <p style={{ ...type.body, fontSize: 14, color: color.ink600 }}>
+            Points, tier progress and perks appear here once you sign in.
+          </p>
+        </CardContent>
+      </ShadcnCard>
     </Frame>
   );
 }
 
-function InfoRow({
-  icon,
-  title,
-  children,
-}: {
-  icon: IconName;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <div style={{ display: "flex", gap: space.md, alignItems: "flex-start" }}>
-      <Icon name={icon} size={20} style={{ marginTop: 1 }} />
-      <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-        <strong style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600 }}>{title}</strong>
-        <p style={{ ...type.meta, fontSize: 13, color: color.ink600 }}>{children}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Explainer lives in a sheet: docs/12 §10.2 keeps body copy off the landing view. */
-function HowPointsWork({
-  open,
-  onClose,
-  walletVersion,
-}: {
-  open: boolean;
-  onClose: () => void;
-  walletVersion: number;
-}) {
-  return (
-    <Sheet open={open} title="How points work" onClose={onClose}>
-      <InfoRow icon="wallet" title="Points">
-        Earned on stays, dining, shows, table play and spa. Spend them on perks at any property.
-      </InfoRow>
-      <InfoRow icon="clock" title="Tier credits">
-        Rolling 12 months. More credits hold a higher tier, and every tier earns a bonus.
-      </InfoRow>
-      <InfoRow icon="spark" title="Demand boost">
-        A quiet property pays more on ROOM, DINING, SHOW, TABLE and SPA. Gaming is never boosted.
-      </InfoRow>
-      <InfoRow icon="check" title="One ledger">
-        Every change is written once, in order. This wallet is version {walletVersion}.
-      </InfoRow>
-    </Sheet>
-  );
-}
-
 export function LoyaltyWidget(props: ShellScope = {}) {
-  const [infoOpen, setInfoOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
 
   const adminRole =
     props.role === "PROPERTY_ADMIN" || props.role === "GROUP_ADMIN" ? props.role : undefined;
-  const isAdmin = adminRole !== undefined;
 
-  // The shell normally passes a property; when it cannot, resolve Marina Bay
-  // (or the first property) so the admin preview and perks still have a scope.
-  const needsProperties = !props.propertyId || isAdmin;
+  // The property list is public, so the earn-rate badge resolves even when the
+  // shell already handed us a property id.
   const propertiesQuery = useQuery({
     queryKey: loyaltyQueryKeys.properties,
     queryFn: ({ signal }) => fetchProperties(signal),
-    enabled: needsProperties,
     staleTime: 60_000,
     retry: 1,
   });
@@ -176,16 +134,22 @@ export function LoyaltyWidget(props: ShellScope = {}) {
     return (
       <Frame>
         <ScreenHeading propertyLabel={propertyLabel} />
-        <Card padding={space.lg} style={{ display: "grid", gap: space.md }}>
-          <Notice tone="error" live>
-            {describeError(walletQuery.error)}
-          </Notice>
-          <div>
-            <Button type="button" variant="ghost" onClick={() => void walletQuery.refetch()}>
-              Retry
-            </Button>
-          </div>
-        </Card>
+        <ShadcnCard>
+          <CardContent style={{ display: "grid", gap: space.md }}>
+            <Notice tone="error" live>
+              {describeError(walletQuery.error)}
+            </Notice>
+            <div>
+              <ShadcnButton
+                type="button"
+                variant="ghost"
+                onClick={() => void walletQuery.refetch()}
+              >
+                Retry
+              </ShadcnButton>
+            </div>
+          </CardContent>
+        </ShadcnCard>
       </Frame>
     );
   }
@@ -194,40 +158,44 @@ export function LoyaltyWidget(props: ShellScope = {}) {
     return (
       <Frame>
         <ScreenHeading propertyLabel={propertyLabel} />
-        <Card padding={space.lg} style={{ display: "grid", gap: space.md }}>
-          <p
-            role="status"
-            style={{
-              margin: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: space.sm,
-              fontFamily: font.body,
-              fontSize: 14,
-              color: color.ink600,
-            }}
-          >
-            <Icon name="clock" size={18} color={color.ink400} />
-            Loading your wallet…
-          </p>
-          <div aria-hidden="true" style={{ display: "grid", gap: space.sm }}>
-            <div
+        <ShadcnCard>
+          <CardContent style={{ display: "grid", gap: space.md }}>
+            <p
+              role="status"
               style={{
-                height: 10,
-                borderRadius: 999,
-                background: "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: space.sm,
+                fontFamily: font.body,
+                fontSize: 14,
+                color: color.ink600,
               }}
-            />
-            <div
-              style={{
-                height: 10,
-                width: "58%",
-                borderRadius: 999,
-                background: "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
-              }}
-            />
-          </div>
-        </Card>
+            >
+              <Icon name="clock" size={18} color={color.ink400} />
+              Loading your wallet…
+            </p>
+            <div aria-hidden="true" style={{ display: "grid", gap: space.sm }}>
+              <div
+                style={{
+                  height: 10,
+                  borderRadius: 999,
+                  background:
+                    "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
+                }}
+              />
+              <div
+                style={{
+                  height: 10,
+                  width: "58%",
+                  borderRadius: 999,
+                  background:
+                    "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035))",
+                }}
+              />
+            </div>
+          </CardContent>
+        </ShadcnCard>
       </Frame>
     );
   }
@@ -244,35 +212,21 @@ export function LoyaltyWidget(props: ShellScope = {}) {
         }}
       >
         <ScreenHeading propertyLabel={propertyLabel} />
-        <div style={{ display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
-          {adminRole ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setManageOpen(true)}
-              aria-haspopup="dialog"
-              style={{ minHeight: 48 }}
-            >
-              <Icon name="sliders" size={16} />
-              Manage
-            </Button>
-          ) : null}
-          <Button
+        {adminRole ? (
+          <ShadcnButton
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setInfoOpen(true)}
+            onClick={() => setManageOpen(true)}
             aria-haspopup="dialog"
-            style={{ minHeight: 48 }}
           >
-            <Icon name="wallet" size={16} />
-            How points work
-          </Button>
-        </div>
+            <Icon name="sliders" size={16} />
+            Manage
+          </ShadcnButton>
+        ) : null}
       </header>
 
-      <WalletCard wallet={wallet} propertyName={propertyLabel} />
+      <WalletCard wallet={wallet} property={scopedProperty} propertyName={propertyLabel} />
 
       <PerksPanel
         perks={perksQuery.data ?? []}
@@ -298,12 +252,6 @@ export function LoyaltyWidget(props: ShellScope = {}) {
           accountId={props.accountId}
         />
       ) : null}
-
-      <HowPointsWork
-        open={infoOpen}
-        onClose={() => setInfoOpen(false)}
-        walletVersion={wallet.version}
-      />
     </Frame>
   );
 }

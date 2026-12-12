@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isStepUpAvailable, stepUp } from "@resort/domain";
-import { border, Button, Icon, Pill, ProgressBar, radius, Sheet } from "@resort/ui";
+import { stepUp } from "@resort/domain";
+import { Badge, CardContent, Icon, Progress, ShadcnButton, ShadcnCard, Sheet } from "@resort/ui";
 
 import { LimitsForm } from "./components/LimitsForm.js";
 import { LockBanner, StatusNotice, type NoticeTone } from "./components/LockBanner.js";
@@ -25,15 +25,7 @@ import {
   type PlayLimits,
 } from "./lib/limits.js";
 import type { ShellScope } from "./lib/scope.js";
-import {
-  cardStyle,
-  eyebrowStyle,
-  goldHairline,
-  hintStyle,
-  palette,
-  subtitleStyle,
-  titleStyle,
-} from "./theme.js";
+import { eyebrowStyle, palette, subtitleStyle, titleStyle } from "./theme.js";
 
 /** Props follow the shared T3/T4/T5 scope contract; every field is optional. */
 export type LimitsWidgetProps = ShellScope;
@@ -46,19 +38,17 @@ function isUnauthorized(error: unknown): boolean {
 
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <section
-      className="resort-limits-shell"
-      aria-labelledby="limits-heading"
-      style={{ ...cardStyle, display: "grid", gap: 16 }}
-    >
+    <section className="resort-limits-shell" aria-labelledby="limits-heading">
       <LimitsStyles />
-      {children}
+      <ShadcnCard>
+        <CardContent style={{ display: "grid", gap: 16 }}>{children}</CardContent>
+      </ShadcnCard>
     </section>
   );
 }
 
 function Eyebrow() {
-  return <p style={eyebrowStyle}>Play limits · group-wide</p>;
+  return <p style={eyebrowStyle}>Group-wide cap</p>;
 }
 
 /**
@@ -75,18 +65,6 @@ export function LimitsWidget(props: ShellScope) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetNotice, setSheetNotice] = useState<Notice | null>(null);
   const [stepUpPending, setStepUpPending] = useState(false);
-  const [stepUpAvailable, setStepUpAvailable] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void isStepUpAvailable().then((available) => {
-      if (!cancelled) setStepUpAvailable(available);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const [infoOpen, setInfoOpen] = useState(false);
 
   const limitsQuery = useQuery({
     queryKey,
@@ -99,17 +77,14 @@ export function LimitsWidget(props: ShellScope) {
     mutationFn: (input: LimitsInput) => saveLimits(input, createIdempotencyKey()),
     onSuccess: (next) => {
       queryClient.setQueryData(queryKey, next);
-      setNotice({
-        tone: "success",
-        text: "Limits saved to the server. They apply group-wide at every property.",
-      });
+      setNotice({ tone: "success", text: "Limits saved. Applied group-wide." });
+      setSheetNotice(null);
       setSheetOpen(false);
     },
     onError: (error) => {
-      setNotice({
-        tone: "danger",
-        text: `The server rejected this limit change: ${describeError(error)}`,
-      });
+      const text = `Could not save limits. ${describeError(error)}`;
+      setNotice({ tone: "danger", text });
+      setSheetNotice({ tone: "danger", text });
     },
   });
 
@@ -121,22 +96,24 @@ export function LimitsWidget(props: ShellScope) {
       if (next.locked && previous?.locked !== true) {
         setNotice({
           tone: "danger",
-          text: `The server locked top-ups after ${formatCents(amountCents)} of simulated spend: spentTodayCents is now ${formatCents(next.spentTodayCents)} against a ${next.dailyCapCents === null ? "cleared" : formatCents(next.dailyCapCents)} cap.`,
+          text: `${formatCents(amountCents)} recorded. Top-ups are locked.`,
         });
         return;
       }
       setNotice({
         tone: "success",
-        text: `Simulated ${formatCents(amountCents)} of spend. The meter now shows ${formatCents(next.spentTodayCents)}${next.dailyCapCents === null ? " with no cap" : ` of ${formatCents(next.dailyCapCents)}`}.`,
+        text: `${formatCents(amountCents)} recorded. ${formatCents(next.spentTodayCents)} spent today.`,
       });
     },
     onError: (error) => {
-      setNotice({
-        tone: "danger",
-        text: `The server rejected the simulated spend: ${describeError(error)}`,
-      });
+      setNotice({ tone: "danger", text: `Could not record spend. ${describeError(error)}` });
     },
   });
+
+  const closeSheet = () => {
+    setSheetOpen(false);
+    setSheetNotice(null);
+  };
 
   if (limitsQuery.isPending) {
     return (
@@ -144,11 +121,11 @@ export function LimitsWidget(props: ShellScope) {
         <header style={{ display: "grid", gap: 6 }}>
           <Eyebrow />
           <h2 id="limits-heading" style={titleStyle}>
-            Loading your limits…
+            Loading limits
           </h2>
-          <p style={subtitleStyle}>Reading the group-wide cap from the server.</p>
+          <p style={subtitleStyle}>Fetching your group-wide cap.</p>
         </header>
-        <ProgressBar value={0.45} tone="blue" height={10} label="Loading limits" valueText="…" />
+        <Progress value={0.4} aria-label="Loading limits" />
       </Frame>
     );
   }
@@ -164,7 +141,7 @@ export function LimitsWidget(props: ShellScope) {
           <p style={subtitleStyle}>Limits live on your member account.</p>
         </header>
         <div>
-          <Button
+          <ShadcnButton
             type="button"
             variant="primary"
             disabled={limitsQuery.isFetching}
@@ -173,9 +150,8 @@ export function LimitsWidget(props: ShellScope) {
             }}
           >
             {limitsQuery.isFetching ? "Checking…" : "Check again"}
-          </Button>
+          </ShadcnButton>
         </div>
-        <p style={hintStyle}>One cap, group-wide; no property filter is sent.</p>
       </Frame>
     );
   }
@@ -195,16 +171,16 @@ export function LimitsWidget(props: ShellScope) {
           </p>
         </header>
         <div>
-          <Button
+          <ShadcnButton
             type="button"
-            variant="ghost"
+            variant="secondary"
             disabled={limitsQuery.isFetching}
             onClick={() => {
               void limitsQuery.refetch();
             }}
           >
-            {limitsQuery.isFetching ? "Retrying…" : "Retry"}
-          </Button>
+            {limitsQuery.isFetching ? "Retrying…" : "Try again"}
+          </ShadcnButton>
         </div>
       </Frame>
     );
@@ -226,17 +202,17 @@ export function LimitsWidget(props: ShellScope) {
       ? "Daily cap reached"
       : limits.dailyCapCents === null
         ? "No cap set"
-        : `${formatCents(remaining ?? 0)} of ${formatCents(limits.dailyCapCents)} left today`;
+        : `${formatCents(remaining ?? 0)} left today`;
 
   const subtitle = limits.locked
-    ? "The server lock stays until support resets it."
+    ? "Support must reset the account lock."
     : capReached
-      ? "Spending is recorded; top-ups are blocked."
+      ? "Top-ups resume tomorrow."
       : limits.dailyCapCents === null
-        ? "Spending is recorded; no cap is set."
+        ? "Spending is recorded with no cap."
         : percent >= 80
-          ? "Close to your cap. Lower it any time."
-          : "One cap, enforced at every property.";
+          ? "Close to your cap."
+          : "One cap, every property.";
 
   return (
     <Frame>
@@ -251,7 +227,7 @@ export function LimitsWidget(props: ShellScope) {
           }}
         >
           <Eyebrow />
-          <Pill tone={status.tone}>{status.word}</Pill>
+          <Badge variant={status.badge}>{status.word}</Badge>
         </div>
         <h2 id="limits-heading" style={titleStyle}>
           {headline}
@@ -261,12 +237,12 @@ export function LimitsWidget(props: ShellScope) {
 
       {notice ? <StatusNotice tone={notice.tone}>{notice.text}</StatusNotice> : null}
 
-      {blockedReason !== null ? <LockBanner limits={limits} blockedReason={blockedReason} /> : null}
+      {blockedReason !== null ? <LockBanner limits={limits} /> : null}
 
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
           gap: 12,
         }}
       >
@@ -274,73 +250,64 @@ export function LimitsWidget(props: ShellScope) {
         <SessionTimer limitMinutes={limits.sessionLimitMinutes} />
       </div>
 
-      <Button
+      <ShadcnButton
         type="button"
         variant="primary"
+        size="lg"
         onClick={() => {
-          setInfoOpen(false);
+          setSheetNotice(null);
           setSheetOpen(true);
         }}
-        style={{ width: "100%", minHeight: 52 }}
+        style={{ width: "100%" }}
       >
         <Icon name="sliders" size={18} />
         Adjust limit
-      </Button>
+      </ShadcnButton>
 
-      <details
-        style={{
-          border: border.glass,
-          borderRadius: radius.soft,
-          background: "rgba(255, 255, 255, 0.035)",
-          overflow: "hidden",
-        }}
-      >
-        <summary
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            minHeight: 48,
-            padding: "0 14px",
-            color: palette.ink,
-            fontSize: 13,
-            fontWeight: 700,
-            listStyle: "none",
-          }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Icon name="sliders" size={18} />
-            Judge demo tools
-            {blockedReason !== null ? (
-              <Pill tone="red">{limits.locked ? "Locked" : "Cap reached"}</Pill>
-            ) : null}
-          </span>
-          <span
-            className="resort-limits-chevron"
-            aria-hidden="true"
-            style={{ display: "inline-flex" }}
-          >
-            <Icon name="chevron" size={18} />
-          </span>
-        </summary>
-        <div
-          style={{
-            display: "grid",
-            gap: 12,
-            padding: 12,
-            borderTop: goldHairline,
-          }}
-        >
-          <SpendSimulator
-            pendingAmount={spendMutation.isPending ? (spendMutation.variables ?? null) : null}
-            onSpend={(amountCents) => {
-              setNotice(null);
-              spendMutation.mutate(amountCents);
+      <ShadcnCard className="hd-ui-card-flat" style={{ overflow: "hidden" }}>
+        <details>
+          <summary
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              minHeight: 52,
+              padding: "0 18px",
+              color: palette.ink,
+              fontSize: 14,
+              fontWeight: 700,
             }}
-          />
-        </div>
-      </details>
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <Icon name="coins" size={18} color={palette.orange} />
+              Spend simulator
+              {blockedReason !== null ? (
+                <Badge variant="red">{limits.locked ? "Locked" : "Cap reached"}</Badge>
+              ) : null}
+            </span>
+            <span className="resort-limits-chevron" aria-hidden="true">
+              <Icon name="chevron" size={18} />
+            </span>
+          </summary>
+          <div
+            style={{
+              display: "grid",
+              gap: 12,
+              padding: 16,
+              borderTop: `1px solid ${palette.lineSoft}`,
+            }}
+          >
+            <SpendSimulator
+              pendingAmount={spendMutation.isPending ? (spendMutation.variables ?? null) : null}
+              onSpend={(amountCents) => {
+                setNotice(null);
+                spendMutation.mutate(amountCents);
+              }}
+            />
+          </div>
+        </details>
+      </ShadcnCard>
 
       <TopUpPanel
         limits={limits}
@@ -349,58 +316,14 @@ export function LimitsWidget(props: ShellScope) {
         }}
       />
 
-      <footer
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-          flexWrap: "wrap",
-        }}
-      >
-        <p style={{ ...hintStyle, flex: "1 1 200px" }}>
-          Server state only. The lock is written inside the spend transaction.
-        </p>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setSheetOpen(false);
-            setInfoOpen(true);
-          }}
-          style={{ minHeight: 48 }}
-        >
-          How limits work
-          <Icon name="arrow" size={16} />
-        </Button>
-      </footer>
-
-      <Sheet
-        open={sheetOpen}
-        title="Adjust limit"
-        onClose={() => {
-          setSheetOpen(false);
-          setSheetNotice(null);
-        }}
-      >
+      <Sheet open={sheetOpen} title="Adjust limit" onClose={closeSheet}>
         {sheetNotice ? (
           <StatusNotice tone={sheetNotice.tone}>{sheetNotice.text}</StatusNotice>
-        ) : stepUpAvailable === false ? (
-          <StatusNotice tone="info">
-            Device check is not available in this browser — changes are saved without a prompt.
-          </StatusNotice>
-        ) : null}
-        {saveMutation.isError && notice && !sheetNotice ? (
-          <StatusNotice tone={notice.tone}>{notice.text}</StatusNotice>
         ) : null}
         <LimitsForm
           limits={limits}
           saving={saveMutation.isPending || stepUpPending}
-          onCancel={() => {
-            setSheetOpen(false);
-            setSheetNotice(null);
-          }}
+          onCancel={closeSheet}
           onSave={(input) => {
             setNotice(null);
             setSheetNotice(null);
@@ -413,8 +336,8 @@ export function LimitsWidget(props: ShellScope) {
                     tone: "danger",
                     text:
                       proof.method === "cancelled"
-                        ? "Device check cancelled — the limits were not changed."
-                        : `Device check failed: ${proof.reason ?? proof.method}. The limits were not changed.`,
+                        ? "Device check cancelled. Limits unchanged."
+                        : "Device check failed. Limits unchanged.",
                   });
                   return;
                 }
@@ -425,38 +348,6 @@ export function LimitsWidget(props: ShellScope) {
             })();
           }}
         />
-      </Sheet>
-
-      <Sheet
-        open={infoOpen}
-        title="How limits are enforced"
-        onClose={() => setInfoOpen(false)}
-        footer={
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={limitsQuery.isFetching}
-            onClick={() => {
-              void limitsQuery.refetch();
-            }}
-            style={{ width: "100%" }}
-          >
-            {limitsQuery.isFetching ? "Refreshing…" : "Refresh from server"}
-          </Button>
-        }
-      >
-        <p style={{ ...subtitleStyle, color: palette.ink }}>
-          The server stores one cap and today's spend for your account. Every property reads the
-          same record; the property switcher is ignored here.
-        </p>
-        <p style={{ ...subtitleStyle, color: palette.ink }}>
-          The lock is written inside the spend transaction, so the lock and the numbers you see
-          cannot drift apart.
-        </p>
-        <p style={{ ...subtitleStyle, color: palette.ink }}>
-          Saving a limit and recording spend both send an Idempotency-Key, so a retried request
-          cannot apply twice.
-        </p>
       </Sheet>
     </Frame>
   );

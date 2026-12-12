@@ -15,12 +15,11 @@ import {
 /**
  * Wallet theme facade.
  *
- * The palette, type scale and shape tokens live in `@resort/ui` (see
- * docs/16-LUXURY-NOIR-DESIGN.md). They are CSS custom properties there, so this
- * remote follows the shell's theme switch without sharing React context across
- * the federation boundary — MF2 gives each remote its own module instance. The
- * legacy export names (`theme`, `cardStyle`, …) stay as aliases so every
- * component in this remote keeps reading one source.
+ * Colour, type scale and shape live in `@resort/ui` as CSS custom properties, so
+ * this remote follows the shell's dark obsidian theme without sharing React
+ * context across the federation boundary (MF2 gives each remote its own module
+ * instance). Chrome is delegated to the shadcn/ui primitives; this module only
+ * carries layout values and the few semantic aliases components still spell out.
  */
 
 export { border, color, font, glass, palette, radius, shadow, space };
@@ -36,7 +35,7 @@ export const theme = {
   faint: color.ink400,
   border: color.line,
   hairline: color.lineSoft,
-  accent: color.blue,
+  accent: color.yellow,
   positive: color.green,
   negative: color.red,
   danger: color.red,
@@ -55,62 +54,28 @@ export const rootStyle: CSSProperties = {
   minWidth: 0,
   color: color.ink900,
   fontFamily: font.body,
+  fontStyle: "normal",
   fontSize: 15,
   lineHeight: 1.5,
 };
 
-export const cardStyle: CSSProperties = {
-  background: glass.background,
-  backdropFilter: glass.backdropFilter,
-  WebkitBackdropFilter: glass.WebkitBackdropFilter,
-  border: border.glass,
-  borderRadius: radius.card,
-  boxShadow: shadow.raised,
-  padding: space.lg,
-  display: "grid",
-  gap: space.md,
-  alignContent: "start",
-  minWidth: 0,
+export const sectionTitleStyle: CSSProperties = {
+  ...type.sectionTitle,
+  fontStyle: "normal",
 };
 
-export const eyebrowStyle: CSSProperties = { ...type.eyebrow };
-
-export const sectionTitleStyle: CSSProperties = { ...type.sectionTitle };
+export const eyebrowStyle: CSSProperties = { ...type.eyebrow, fontStyle: "normal" };
 
 export const mutedStyle: CSSProperties = { ...type.meta, color: color.ink600 };
 
-export const inputStyle: CSSProperties = {
-  background: "rgba(255, 255, 255, 0.04)",
-  backdropFilter: "blur(14px) saturate(140%)",
-  WebkitBackdropFilter: "blur(14px) saturate(140%)",
-  color: color.ink900,
-  border: border.glass,
-  borderRadius: 14,
-  padding: "0 12px",
-  minHeight: 44,
+/** One labelled field: a stack of label, control and inline error. */
+export const fieldStyle: CSSProperties = { display: "grid", gap: 6, minWidth: 0 };
+
+/** Inline error text under a control: colour only, never slanted. */
+export const fieldErrorStyle: CSSProperties = {
+  margin: 0,
   fontFamily: font.body,
-  fontSize: 16,
-  width: "100%",
-  maxWidth: 160,
-};
-
-export const badgeStyle: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 4,
-  border: border.hairline,
-  borderRadius: radius.pill,
-  color: color.ink600,
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: "0.1em",
-  textTransform: "uppercase",
-  padding: "3px 8px",
-  whiteSpace: "nowrap",
-};
-
-export const dividerStyle: CSSProperties = {
-  border: "none",
-  borderTop: border.hairline,
-  margin: `${space.xs}px 0`,
+  fontSize: 12,
+  lineHeight: 1.4,
+  color: color.red,
 };

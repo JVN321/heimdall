@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Segmented, Sheet } from "@resort/ui";
+import { Sheet, Tabs, TabsContent, TabsList, TabsTrigger } from "@resort/ui";
 
 import type { Property } from "../lib/api.js";
 import { OccupancySection } from "./OccupancySection.js";
@@ -43,21 +43,34 @@ export function ManageSheet({
 
   return (
     <Sheet open={open} title="Manage" onClose={onClose}>
-      <Segmented options={TABS} value={tab} onChange={setTab} ariaLabel="Manage sections" />
-      {tab === "occupancy" ? (
-        <OccupancySection propertyId={propertyId} property={property} role={role} />
-      ) : null}
-      {tab === "team" ? (
-        <TeamSection
-          role={role}
-          propertyId={propertyId}
-          properties={properties}
-          accountId={accountId}
-        />
-      ) : null}
-      {tab === "venues" ? (
-        <VenuesSection role={role} propertyId={propertyId} properties={properties} />
-      ) : null}
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setTab(next as ManageTab)}
+        aria-label="Manage sections"
+      >
+        <TabsList>
+          {TABS.map((option) => (
+            <TabsTrigger key={option.id} value={option.id}>
+              {option.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="occupancy" style={{ marginTop: 14 }}>
+          <OccupancySection propertyId={propertyId} property={property} role={role} />
+        </TabsContent>
+        <TabsContent value="team" style={{ marginTop: 14 }}>
+          <TeamSection
+            role={role}
+            propertyId={propertyId}
+            properties={properties}
+            accountId={accountId}
+          />
+        </TabsContent>
+        <TabsContent value="venues" style={{ marginTop: 14 }}>
+          <VenuesSection role={role} propertyId={propertyId} properties={properties} />
+        </TabsContent>
+      </Tabs>
     </Sheet>
   );
 }

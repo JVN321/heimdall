@@ -1,7 +1,8 @@
-import { BrandMark, Icon, ThemeToggle, border, color, font, radius, shadow } from "@resort/ui";
+import { Badge, BrandMark, Icon, ThemeToggle, color, font } from "@resort/ui";
 
 import type { Account, Property } from "../lib/auth.js";
 import type { LiveConnection } from "../lib/events.js";
+import { coinsPerDollarLabel, occupancyLabel, offerBadgeLabel } from "../screens/shared.js";
 
 function ConnectionLabel({ connection }: { connection: LiveConnection }) {
   const live = connection === "live";
@@ -36,11 +37,99 @@ function ConnectionLabel({ connection }: { connection: LiveConnection }) {
   );
 }
 
+/**
+ * The active property pill: name, effective coins per dollar and occupancy in
+ * one control, plus the offer badge when a boost is live. It is the second way
+ * into the property selector (the first is Home/Overview).
+ */
+function PropertyPill({
+  property,
+  canSwitch,
+  onOpen,
+}: {
+  property: Property | null;
+  canSwitch: boolean;
+  onOpen: () => void;
+}) {
+  const offer = property ? offerBadgeLabel(property) : null;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      disabled={!canSwitch || property === null}
+      aria-label={
+        property
+          ? `${property.name}: ${coinsPerDollarLabel(property.effectiveCoinsPerDollar)}. ${
+              canSwitch ? "Change property" : "Scoped to your role"
+            }`
+          : "No property selected"
+      }
+      style={{
+        display: "grid",
+        gap: 2,
+        maxWidth: 216,
+        minHeight: 44,
+        padding: "5px 10px",
+        border: "1px solid var(--hd-line-soft)",
+        borderRadius: 12,
+        background: "var(--hd-glass)",
+        backdropFilter: "blur(16px) saturate(140%)",
+        WebkitBackdropFilter: "blur(16px) saturate(140%)",
+        color: color.ink900,
+        fontFamily: font.body,
+        textAlign: "left",
+        cursor: canSwitch && property ? "pointer" : "default",
+        overflow: "hidden",
+      }}
+    >
+      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+        <Icon name="building" size={13} />
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {property?.name ?? "Property"}
+        </span>
+      </span>
+      <span
+        className="hd-tabular"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          fontSize: 10.5,
+          color: color.ink400,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {property ? (
+          <>
+            <span style={{ color: color.goldBright, fontWeight: 700 }}>
+              {coinsPerDollarLabel(property.effectiveCoinsPerDollar)}
+            </span>
+            <span>{occupancyLabel(property.occupancyPct)}</span>
+            {offer ? <Badge variant="orange">{offer}</Badge> : null}
+          </>
+        ) : (
+          <span>No property scope</span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 export function AppBar({
   account,
   property,
   connection,
   title,
+  canSwitchProperties,
   onOpenAccount,
   onOpenProperty,
 }: {
@@ -48,6 +137,7 @@ export function AppBar({
   property: Property | null;
   connection: LiveConnection;
   title?: string;
+  canSwitchProperties: boolean;
   onOpenAccount: () => void;
   onOpenProperty: () => void;
 }) {
@@ -75,44 +165,11 @@ export function AppBar({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button
-            type="button"
-            onClick={onOpenProperty}
-            aria-label={`Property: ${property?.name ?? "none"}. Change property`}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              maxWidth: 176,
-              minHeight: 44,
-              padding: "0 10px",
-              border: border.glass,
-              borderRadius: radius.soft,
-              background: "var(--hd-glass)",
-              backdropFilter: "blur(16px) saturate(140%)",
-              WebkitBackdropFilter: "blur(16px) saturate(140%)",
-              color: color.ink900,
-              fontFamily: font.body,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-              overflow: "hidden",
-            }}
-          >
-            <Icon name="calendar" size={15} />
-            <span
-              style={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {property?.name ?? "Property"}
-            </span>
-            {property?.occupancyPct != null ? (
-              <span style={{ color: color.ink400, flexShrink: 0 }}>{property.occupancyPct}%</span>
-            ) : null}
-          </button>
+          <PropertyPill
+            property={property}
+            canSwitch={canSwitchProperties}
+            onOpen={onOpenProperty}
+          />
 
           <div className="hd-hide-mobile">
             <ThemeToggle compact />
@@ -129,15 +186,14 @@ export function AppBar({
               minWidth: 44,
               minHeight: 44,
               padding: "0 10px",
-              border: border.glass,
-              borderRadius: radius.soft,
+              border: "1px solid var(--hd-line-soft)",
+              borderRadius: 12,
               background: "var(--hd-glass)",
               color: color.goldBright,
               fontFamily: font.display,
               fontWeight: 600,
               fontSize: 15,
               cursor: "pointer",
-              boxShadow: shadow.pressed,
             }}
           >
             {account.displayName.slice(0, 1).toUpperCase()}

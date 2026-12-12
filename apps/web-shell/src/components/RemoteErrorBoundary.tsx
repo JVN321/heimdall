@@ -1,6 +1,14 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
-import { border, color, font, glass, radius, shadow } from "@resort/ui";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ShadcnButton as Button,
+  color,
+} from "@resort/ui";
 
 export type RemoteErrorBoundaryProps = {
   /** Remote name (`mfe_loyalty`, …) shown in the fallback and console diagnostics. */
@@ -45,43 +53,24 @@ export class RemoteErrorBoundary extends Component<
     if (error) {
       return (
         this.props.fallback?.(error, this.reset) ?? (
-          <section
-            role="alert"
-            style={{
-              border: `1px solid ${color.red}`,
-              borderRadius: radius.card,
-              background: `linear-gradient(158deg, rgba(224, 113, 107, 0.16), rgba(224, 113, 107, 0.02)), ${glass.background}`,
-              backdropFilter: glass.backdropFilter,
-              WebkitBackdropFilter: glass.WebkitBackdropFilter,
-              boxShadow: shadow.raised,
-              padding: 16,
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: color.red }}>
-              REMOTE OFFLINE · {this.props.remote}
-            </p>
-            <h2 style={{ margin: "0.25rem 0" }}>This section is unavailable.</h2>
-            <p style={{ margin: "0 0 12px", opacity: 0.7 }}>
-              The rest of the app keeps working. {error.message}
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              style={{
-                background: "var(--hd-glass)",
-                border: border.glass,
-                borderRadius: 14,
-                color: color.ink900,
-                fontFamily: font.body,
-                fontWeight: 700,
-                cursor: "pointer",
-                minHeight: 44,
-                padding: "0 12px",
-              }}
-            >
-              Reload page
-            </button>
-          </section>
+          <Card role="alert" tone="red">
+            <CardHeader>
+              <Badge variant="red">Remote offline · {this.props.remote}</Badge>
+              <CardTitle>This section is unavailable.</CardTitle>
+            </CardHeader>
+            <CardContent style={{ display: "grid", gap: 12 }}>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: color.ink600 }}>
+                The rest of the app keeps working. {error.message}
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => window.location.reload()}
+                style={{ justifySelf: "start" }}
+              >
+                Reload page
+              </Button>
+            </CardContent>
+          </Card>
         )
       );
     }
@@ -92,19 +81,8 @@ export class RemoteErrorBoundary extends Component<
 /** Suspense fallback for a remote chunk that is still loading. */
 export function RemoteLoading({ remote }: { remote: string }): ReactNode {
   return (
-    <section
-      aria-busy="true"
-      style={{
-        border: border.glass,
-        borderRadius: radius.card,
-        background: glass.background,
-        backdropFilter: glass.backdropFilter,
-        WebkitBackdropFilter: glass.WebkitBackdropFilter,
-        boxShadow: shadow.raised,
-        padding: 16,
-      }}
-    >
-      Loading {remote}…
-    </section>
+    <Card aria-busy="true">
+      <CardContent style={{ fontSize: 13, color: color.ink600 }}>Loading {remote}…</CardContent>
+    </Card>
   );
 }

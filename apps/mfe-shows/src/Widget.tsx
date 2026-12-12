@@ -2,17 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Button,
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Badge,
   Icon,
-  Segmented,
   Sheet,
-  border,
+  ShadcnButton,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   color,
   font,
-  glass,
-  radius,
 } from "@resort/ui";
-import type { SegmentOption } from "@resort/ui";
 
 import {
   MAX_SEATS_PER_BOOKING,
@@ -25,6 +27,7 @@ import {
   fetchReservations,
   fetchShows,
   queryKeys,
+  type AccountRole,
   type BookingResult,
   type Reservation,
   type Show,
@@ -46,13 +49,14 @@ import { useOnlineStatus } from "./lib/useOnlineStatus.js";
 import { EarnBreakdown } from "./components/EarnBreakdown.js";
 import { OfflinePasses } from "./components/OfflinePasses.js";
 import { PassMatrix } from "./components/PassMatrix.js";
+import { RateBadges, type PropertyRates } from "./components/RateBadges.js";
 import { ReservationsPanel } from "./components/ReservationsPanel.js";
 import { StaffCheckIn } from "./components/StaffCheckIn.js";
+import { StaffEventsPanel } from "./components/StaffEventsPanel.js";
 import { VenueCard } from "./components/VenueCard.js";
 import {
-  badgeStyle,
+  accentHairline,
   eyebrowStyle,
-  goldHairline,
   insetCardStyle,
   mutedTextStyle,
 } from "./lib/theme.js";
@@ -67,14 +71,27 @@ type BookingConfirmation = {
   pass: OfflinePass;
 };
 
-type BookSegment = "tonight" | "bookings" | "passes" | "desk";
+type BookSegment = "tonight" | "bookings" | "passes" | "desk" | "events";
 type VenueFilter = "ALL" | VenueKind;
 
-/** The shell owns the destination: Desk tab → Desk, Book tab → Tonight. */
-function initialSegment(tab: ShellScope["tab"], staff: boolean): BookSegment {
-  if (tab === "desk") return staff ? "desk" : "tonight";
-  if (tab === "book") return "tonight";
-  return staff ? "desk" : "tonight";
+/** Which navigation the signed-in role owns. Anonymous visitors are guests. */
+type Workspace = "guest" | "staff" | "admin";
+
+function workspaceFor(role: AccountRole | null): Workspace {
+  if (role === "STAFF") return "staff";
+  if (role === "PROPERTY_ADMIN" || role === "GROUP_ADMIN") return "admin";
+  return "guest";
+}
+
+/** The shell owns the destination: Desk tab → Desk, Events tab → Events. */
+function initialSegment(tab: ShellScope["tab"], workspace: Workspace): BookSegment {
+  if (workspace === "staff") return tab === "events" ? "events" : "desk";
+  if (workspace === "admin") {
+    if (tab === "events") return "events";
+    if (tab === "desk") return "desk";
+    return "tonight";
+  }
+  return "tonight";
 }
 
 const VENUE_FILTERS: ReadonlyArray<{ id: VenueFilter; label: string }> = [
@@ -101,33 +118,23 @@ function Notice({
   const wash = tone === "red" ? color.redWash : tone === "yellow" ? color.yellowWash : color.blueWash;
 
   return (
-    <section
+    <Alert
       role={tone === "red" ? "alert" : "status"}
       style={{
-        padding: "11px 13px",
-        display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 10,
         flexWrap: "wrap",
-        border: border.glass,
-        borderRadius: radius.soft,
         background: `linear-gradient(158deg, ${wash}, rgba(255, 255, 255, 0.02) 62%)`,
-        backdropFilter: glass.backdropFilter,
-        WebkitBackdropFilter: glass.WebkitBackdropFilter,
         boxShadow: `inset 3px 0 0 ${accent}`,
       }}
     >
-      <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>{title}</p>
-        {message ? (
-          <p style={{ margin: "1px 0 0", fontSize: 12, color: color.ink600, lineHeight: 1.4 }}>
-            {message}
-          </p>
-        ) : null}
+      <div className="hd-ui-alert-body" style={{ flex: 1, minWidth: 0 }}>
+        <AlertTitle>{title}</AlertTitle>
+        {message ? <AlertDescription>{message}</AlertDescription> : null}
       </div>
       {action}
-    </section>
+    </Alert>
   );
 }
 
@@ -158,45 +165,78 @@ function FilterChips({
       {VENUE_FILTERS.map((chip) => {
         const active = chip.id === value;
         return (
-          <button
+          <ShadcnButton
             key={chip.id}
             type="button"
+            size="sm"
+            variant={active ? "primary" : "ghost"}
             aria-pressed={active}
             onClick={() => onChange(chip.id)}
-            style={{
-              flexShrink: 0,
-              minHeight: 44,
-              padding: "0 15px",
-              border: active ? "1px solid rgba(255, 255, 255, 0.26)" : border.glass,
-              borderRadius: radius.pill,
-              background: active
-                ? "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 58%)"
-                : "rgba(255, 255, 255, 0.04)",
-              color: active ? "#14100A" : color.ink900,
-              backdropFilter: active ? undefined : glass.backdropFilter,
-              WebkitBackdropFilter: active ? undefined : glass.WebkitBackdropFilter,
-              fontFamily: font.body,
-              fontSize: 12.5,
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              cursor: "pointer",
-              boxShadow: active
-                ? "inset 0 1px 0 rgba(255, 255, 255, 0.28)"
-                : "inset 0 1px 0 rgba(255, 255, 255, 0.05)",
-              transition: "background 160ms ease-out, color 160ms ease-out",
-            }}
+            style={{ borderRadius: 999, flexShrink: 0 }}
           >
             {chip.label}
-          </button>
+          </ShadcnButton>
         );
       })}
     </div>
   );
 }
 
+type SegmentOption = { id: BookSegment; label: string; count?: number };
+
+/** Frosted shadcn tabs: the role workspace switcher. */
+function WorkspaceTabs({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly SegmentOption[];
+  value: BookSegment;
+  onChange: (next: BookSegment) => void;
+}) {
+  return (
+    <Tabs
+      value={value}
+      onValueChange={(next) => {
+        const match = options.find((option) => option.id === next);
+        if (match) onChange(match.id);
+      }}
+    >
+      <TabsList
+        aria-label="Book views"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      >
+        {options.map((option) => {
+          const active = option.id === value;
+          return (
+            <TabsTrigger key={option.id} value={option.id}>
+              {option.label}
+              {option.count !== undefined ? (
+                <span
+                  className="hd-tabular"
+                  style={{
+                    fontSize: 10,
+                    padding: "1px 6px",
+                    borderRadius: 999,
+                    border: `1px solid ${active ? "rgba(255, 255, 255, 0.5)" : color.lineSoft}`,
+                    color: active ? "#FFFFFF" : color.ink600,
+                  }}
+                >
+                  {option.count}
+                </span>
+              ) : null}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+    </Tabs>
+  );
+}
+
 function BookingBody({
   show,
   propertyId,
+  rates,
   canBook,
   offline,
   sessionPending,
@@ -207,6 +247,7 @@ function BookingBody({
 }: {
   show: Show;
   propertyId: string;
+  rates: PropertyRates | null;
   canBook: boolean;
   offline: boolean;
   sessionPending: boolean;
@@ -247,14 +288,17 @@ function BookingBody({
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <div style={{ display: "grid", gap: 2 }}>
+      <div style={{ display: "grid", gap: 4 }}>
         <p style={eyebrowStyle}>
           {venueKindLabel(show.kind)} · {formatDateTime(show.startsAt)}
         </p>
-        <p style={mutedTextStyle}>
-          {formatMoney(show.priceCents)} per seat ·{" "}
-          {show.remaining === 0 ? "sold out" : `${show.remaining} left`}
-        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <p style={mutedTextStyle}>
+            {formatMoney(show.priceCents)} per seat ·{" "}
+            {show.remaining === 0 ? "sold out" : `${show.remaining} left`}
+          </p>
+          <RateBadges property={rates} dense />
+        </div>
       </div>
 
       <div style={{ display: "grid", gap: 6 }}>
@@ -269,16 +313,16 @@ function BookingBody({
             padding: 6,
           }}
         >
-          <Button
+          <ShadcnButton
             type="button"
             variant="ghost"
+            size="icon"
             aria-label="Remove a seat"
             onClick={() => setSeats((current) => Math.max(1, current - 1))}
             disabled={maxSeats === 0 || seats <= 1 || pending}
-            style={{ width: 48, height: 48, minHeight: 48, padding: 0 }}
           >
             <Icon name="minus" size={20} />
-          </Button>
+          </ShadcnButton>
           <span
             aria-live="polite"
             aria-atomic="true"
@@ -307,16 +351,16 @@ function BookingBody({
               {seats === 1 ? "seat" : "seats"}
             </span>
           </span>
-          <Button
+          <ShadcnButton
             type="button"
             variant="ghost"
+            size="icon"
             aria-label="Add a seat"
             onClick={() => setSeats((current) => Math.min(maxSeats, current + 1))}
             disabled={maxSeats === 0 || seats >= maxSeats || pending}
-            style={{ width: 48, height: 48, minHeight: 48, padding: 0 }}
           >
             <Icon name="plus" size={20} />
-          </Button>
+          </ShadcnButton>
         </div>
       </div>
 
@@ -340,7 +384,7 @@ function BookingBody({
             Earn preview unavailable. {describeError(previewQuery.error)}
           </p>
         ) : quote ? (
-          <EarnBreakdown quote={quote} />
+          <EarnBreakdown quote={quote} rates={rates} />
         ) : null}
 
         {quote?.boostExhausted ? (
@@ -358,9 +402,9 @@ function BookingBody({
           title="Booking did not go through"
           message={describeError(error)}
           action={
-            <Button type="button" variant="ghost" size="sm" onClick={onDismissError}>
+            <ShadcnButton type="button" variant="ghost" size="sm" onClick={onDismissError}>
               Dismiss
-            </Button>
+            </ShadcnButton>
           }
         />
       ) : null}
@@ -375,14 +419,14 @@ function BookingBody({
             {formatMoney(amountCents)}
           </span>
         </div>
-        <Button
+        <ShadcnButton
           type="button"
           onClick={() => onBook(show, seats)}
           disabled={bookingDisabled}
           style={{ width: "100%", minHeight: 52 }}
         >
           {buttonLabel}
-        </Button>
+        </ShadcnButton>
       </div>
     </div>
   );
@@ -390,9 +434,11 @@ function BookingBody({
 
 function ConfirmationBody({
   confirmation,
+  rates,
   onDone,
 }: {
   confirmation: BookingConfirmation;
+  rates: PropertyRates | null;
   onDone: () => void;
 }) {
   const { booking } = confirmation;
@@ -420,7 +466,9 @@ function ConfirmationBody({
           {shortId(booking.reservation.id)}
         </span>
         {booking.earn.multiplierBps > 10_000 ? (
-          <span style={badgeStyle}>×{formatMultiplier(booking.earn.multiplierBps)}</span>
+          <Badge variant="orange" className="hd-ui-pill">
+            ×{formatMultiplier(booking.earn.multiplierBps)}
+          </Badge>
         ) : null}
       </p>
 
@@ -432,19 +480,19 @@ function ConfirmationBody({
         }}
       >
         <p style={eyebrowStyle}>Earned at check-in</p>
-        <EarnBreakdown quote={booking.earn} />
+        <EarnBreakdown quote={booking.earn} rates={rates} />
       </div>
 
       <p style={mutedTextStyle}>Saved to Offline passes. Show this pass at the door.</p>
 
-      <Button
+      <ShadcnButton
         type="button"
         variant="ghost"
         onClick={onDone}
         style={{ width: "100%", minHeight: 48 }}
       >
         Done
-      </Button>
+      </ShadcnButton>
     </div>
   );
 }
@@ -454,12 +502,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
   const online = useOnlineStatus();
   const { passes, savePass, removePass } = useOfflinePasses();
   const [segment, setSegment] = useState<BookSegment>(() =>
-    initialSegment(
-      props.tab,
-      props.role === "STAFF" ||
-        props.role === "PROPERTY_ADMIN" ||
-        props.role === "GROUP_ADMIN",
-    ),
+    initialSegment(props.tab, workspaceFor(props.role ?? null)),
   );
   const [filter, setFilter] = useState<VenueFilter>("ALL");
   const [activeShowId, setActiveShowId] = useState<string | null>(null);
@@ -474,7 +517,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
   });
 
   const propertiesQuery = useQuery({
-    queryKey: queryKeys.properties,
+    queryKey: queryKeys.propertiesWithRates,
     queryFn: fetchProperties,
     retry: 1,
     staleTime: 60_000,
@@ -482,24 +525,28 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
 
   const properties = propertiesQuery.data ?? [];
 
+  // Staff are pinned to their assigned property; admins follow the shell's
+  // selection and guests fall back to the demo property.
+  const scopedPropertyId = props.propertyId ?? meQuery.data?.propertyId ?? null;
+
   const selectedProperty = useMemo(() => {
-    if (props.propertyId) {
-      return properties.find((property) => property.id === props.propertyId) ?? null;
+    if (scopedPropertyId) {
+      return properties.find((property) => property.id === scopedPropertyId) ?? null;
     }
     if (props.propertySlug) {
       const bySlug = properties.find((property) => property.slug === props.propertySlug);
       if (bySlug) return bySlug;
     }
     return properties.find((property) => property.slug === "marina-bay") ?? properties[0] ?? null;
-  }, [properties, props.propertyId, props.propertySlug]);
+  }, [properties, scopedPropertyId, props.propertySlug]);
 
-  const propertyId = props.propertyId ?? selectedProperty?.id ?? null;
+  const propertyId = scopedPropertyId ?? selectedProperty?.id ?? null;
   const propertyName = props.propertyName ?? selectedProperty?.name ?? null;
   const role = props.role ?? meQuery.data?.role ?? null;
+  const workspace = workspaceFor(role);
   const authenticated = meQuery.data != null || props.accountId != null || props.role != null;
   const sessionPending = meQuery.isPending && props.role == null && props.accountId == null;
   const signedOut = meQuery.isSuccess && meQuery.data === null && !authenticated;
-  const isStaff = role === "STAFF" || role === "PROPERTY_ADMIN" || role === "GROUP_ADMIN";
 
   const showsQuery = useQuery({
     queryKey: queryKeys.shows(propertyId ?? "pending"),
@@ -512,7 +559,8 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
   const reservationsQuery = useQuery({
     queryKey: queryKeys.reservations,
     queryFn: fetchReservations,
-    enabled: authenticated,
+    // Staff never see guest bookings; their desk reads `propertyReservations`.
+    enabled: authenticated && workspace !== "staff",
     retry: 1,
     staleTime: 15_000,
   });
@@ -574,15 +622,11 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
     setActiveShowId(null);
   }, [propertyId]);
 
-  // Hash navigation and profile switches move the shell between Book and Desk;
-  // the widget follows the destination it is handed.
+  // Hash navigation and profile switches move the shell between destinations;
+  // the widget follows the workspace it is handed.
   useEffect(() => {
-    if (props.tab === "desk") {
-      if (isStaff) setSegment("desk");
-    } else if (props.tab === "book") {
-      setSegment((current) => (current === "desk" ? "tonight" : current));
-    }
-  }, [props.tab, isStaff]);
+    setSegment(initialSegment(props.tab, workspace));
+  }, [props.tab, workspace]);
 
   const closeSheet = useCallback(() => {
     setActiveShowId(null);
@@ -627,28 +671,49 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
     (reservation) => reservation.status !== "CANCELLED",
   ).length;
 
-  const segments: ReadonlyArray<SegmentOption<BookSegment>> = isStaff
-    ? [
-        { id: "tonight", label: "Tonight" },
-        { id: "desk", label: "Desk" },
-      ]
-    : [
-        { id: "tonight", label: "Tonight" },
-        {
-          id: "bookings",
-          label: "Bookings",
-          count: authenticated ? activeReservations : undefined,
-        },
-        { id: "passes", label: "Passes", count: passes.length },
-      ];
+  const segments: ReadonlyArray<SegmentOption> =
+    workspace === "staff"
+      ? [
+          { id: "desk", label: "Desk" },
+          { id: "events", label: "Events" },
+        ]
+      : workspace === "admin"
+        ? [
+            { id: "tonight", label: "Tonight" },
+            {
+              id: "bookings",
+              label: "Bookings",
+              count: authenticated ? activeReservations : undefined,
+            },
+            { id: "desk", label: "Desk" },
+            { id: "events", label: "Events" },
+          ]
+        : [
+            { id: "tonight", label: "Tonight" },
+            {
+              id: "bookings",
+              label: "Bookings",
+              count: authenticated ? activeReservations : undefined,
+            },
+            { id: "passes", label: "Passes", count: passes.length },
+          ];
 
-  const fallbackSegment: BookSegment = initialSegment(props.tab, isStaff);
   const activeSegment = segments.some((option) => option.id === segment)
     ? segment
-    : fallbackSegment;
+    : initialSegment(props.tab, workspace);
 
   const filteredShows = filter === "ALL" ? shows : shows.filter((show) => show.kind === filter);
-  const filterLabel = VENUE_FILTERS.find((chip) => chip.id === filter)?.label.toLowerCase() ?? "venues";
+  const filterLabel =
+    VENUE_FILTERS.find((chip) => chip.id === filter)?.label.toLowerCase() ?? "venues";
+
+  const heading =
+    activeSegment === "desk" ? "Desk" : activeSegment === "events" ? "Events" : "Book";
+  const subtitle =
+    activeSegment === "desk"
+      ? "Scan passes and check guests in at the door."
+      : activeSegment === "events"
+        ? "Host events and check guests in."
+        : "Tonight at the resort. Points are quoted before you pay.";
 
   return (
     <section
@@ -661,7 +726,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
         color: color.ink900,
       }}
     >
-      <header style={{ display: "grid", gap: 2, paddingBottom: 12, borderBottom: goldHairline }}>
+      <header style={{ display: "grid", gap: 3, paddingBottom: 12, borderBottom: accentHairline }}>
         <p style={eyebrowStyle}>{propertyName ?? "Resort group"}</p>
         <h2
           id="shows-widget-heading"
@@ -674,31 +739,31 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
             fontWeight: 700,
           }}
         >
-          Book
+          {heading}
         </h2>
-        <p style={{ ...mutedTextStyle, fontSize: 13 }}>
-          Tonight at the resort. Points are quoted before you pay.
-        </p>
+        <p style={{ ...mutedTextStyle, fontSize: 13 }}>{subtitle}</p>
+        {heading === "Book" ? (
+          <div style={{ marginTop: 4 }}>
+            <RateBadges property={selectedProperty} />
+          </div>
+        ) : null}
       </header>
 
-      <Segmented
-        options={segments}
-        value={activeSegment}
-        onChange={setSegment}
-        ariaLabel="Book views"
-      />
+      <WorkspaceTabs options={segments} value={activeSegment} onChange={setSegment} />
 
       {!online ? (
         <Notice
           tone="yellow"
           title="Offline"
-          message="Live venues need a connection; saved passes still work."
+          message={
+            workspace === "guest"
+              ? "Live venues need a connection. Saved passes still open."
+              : "The desk and events tools need a connection."
+          }
         />
       ) : null}
 
-      {showSignIn && activeSegment !== "passes" && activeSegment !== "desk" ? (
-        <SignInCard />
-      ) : null}
+      {showSignIn && workspace === "guest" && activeSegment !== "passes" ? <SignInCard /> : null}
 
       {activeSegment === "tonight" ? (
         <div style={{ display: "grid", gap: 12 }}>
@@ -711,7 +776,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
                 title="Property unavailable"
                 message={describeError(propertiesQuery.error)}
                 action={
-                  <Button
+                  <ShadcnButton
                     type="button"
                     variant="ghost"
                     size="sm"
@@ -719,7 +784,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
                     disabled={propertiesQuery.isFetching}
                   >
                     {propertiesQuery.isFetching ? "Retrying…" : "Retry"}
-                  </Button>
+                  </ShadcnButton>
                 }
               />
             ) : propertiesQuery.isSuccess && properties.length === 0 ? (
@@ -739,7 +804,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
               title="Venues unavailable"
               message={describeError(showsQuery.error)}
               action={
-                <Button
+                <ShadcnButton
                   type="button"
                   variant="ghost"
                   size="sm"
@@ -747,7 +812,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
                   disabled={showsQuery.isFetching}
                 >
                   {showsQuery.isFetching ? "Retrying…" : "Retry"}
-                </Button>
+                </ShadcnButton>
               }
             />
           ) : shows.length === 0 ? (
@@ -755,9 +820,9 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
           ) : filteredShows.length === 0 ? (
             <div style={{ display: "grid", gap: 8, justifyItems: "start" }}>
               <p style={mutedTextStyle}>No {filterLabel} tonight.</p>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setFilter("ALL")}>
+              <ShadcnButton type="button" variant="ghost" size="sm" onClick={() => setFilter("ALL")}>
                 Show all venues
-              </Button>
+              </ShadcnButton>
             </div>
           ) : (
             <div
@@ -772,6 +837,7 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
                   key={show.id}
                   show={show}
                   propertyId={propertyId}
+                  rates={selectedProperty}
                   canBook={authenticated}
                   offline={!online}
                   sessionPending={sessionPending}
@@ -814,14 +880,14 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
               title="Cancellation did not go through"
               message={describeError(cancelMutation.error)}
               action={
-                <Button
+                <ShadcnButton
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => cancelMutation.reset()}
                 >
                   Dismiss
-                </Button>
+                </ShadcnButton>
               }
             />
           ) : null}
@@ -832,7 +898,21 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
         <OfflinePasses passes={passes} online={online} onRemove={removePass} />
       ) : null}
 
-      {activeSegment === "desk" && isStaff ? <StaffCheckIn propertyName={propertyName} /> : null}
+      {activeSegment === "desk" && workspace !== "guest" ? (
+        <StaffCheckIn propertyId={propertyId} propertyName={propertyName} />
+      ) : null}
+
+      {activeSegment === "events" && workspace !== "guest" ? (
+        propertyId ? (
+          <StaffEventsPanel propertyId={propertyId} propertyName={propertyName} />
+        ) : (
+          <Notice
+            tone="yellow"
+            title="No property in scope"
+            message="Ask a group admin to assign you to a property to host events."
+          />
+        )
+      ) : null}
 
       {activeShow || confirmation ? (
         <Sheet
@@ -841,12 +921,17 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
           onClose={closeSheet}
         >
           {confirmation ? (
-            <ConfirmationBody confirmation={confirmation} onDone={closeSheet} />
+            <ConfirmationBody
+              confirmation={confirmation}
+              rates={selectedProperty}
+              onDone={closeSheet}
+            />
           ) : activeShow && propertyId != null ? (
             <BookingBody
               key={activeShow.id}
               show={activeShow}
               propertyId={propertyId}
+              rates={selectedProperty}
               canBook={authenticated}
               offline={!online}
               sessionPending={sessionPending}

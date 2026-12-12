@@ -1,11 +1,21 @@
 import { useState } from "react";
 
-import { Card, Icon, Pill, Sheet } from "@resort/ui";
+import {
+  Badge,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Icon,
+  Separator,
+  ShadcnButton,
+  ShadcnCard,
+  Sheet,
+} from "@resort/ui";
 
 import type { LedgerEntry } from "../lib/api.js";
 import { formatDateTime, formatMoney, formatPoints } from "../lib/format.js";
 import { formatMultiplier } from "../lib/tier.js";
-import { border, color, font, space, type } from "../theme.js";
+import { color, font, space, type } from "../theme.js";
 
 export type LedgerListProps = {
   entries: LedgerEntry[];
@@ -30,7 +40,7 @@ function LedgerRow({ entry, last }: { entry: LedgerEntry; last: boolean }) {
         gap: space.md,
         minHeight: 48,
         padding: "10px 0",
-        borderBottom: last ? "none" : border.hairline,
+        borderBottom: last ? "none" : "1px solid var(--border)",
       }}
     >
       <Icon
@@ -43,8 +53,9 @@ function LedgerRow({ entry, last }: { entry: LedgerEntry; last: boolean }) {
           <strong
             style={{
               fontFamily: font.body,
+              fontStyle: "normal",
               fontSize: 14,
-              fontWeight: 600,
+              fontWeight: 650,
               color: color.ink900,
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -54,12 +65,9 @@ function LedgerRow({ entry, last }: { entry: LedgerEntry; last: boolean }) {
             {humanize(entry.source)}
           </strong>
           {entry.multiplierBps > 10_000 ? (
-            <Pill
-              tone="yellow"
-              style={{ fontSize: 9, padding: "1px 5px", letterSpacing: "0.04em" }}
-            >
+            <Badge variant="yellow" className="hd-tabular" style={{ fontSize: 10, padding: "2px 7px" }}>
               {formatMultiplier(entry.multiplierBps)}
-            </Pill>
+            </Badge>
           ) : null}
         </div>
         <p style={{ ...type.meta, fontSize: 11.5 }}>
@@ -116,8 +124,9 @@ function StateLine({ children, tone }: { children: string; tone?: "quiet" | "err
 }
 
 /**
- * Ledger teaser: the last five rows, then one row that opens the full list in a
- * sheet. The query (limit 10) is unchanged; the sheet renders whatever it returns.
+ * Ledger teaser: the last five rows, then one control that opens the full list
+ * in a sheet. The query (limit 10) is unchanged; the sheet renders whatever it
+ * returns.
  */
 export function LedgerList({ entries, isLoading, errorText }: LedgerListProps) {
   const [open, setOpen] = useState(false);
@@ -125,67 +134,51 @@ export function LedgerList({ entries, isLoading, errorText }: LedgerListProps) {
 
   return (
     <section aria-labelledby="loyalty-ledger-title" style={{ minWidth: 0 }}>
-      <Card padding={space.lg} style={{ display: "grid", gap: space.xs }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            gap: space.sm,
-            paddingBottom: space.sm,
-          }}
-        >
-          <h2 id="loyalty-ledger-title" style={type.sectionTitle}>
-            Activity
-          </h2>
-          <span className="hd-tabular" style={type.meta}>
-            {entries.length > 0 ? `${entries.length} entries` : "No entries"}
-          </span>
-        </div>
-
-        {isLoading ? <StateLine>Loading activity…</StateLine> : null}
-        {errorText ? <StateLine tone="error">{errorText}</StateLine> : null}
-        {!isLoading && !errorText && entries.length === 0 ? (
-          <StateLine>No activity yet.</StateLine>
-        ) : null}
-
-        {preview.length > 0 ? <LedgerRows entries={preview} /> : null}
-
-        {entries.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-haspopup="dialog"
+      <ShadcnCard>
+        <CardHeader>
+          <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               gap: space.sm,
-              width: "100%",
-              minHeight: 48,
-              marginTop: 2,
-              padding: "10px 0 0",
-              border: "none",
-              borderTop: border.hairline,
-              background: "transparent",
-              color: color.ink900,
-              fontFamily: font.body,
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: "pointer",
-              textAlign: "left",
             }}
           >
-            <span>View all {entries.length} entries</span>
-            <Icon name="chevron" size={18} />
-          </button>
-        ) : null}
-      </Card>
+            <CardTitle id="loyalty-ledger-title">Activity</CardTitle>
+            <Badge variant="quiet" className="hd-tabular">
+              {entries.length > 0 ? `${entries.length} entries` : "No entries"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent style={{ display: "grid", gap: space.xs, paddingTop: space.md }}>
+          {isLoading ? <StateLine>Loading activity…</StateLine> : null}
+          {errorText ? <StateLine tone="error">{errorText}</StateLine> : null}
+          {!isLoading && !errorText && entries.length === 0 ? (
+            <StateLine>No activity yet.</StateLine>
+          ) : null}
+
+          {preview.length > 0 ? <LedgerRows entries={preview} /> : null}
+
+          {entries.length > 0 ? (
+            <>
+              <Separator />
+              <ShadcnButton
+                type="button"
+                variant="quiet"
+                onClick={() => setOpen(true)}
+                aria-haspopup="dialog"
+                style={{ width: "100%", justifyContent: "space-between", padding: "0 4px" }}
+              >
+                <span>View all {entries.length} entries</span>
+                <Icon name="chevron" size={18} />
+              </ShadcnButton>
+            </>
+          ) : null}
+        </CardContent>
+      </ShadcnCard>
 
       <Sheet open={open} title="Ledger" onClose={() => setOpen(false)}>
-        <p style={type.meta}>
-          Most recent {entries.length} entries · every change is written to the ledger once.
-        </p>
+        <p style={type.meta}>Most recent {entries.length} entries.</p>
         <LedgerRows entries={entries} />
       </Sheet>
     </section>

@@ -2,21 +2,20 @@ import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
-  Button,
+  Badge,
   Icon,
-  Pill,
+  Input,
+  Label,
   Sheet,
+  ShadcnButton as Button,
   ThemeToggle,
   authHeaders,
-  border,
   clearSessionToken,
   color,
   font,
   getApiBase,
-  glass,
-  radius,
   setRuntimeApiBase,
-  shadow,
+  typeScale,
 } from "@resort/ui";
 
 import {
@@ -28,6 +27,7 @@ import {
   type Property,
 } from "../lib/auth.js";
 import { getNativeBridge, type NativeBridge } from "../lib/step-up.js";
+import { coinsPerDollarLabel, occupancyLabel, offerBadgeLabel } from "../screens/shared.js";
 
 const ROLE_LABEL: Record<AccountRole, string> = {
   GUEST: "Guest",
@@ -109,48 +109,33 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
 
   return (
     <section aria-labelledby="account-connection" style={{ display: "grid", gap: 8 }}>
-      <h3
-        id="account-connection"
-        style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: color.ink400 }}
-      >
+      <h3 id="account-connection" style={typeScale.eyebrow}>
         Connection
       </h3>
       <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
         Server:{" "}
-        <code style={{ fontFamily: font.body, color: color.ink900 }}>
+        <code style={{ fontFamily: font.mono, color: color.ink900 }}>
           {savedBase.length > 0 ? savedBase : `same origin · ${sameOrigin}`}
         </code>
       </p>
-      <label style={{ display: "grid", gap: 4, fontSize: 11, color: color.ink600 }}>
-        BFF origin
-        <input
-          type="url"
-          inputMode="url"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={draft}
-          placeholder="http://10.0.2.2:4001"
-          onChange={(event) => setDraft(event.target.value)}
-          style={{
-            minHeight: 44,
-            padding: "8px 12px",
-            border: border.glass,
-            borderRadius: radius.soft,
-            background: "var(--hd-glass)",
-            color: color.ink900,
-            fontFamily: font.body,
-            fontSize: 14,
-          }}
-        />
-      </label>
+      <Label htmlFor="account-bff-origin">BFF origin</Label>
+      <Input
+        id="account-bff-origin"
+        type="url"
+        inputMode="url"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        value={draft}
+        placeholder="http://10.0.2.2:4001"
+        onChange={(event) => setDraft(event.target.value)}
+      />
       <div style={{ display: "flex", gap: 8 }}>
-        <Button type="button" variant="ghost" onClick={applyServer} style={{ flex: 1 }}>
+        <Button variant="secondary" onClick={applyServer} style={{ flex: 1 }}>
           Apply &amp; reload
         </Button>
         <Button
-          type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={() => void testConnection()}
           disabled={test.status === "testing"}
           style={{ flex: 1 }}
@@ -158,10 +143,6 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
           {test.status === "testing" ? "Testing…" : "Test connection"}
         </Button>
       </div>
-      <p style={{ margin: 0, fontSize: 11, color: color.ink400, lineHeight: 1.45 }}>
-        Applies to every GraphQL call and the live SSE stream, then reloads. The app signs in again
-        with a bearer token, so the bundled APK works without a dev server.
-      </p>
       {test.status !== "idle" ? (
         <p role="status" style={{ margin: 0, fontSize: 12, color: testColor }}>
           {test.status === "ok" ? "Reachable · " : test.status === "fail" ? "Failed · " : ""}
@@ -171,29 +152,6 @@ function ConnectionSection({ bridge }: { bridge: NativeBridge }) {
     </section>
   );
 }
-
-function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: color.ink400 }}
-    >
-      {children}
-    </label>
-  );
-}
-
-const fieldStyle = {
-  minHeight: 48,
-  padding: "8px 12px",
-  border: border.glass,
-  borderRadius: radius.soft,
-  background: "var(--hd-glass)",
-  color: color.ink900,
-  fontFamily: font.body,
-  fontSize: 14,
-  boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.28)",
-} as const;
 
 function ProfileSecurity({ account }: { account: Account }) {
   const queryClient = useQueryClient();
@@ -234,7 +192,7 @@ function ProfileSecurity({ account }: { account: Account }) {
   };
 
   return (
-    <details style={{ borderTop: `1px solid ${color.lineSoft}`, paddingTop: 10 }}>
+    <details style={{ borderTop: "1px solid var(--hd-line-soft)", paddingTop: 10 }}>
       <summary
         style={{
           cursor: "pointer",
@@ -251,16 +209,14 @@ function ProfileSecurity({ account }: { account: Account }) {
         Profile &amp; security
       </summary>
       <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-        <FieldLabel htmlFor="profile-name">Display name</FieldLabel>
-        <input
+        <Label htmlFor="profile-name">Display name</Label>
+        <Input
           id="profile-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          style={fieldStyle}
         />
         <Button
-          type="button"
-          variant="ghost"
+          variant="secondary"
           disabled={busy !== null || name.trim().length < 2}
           onClick={() => void saveProfile()}
         >
@@ -272,27 +228,24 @@ function ProfileSecurity({ account }: { account: Account }) {
           </p>
         ) : null}
 
-        <FieldLabel htmlFor="profile-current-password">Current password</FieldLabel>
-        <input
+        <Label htmlFor="profile-current-password">Current password</Label>
+        <Input
           id="profile-current-password"
           type="password"
           autoComplete="current-password"
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
-          style={fieldStyle}
         />
-        <FieldLabel htmlFor="profile-new-password">New password</FieldLabel>
-        <input
+        <Label htmlFor="profile-new-password">New password</Label>
+        <Input
           id="profile-new-password"
           type="password"
           autoComplete="new-password"
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
-          style={fieldStyle}
         />
         <Button
-          type="button"
-          variant="ghost"
+          variant="secondary"
           disabled={busy !== null || currentPassword.length === 0 || newPassword.length < 8}
           onClick={() => void savePassword()}
         >
@@ -305,6 +258,86 @@ function ProfileSecurity({ account }: { account: Account }) {
         ) : null}
       </div>
     </details>
+  );
+}
+
+function PropertyRow({
+  property,
+  active,
+  disabled,
+  onSelect,
+}: {
+  property: Property;
+  active: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  const offer = offerBadgeLabel(property);
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onSelect}
+      aria-pressed={active}
+      style={{
+        display: "grid",
+        gap: 4,
+        width: "100%",
+        minHeight: 52,
+        padding: "10px 12px",
+        border: active ? "1px solid var(--hd-line)" : "1px solid var(--hd-line-soft)",
+        borderRadius: 12,
+        background: active ? "var(--hd-glass-strong)" : "transparent",
+        color: color.ink900,
+        textAlign: "left",
+        fontFamily: font.body,
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.75 : 1,
+      }}
+    >
+      <span
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 10,
+        }}
+      >
+        <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <Icon name={active ? "check" : "building"} size={15} />
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: active ? 700 : 600,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {property.name}
+          </span>
+        </span>
+        <span
+          className="hd-tabular"
+          style={{ fontSize: 12, fontWeight: 700, color: color.goldBright, flexShrink: 0 }}
+        >
+          {coinsPerDollarLabel(property.effectiveCoinsPerDollar)}
+        </span>
+      </span>
+      <span
+        style={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 6,
+          fontSize: 11,
+          color: color.ink400,
+        }}
+      >
+        <span>{occupancyLabel(property.occupancyPct)} occupancy</span>
+        {offer ? <Badge variant="orange">{offer}</Badge> : null}
+      </span>
+    </button>
   );
 }
 
@@ -339,6 +372,15 @@ export function AccountSheet({
       ? bridge
       : null;
 
+  const sectionLabel = (id: string, text: string, trailing?: ReactNode) => (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+      <h3 id={id} style={typeScale.eyebrow}>
+        {text}
+      </h3>
+      {trailing}
+    </div>
+  );
+
   return (
     <Sheet open={open} title="Account" onClose={onClose}>
       <div
@@ -347,12 +389,9 @@ export function AccountSheet({
           alignItems: "center",
           gap: 12,
           padding: 14,
-          border: border.glass,
-          borderRadius: radius.card,
-          background: glass.background,
-          backdropFilter: glass.backdropFilter,
-          WebkitBackdropFilter: glass.WebkitBackdropFilter,
-          boxShadow: shadow.raised,
+          border: "1px solid var(--hd-line-soft)",
+          borderRadius: 16,
+          background: "var(--hd-glass)",
         }}
       >
         <div
@@ -361,14 +400,13 @@ export function AccountSheet({
             height: 48,
             display: "grid",
             placeItems: "center",
-            borderRadius: radius.soft,
-            background: "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 62%)",
-            color: "#14100A",
+            borderRadius: 12,
+            background: "linear-gradient(135deg, #FED7AA, #F97316 58%, #C2410C)",
+            color: "#FFFFFF",
             fontFamily: font.display,
             fontSize: 20,
             fontWeight: 600,
             flexShrink: 0,
-            boxShadow: shadow.gold,
           }}
         >
           {account.displayName.slice(0, 1).toUpperCase()}
@@ -389,60 +427,27 @@ export function AccountSheet({
             {account.email}
           </p>
           <div style={{ marginTop: 6 }}>
-            <Pill tone="ink">{ROLE_LABEL[account.role]}</Pill>
+            <Badge variant="orange">{ROLE_LABEL[account.role]}</Badge>
           </div>
         </div>
       </div>
 
       <section aria-labelledby="account-property" style={{ display: "grid", gap: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <h3
-            id="account-property"
-            style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: color.ink400 }}
-          >
-            Property
-          </h3>
-          {!canSwitchProperties ? <Pill tone="quiet">Pinned to your role</Pill> : null}
-        </div>
+        {sectionLabel(
+          "account-property",
+          "Property",
+          canSwitchProperties ? <Badge variant="quiet">Switchable</Badge> : <Badge variant="quiet">Pinned to your role</Badge>,
+        )}
         <div style={{ display: "grid", gap: 6 }}>
-          {properties.map((property) => {
-            const active = property.id === selectedPropertyId;
-            return (
-              <button
-                key={property.id}
-                type="button"
-                disabled={!canSwitchProperties}
-                onClick={() => onSelectProperty(property.id)}
-                aria-pressed={active}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  minHeight: 48,
-                  padding: "0 12px",
-                  border: active ? border.structural : border.glass,
-                  borderRadius: radius.soft,
-                  background: active ? "var(--hd-glass-strong)" : "transparent",
-                  color: color.ink900,
-                  textAlign: "left",
-                  fontFamily: font.body,
-                  fontSize: 14,
-                  fontWeight: active ? 700 : 500,
-                  cursor: canSwitchProperties ? "pointer" : "not-allowed",
-                  boxShadow: active ? shadow.pressed : shadow.none,
-                }}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Icon name={active ? "check" : "calendar"} size={16} />
-                  {property.name}
-                </span>
-                <span style={{ fontSize: 11, color: color.ink400 }}>
-                  {property.occupancyPct != null ? `${property.occupancyPct}% full` : ""}
-                </span>
-              </button>
-            );
-          })}
+          {properties.map((property) => (
+            <PropertyRow
+              key={property.id}
+              property={property}
+              active={property.id === selectedPropertyId}
+              disabled={!canSwitchProperties}
+              onSelect={() => onSelectProperty(property.id)}
+            />
+          ))}
         </div>
       </section>
 
@@ -450,17 +455,9 @@ export function AccountSheet({
         aria-labelledby="account-theme"
         style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}
       >
-        <div>
-          <h3
-            id="account-theme"
-            style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: color.ink400 }}
-          >
-            Appearance
-          </h3>
-          <p style={{ margin: "2px 0 0", fontSize: 12, color: color.ink600 }}>
-            Night is the default. Ivory keeps the same geometry.
-          </p>
-        </div>
+        <h3 id="account-theme" style={typeScale.eyebrow}>
+          Appearance
+        </h3>
         <ThemeToggle />
       </section>
 
@@ -470,7 +467,7 @@ export function AccountSheet({
 
       <section style={{ display: "grid", gap: 8 }}>
         <Button
-          variant="danger"
+          variant="destructive"
           onClick={onSignOut}
           disabled={signingOut}
           style={{ width: "100%" }}
@@ -482,10 +479,6 @@ export function AccountSheet({
             {signOutError}
           </p>
         ) : null}
-        <p style={{ margin: 0, fontSize: 11, color: color.ink400, lineHeight: 1.5 }}>
-          Heimdall · demo prototype. Limits are group-wide and stored on the server, never in this
-          browser.
-        </p>
       </section>
     </Sheet>
   );

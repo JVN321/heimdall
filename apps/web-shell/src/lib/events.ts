@@ -44,6 +44,10 @@ const INVALIDATED_ROOTS: ReadonlySet<string> = new Set([
   "properties",
   "shell",
   "team",
+  "propertyearnings",
+  "groupdashboard",
+  "auditlogs",
+  "propertyreservations",
 ]);
 
 /** Prefixes whose payload carries the owning account; everything else is global. */
@@ -58,6 +62,10 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "limit.updated": "Play limits updated",
   "limit.locked": "Play limit locked",
   "property.occupancy_changed": "Occupancy updated",
+  "property.created": "Property added",
+  "property.updated": "Property updated",
+  "property.deleted": "Property deleted",
+  "property.offer_updated": "Coins offer updated",
   "show.created": "New venue added",
   "show.updated": "Venue updated",
   "show.deleted": "Venue removed",
@@ -65,6 +73,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "account.created": "New member joined",
   "account.updated": "Team member updated",
   "account.status_changed": "Team access changed",
+  "account.deleted": "Team member removed",
   "account.password_changed": "Password changed",
   "account.profile_updated": "Profile updated",
 };
@@ -150,6 +159,14 @@ export function describeEvent(event: EventEnvelope): { label: string; detail?: s
         label,
         detail: occupancy === undefined ? undefined : `${occupancy}% occupancy at this property`,
       };
+    }
+    case "property.offer_updated": {
+      const coins = numericField(event.payload, "coinsPerDollar");
+      const boost = numericField(event.payload, "boostMultiplier");
+      const parts: string[] = [];
+      if (coins !== undefined) parts.push(`${coins} coins / $1`);
+      if (boost !== undefined && boost > 1) parts.push(`${boost}× boost`);
+      return { label, detail: parts.length > 0 ? parts.join(" · ") : undefined };
     }
     default:
       return { label };

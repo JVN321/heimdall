@@ -85,7 +85,7 @@ export async function graphqlRequest(
     });
   } catch (error) {
     throw new GraphQLRequestError(
-      "Cannot reach the resort server. Start the web BFF (pnpm dev) and retry.",
+      "Cannot reach the resort server. Check your connection and try again.",
       {
         code: "network_error",
         details: { cause: error instanceof Error ? error.message : String(error) },

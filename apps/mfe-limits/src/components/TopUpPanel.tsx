@@ -1,25 +1,21 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@resort/ui";
+import {
+  Badge,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  ShadcnButton,
+  ShadcnCard,
+} from "@resort/ui";
 
 import { formatCents } from "../lib/format.js";
 import { createIdempotencyKey, describeError } from "../lib/graphql.js";
-import {
-  isCapReached,
-  topUp,
-  topUpBlockReason,
-  type PlayLimits,
-} from "../lib/limits.js";
-import {
-  hintStyle,
-  innerCardStyle,
-  inputStyle,
-  labelStyle,
-  palette,
-  sectionLabelStyle,
-  subtitleStyle,
-  titleStyle,
-} from "../theme.js";
+import { isCapReached, topUp, topUpBlockReason, type PlayLimits } from "../lib/limits.js";
+import { hintStyle, palette, sectionLabelStyle } from "../theme.js";
 import type { NoticeTone } from "./LockBanner.js";
 
 type TopUpPanelProps = {
@@ -33,10 +29,15 @@ type TopUpPanelProps = {
  * mirrors the rule without ever being the source of truth.
  */
 export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
-  const blockedReason = topUpBlockReason(limits);
-  const blocked = limits.locked || isCapReached(limits);
+  const blocked = topUpBlockReason(limits) !== null;
   const [dollars, setDollars] = useState("25");
   const [cashBalanceCents, setCashBalanceCents] = useState<number | null>(null);
+
+  const blockedCopy = limits.locked
+    ? "Account locked by support."
+    : isCapReached(limits)
+      ? "Daily cap reached."
+      : "Under today's cap.";
 
   const topUpMutation = useMutation({
     mutationFn: (amountCents: number) => topUp(amountCents, createIdempotencyKey()),
@@ -48,66 +49,47 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
       );
     },
     onError: (error) => {
-      onNotice("danger", `Top-up rejected: ${describeError(error)}`);
+      onNotice("danger", `Top-up failed. ${describeError(error)}`);
     },
   });
 
   const parsedDollars = Number.parseFloat(dollars);
-  const amountCents = Number.isFinite(parsedDollars)
-    ? Math.round(parsedDollars * 100)
-    : 0;
+  const amountCents = Number.isFinite(parsedDollars) ? Math.round(parsedDollars * 100) : 0;
   const validAmount = amountCents >= 100 && amountCents <= 500_000;
 
   return (
-    <section style={innerCardStyle} aria-labelledby="limits-topup-heading">
-      <p style={sectionLabelStyle}>Stored value</p>
-      <h3 id="limits-topup-heading" style={{ ...titleStyle, fontSize: 18, marginTop: 4 }}>
-        Wallet top-up
-      </h3>
-      <p style={{ ...subtitleStyle, marginTop: 4, fontSize: 13 }}>
-        Adds cash to your resort wallet. The server blocks it while your group-wide limit is
-        locked or at the cap. Spend today:{" "}
-        <strong style={{ color: palette.ink }}>{formatCents(limits.spentTodayCents)}</strong>
-        {limits.dailyCapCents === null
-          ? " with no cap configured."
-          : ` of ${formatCents(limits.dailyCapCents)}.`}
-      </p>
+    <ShadcnCard className="hd-ui-card-flat" aria-labelledby="limits-topup-heading">
+      <CardHeader>
+        <p style={sectionLabelStyle}>Stored value</p>
+        <CardTitle id="limits-topup-heading">Wallet top-up</CardTitle>
+        <CardDescription>
+          Spent today {formatCents(limits.spentTodayCents)}
+          {limits.dailyCapCents === null
+            ? " · no cap"
+            : ` of ${formatCents(limits.dailyCapCents)}`}
+        </CardDescription>
+      </CardHeader>
 
-      <label
-        htmlFor="top-up-amount"
-        style={{
-          ...labelStyle,
-          display: "grid",
-          gap: 6,
-          marginTop: 12,
-          marginBottom: 0,
-        }}
-      >
-        Amount (USD)
-        <input
-          id="top-up-amount"
-          inputMode="decimal"
-          value={dollars}
-          onChange={(event) => setDollars(event.target.value)}
-          disabled={blocked || topUpMutation.isPending}
-          style={{
-            ...inputStyle,
-            minHeight: 48,
-            padding: "10px 14px",
-            fontSize: 15,
-            opacity: blocked ? 0.55 : 1,
-          }}
-        />
-      </label>
+      <CardContent style={{ display: "grid", gap: 12 }}>
+        <Label htmlFor="top-up-amount" style={{ display: "grid", gap: 6 }}>
+          Amount (USD)
+          <Input
+            id="top-up-amount"
+            inputMode="decimal"
+            value={dollars}
+            onChange={(event) => setDollars(event.target.value)}
+            disabled={blocked || topUpMutation.isPending}
+            style={blocked ? { opacity: 0.55 } : undefined}
+          />
+        </Label>
 
-      <div style={{ marginTop: 10 }}>
-        <Button
+        <ShadcnButton
           type="button"
-          variant="ghost"
+          variant="secondary"
           disabled={blocked || !validAmount || topUpMutation.isPending}
           onClick={() => {
-            if (blockedReason !== null) {
-              onNotice("danger", `Top-up blocked. ${blockedReason}`);
+            if (blocked) {
+              onNotice("danger", `Top-up blocked. ${blockedCopy}`);
               return;
             }
             topUpMutation.mutate(amountCents);
@@ -119,31 +101,19 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
             : blocked
               ? "Top-up blocked"
               : `Add ${formatCents(validAmount ? amountCents : 0)}`}
-        </Button>
-      </div>
+        </ShadcnButton>
 
-      <p
-        role="status"
-        style={{
-          margin: "10px 0 0",
-          fontSize: 12.5,
-          lineHeight: 1.5,
-          color: blocked ? palette.red : palette.green,
-        }}
-      >
-        <strong>{blocked ? "Blocked. " : "Allowed. "}</strong>
-        {blockedReason ?? "Under the cap and no server lock is set."}
-      </p>
+        <div role="status" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Badge variant={blocked ? "red" : "success"}>{blocked ? "Blocked" : "Allowed"}</Badge>
+          <span style={{ ...hintStyle, color: palette.inkSoft }}>{blockedCopy}</span>
+        </div>
 
-      {cashBalanceCents !== null ? (
-        <p style={{ ...hintStyle, marginTop: 8, color: palette.ink }}>
-          Cash balance: <strong>{formatCents(cashBalanceCents)}</strong>
-        </p>
-      ) : null}
-
-      <p style={{ ...hintStyle, marginTop: 8 }}>
-        One transaction: top-up row, cash balance, `wallet.topup` outbox. Idempotency-Key enforced.
-      </p>
-    </section>
+        {cashBalanceCents !== null ? (
+          <p style={{ ...hintStyle, color: palette.ink, fontSize: 13 }}>
+            Cash balance <strong>{formatCents(cashBalanceCents)}</strong>
+          </p>
+        ) : null}
+      </CardContent>
+    </ShadcnCard>
   );
 }

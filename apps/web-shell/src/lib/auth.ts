@@ -13,12 +13,26 @@ export type Account = {
   propertyId: string | null;
 };
 
+export type PropertyStatus = "ACTIVE" | "PAUSED" | "ARCHIVED";
+
 export type Property = {
   id: string;
   slug: string;
   name: string;
+  timezone: string;
+  currency: string;
+  status: PropertyStatus;
+  offerTitle: string | null;
   occupancyPct: number | null;
+  baseCoinsPerDollar: number;
+  boostMultiplier: number;
+  /** baseCoinsPerDollar × active boost — the number every guest screen quotes. */
+  effectiveCoinsPerDollar: number;
 };
+
+/** One selection shared by every property-scoped screen and the remotes. */
+export const PROPERTY_FIELDS =
+  "id slug name timezone currency status offerTitle occupancyPct baseCoinsPerDollar boostMultiplier effectiveCoinsPerDollar";
 
 /** Root "shell" keys let sign-out drop every other cache without touching auth. */
 export const shellQueryKeys = {
@@ -30,7 +44,7 @@ const ACCOUNT_FIELDS = "id email displayName role propertyId";
 
 const ME_QUERY = `query Me { me { ${ACCOUNT_FIELDS} } }`;
 
-const PROPERTIES_QUERY = `query Properties { properties { id slug name occupancyPct } }`;
+const PROPERTIES_QUERY = `query Properties { properties { ${PROPERTY_FIELDS} } }`;
 
 const LOGIN_MUTATION = `mutation Login($email: String!, $password: String!) {
   login(email: $email, password: $password) { ${ACCOUNT_FIELDS} }

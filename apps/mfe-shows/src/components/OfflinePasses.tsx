@@ -1,11 +1,18 @@
 import { useState } from "react";
 
-import { Button, Card, Pill, border, color, font, radius, shadow, space } from "@resort/ui";
-import type { PillTone } from "@resort/ui";
+import {
+  Badge,
+  ShadcnButton,
+  ShadcnCard,
+  color,
+  font,
+  radius,
+} from "@resort/ui";
+import type { BadgeProps } from "@resort/ui";
 
 import type { OfflinePass } from "../lib/passes.js";
 import { formatDateTime, shortId } from "../lib/format.js";
-import { glassSurface } from "../lib/theme.js";
+import { glassSurface, eyebrowStyle, sectionHeadingStyle, mutedTextStyle } from "../lib/theme.js";
 import { PassMatrix } from "./PassMatrix.js";
 
 type OfflinePassesProps = {
@@ -19,19 +26,19 @@ type OfflinePassesProps = {
 type PassState = {
   expired: boolean;
   label: string;
-  tone: PillTone;
+  tone: BadgeProps["variant"];
 };
 
 function passState(pass: OfflinePass): PassState {
   if (pass.passExpiresAt) {
     const expires = new Date(pass.passExpiresAt);
     if (Number.isNaN(expires.getTime())) {
-      return { expired: false, label: "Valid once", tone: "green" };
+      return { expired: false, label: "Valid once", tone: "success" };
     }
     if (expires.getTime() < Date.now()) {
-      return { expired: true, label: "Expired · refresh", tone: "red" };
+      return { expired: true, label: "Expired · refresh", tone: "destructive" };
     }
-    return { expired: false, label: `Valid · ${formatDateTime(pass.passExpiresAt)}`, tone: "green" };
+    return { expired: false, label: `Valid · ${formatDateTime(pass.passExpiresAt)}`, tone: "success" };
   }
   // Legacy cached passes predate signed tokens; staff can still type the id.
   return { expired: false, label: "Unsigned · type the id", tone: "yellow" };
@@ -48,73 +55,51 @@ function expiredPreview(pass: OfflinePass): OfflinePass {
 export function OfflinePasses({ passes, online, onRemove, compact = false }: OfflinePassesProps) {
   const [previewing, setPreviewing] = useState<ReadonlySet<string>>(new Set());
 
-  const header = (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: space.md, alignItems: "start" }}>
-      <div>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: color.ink400,
-          }}
-        >
-          On this device
-        </p>
-        <h2
-          id="offline-passes"
-          style={{
-            margin: `${space.xs}px 0 0`,
-            fontFamily: font.display,
-            fontSize: 20,
-            letterSpacing: "-0.01em",
-            color: color.ink900,
-          }}
-        >
-          Offline passes
-        </h2>
-      </div>
-      <div style={{ display: "flex", gap: space.xs, flexWrap: "wrap", justifyContent: "end" }}>
-        <Pill>{passes.length} saved</Pill>
-        <Pill tone={online ? "green" : "yellow"}>{online ? "Synced" : "Offline"}</Pill>
-      </div>
-    </div>
-  );
-
   return (
     <section
       aria-labelledby="offline-passes"
       style={{
         ...glassSurface,
-        border: border.glass,
+        border: `1px solid ${color.lineSoft}`,
         borderRadius: radius.card,
-        boxShadow: shadow.raised,
-        padding: space.xl,
+        padding: 18,
       }}
     >
-      {header}
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
+        <div>
+          <p style={eyebrowStyle}>On this device</p>
+          <h2 id="offline-passes" style={sectionHeadingStyle}>
+            Offline passes
+          </h2>
+        </div>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "end" }}>
+          <Badge variant="secondary">{passes.length} saved</Badge>
+          <Badge variant={online ? "success" : "yellow"}>{online ? "Synced" : "Offline"}</Badge>
+        </div>
+      </div>
 
-      <p style={{ margin: `${space.xs}px 0 0`, fontSize: 12, color: color.ink600 }}>
-        Passes are signed and written to local storage when a booking is confirmed, so the door can
-        still validate you in a dead zone.
+      <p style={{ ...mutedTextStyle, marginTop: 4 }}>
+        Passes stay on this device and validate at the door without a connection.
       </p>
 
       {passes.length === 0 ? (
-        <p style={{ margin: `${space.md}px 0 0`, fontSize: 13, color: color.ink400 }}>
+        <p style={{ ...mutedTextStyle, marginTop: 12, color: color.ink400 }}>
           No saved passes yet. Book a venue to issue one.
         </p>
       ) : compact ? (
-        <div style={{ marginTop: space.md, display: "grid", gap: space.sm }}>
+        <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
           {passes.map((pass) => {
             const state = passState(pass);
             return (
-              <Card
+              <ShadcnCard
                 key={pass.reservationId}
-                raised={false}
-                padding={space.sm}
-                style={{ display: "flex", gap: space.md, alignItems: "center" }}
+                style={{
+                  display: "flex",
+                  gap: 12,
+                  alignItems: "center",
+                  padding: 8,
+                  boxShadow: "none",
+                }}
               >
                 <PassMatrix pass={pass} size={76} caption={false} />
                 <div style={{ display: "grid", gap: 4, flex: 1, minWidth: 0 }}>
@@ -135,13 +120,13 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
                     {pass.propertyName} · {shortId(pass.reservationId)}
                   </span>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                    <Pill tone={state.tone}>{state.label}</Pill>
+                    <Badge variant={state.tone}>{state.label}</Badge>
                     <span style={{ fontSize: 10, color: color.ink400 }}>
                       Saved {formatDateTime(pass.createdAt)}
                     </span>
                   </div>
                 </div>
-                <Button
+                <ShadcnButton
                   type="button"
                   variant="quiet"
                   size="sm"
@@ -149,18 +134,18 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
                   aria-label={`Remove pass for ${pass.title}`}
                 >
                   Remove
-                </Button>
-              </Card>
+                </ShadcnButton>
+              </ShadcnCard>
             );
           })}
         </div>
       ) : (
         <div
           style={{
-            marginTop: space.md,
+            marginTop: 12,
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
-            gap: space.md,
+            gap: 12,
           }}
         >
           {passes.map((pass) => {
@@ -168,14 +153,19 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
             const displayPass = preview ? expiredPreview(pass) : pass;
             const state = passState(displayPass);
             return (
-              <Card
+              <ShadcnCard
                 key={pass.reservationId}
-                raised={false}
-                padding={space.md}
-                style={{ display: "grid", gap: space.sm, justifyItems: "center", alignContent: "start" }}
+                style={{
+                  display: "grid",
+                  gap: 8,
+                  justifyItems: "center",
+                  alignContent: "start",
+                  padding: 12,
+                  boxShadow: "none",
+                }}
               >
                 <PassMatrix pass={displayPass} size={132} />
-                <Pill tone={state.tone}>{state.label}</Pill>
+                <Badge variant={state.tone}>{state.label}</Badge>
                 <span style={{ fontSize: 10, color: color.ink400 }}>
                   {pass.propertyName} · saved {formatDateTime(pass.createdAt)}
                 </span>
@@ -185,7 +175,7 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
                   </span>
                 ) : null}
                 {pass.expiredPassToken ? (
-                  <Button
+                  <ShadcnButton
                     type="button"
                     variant="quiet"
                     size="sm"
@@ -200,9 +190,9 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
                     aria-pressed={preview}
                   >
                     {preview ? "Hide expired" : "Preview expired"}
-                  </Button>
+                  </ShadcnButton>
                 ) : null}
-                <Button
+                <ShadcnButton
                   type="button"
                   variant="ghost"
                   size="sm"
@@ -210,8 +200,8 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
                   aria-label={`Remove pass for ${pass.title}`}
                 >
                   Remove
-                </Button>
-              </Card>
+                </ShadcnButton>
+              </ShadcnCard>
             );
           })}
         </div>

@@ -1,5 +1,6 @@
+import { Card, CardContent, color, font } from "@resort/ui";
+
 import type { LiveConnection, LiveMessage } from "../lib/events.js";
-import { border, color, font, glass, radius, shadow } from "@resort/ui";
 
 type ConnectionPalette = {
   label: string;
@@ -68,37 +69,28 @@ export function LiveActivityStrip({ messages }: { messages: readonly LiveMessage
       }}
     >
       {messages.map((message) => (
-        <article
-          key={message.id}
-          style={{
-            border: border.glass,
-            borderRadius: radius.soft,
-            background: glass.background,
-            backdropFilter: glass.backdropFilter,
-            WebkitBackdropFilter: glass.WebkitBackdropFilter,
-            boxShadow: shadow.raised,
-            padding: "9px 12px",
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              fontFamily: font.body,
-              fontSize: 9,
-              fontWeight: 700,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: color.ink400,
-            }}
-          >
-            {message.label}
-          </p>
-          {message.detail ? (
-            <p style={{ margin: "3px 0 0", fontSize: 12.5, color: color.ink600 }}>
-              {message.detail}
+        <Card key={message.id}>
+          <CardContent style={{ padding: "9px 12px" }}>
+            <p
+              style={{
+                margin: 0,
+                fontFamily: font.body,
+                fontSize: 9,
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: color.goldBright,
+              }}
+            >
+              {message.label}
             </p>
-          ) : null}
-        </article>
+            {message.detail ? (
+              <p style={{ margin: "3px 0 0", fontSize: 12.5, color: color.ink600 }}>
+                {message.detail}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

@@ -1,34 +1,34 @@
 import type { ReactNode } from "react";
 
-import { Icon } from "@resort/ui";
+import { Alert, AlertDescription, Icon } from "@resort/ui";
 import type { IconName } from "@resort/ui";
 
 import { color, font, space } from "../theme.js";
 
 export type NoticeTone = "success" | "error" | "warning";
 
-const BAR: Record<NoticeTone, string> = {
+const ICON: Record<NoticeTone, IconName> = {
+  success: "check",
+  error: "lock",
+  warning: "alert",
+};
+
+const TONE: Record<NoticeTone, string> = {
   success: color.green,
   error: color.red,
   warning: color.yellow,
 };
 
-/** A wash over the glass, never a flat opaque fill (docs/16 §3). */
+/** A tinted wash over the frosted alert surface — never a flat opaque fill. */
 const WASH: Record<NoticeTone, string> = {
   success: color.greenWash,
   error: color.redWash,
   warning: color.yellowWash,
 };
 
-const ICON: Record<NoticeTone, IconName> = {
-  success: "check",
-  error: "lock",
-  warning: "spark",
-};
-
 /**
- * A semantic bar, a tinted glass wash and a sentence — never a full-colour
- * error fill. `live` is set for mutation feedback only.
+ * One line of semantic feedback on the shadcn/ui Alert, tinted by meaning.
+ * `live` is set for mutation feedback only.
  */
 export function Notice({
   tone,
@@ -40,26 +40,29 @@ export function Notice({
   live?: boolean;
 }) {
   return (
-    <p
-      role={live ? "status" : undefined}
+    <Alert
+      role={live ? "status" : "alert"}
       aria-live={live ? "polite" : undefined}
       style={{
-        margin: 0,
-        display: "flex",
         alignItems: "flex-start",
         gap: space.sm,
-        borderLeft: `3px solid ${BAR[tone]}`,
-        background: `linear-gradient(90deg, ${WASH[tone]}, rgba(255, 255, 255, 0.02))`,
-        borderRadius: 12,
-        padding: "9px 12px 9px 10px",
-        fontFamily: font.body,
-        fontSize: 13,
-        lineHeight: 1.4,
-        color: color.ink900,
+        padding: "10px 12px",
+        borderColor: TONE[tone],
+        backgroundImage: `linear-gradient(90deg, ${WASH[tone]}, transparent 72%)`,
       }}
     >
-      <Icon name={ICON[tone]} size={16} color={BAR[tone]} style={{ marginTop: 1 }} />
-      <span>{children}</span>
-    </p>
+      <Icon name={ICON[tone]} size={16} color={TONE[tone]} style={{ marginTop: 1 }} />
+      <AlertDescription
+        style={{
+          margin: 0,
+          fontFamily: font.body,
+          fontSize: 13,
+          lineHeight: 1.45,
+          color: color.ink900,
+        }}
+      >
+        {children}
+      </AlertDescription>
+    </Alert>
   );
 }

@@ -1,90 +1,83 @@
 import type { ReactNode } from "react";
-import { border, Icon, radius } from "@resort/ui";
+import { Alert, AlertDescription, AlertTitle, Badge, Icon } from "@resort/ui";
 
-import type { PlayLimits } from "../lib/limits.js";
-import { hintStyle, palette, sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
+import { isCapReached, type PlayLimits } from "../lib/limits.js";
+import { palette, sectionLabelStyle } from "../theme.js";
 
 export type NoticeTone = "success" | "danger" | "info";
+
+const NOTICE_WORD: Record<NoticeTone, string> = {
+  success: "Done",
+  danger: "Error",
+  info: "Note",
+};
+
+const NOTICE_ACCENT: Record<NoticeTone, string> = {
+  success: palette.green,
+  danger: palette.red,
+  info: palette.blue,
+};
+
+const NOTICE_WASH: Record<NoticeTone, string> = {
+  success: palette.greenWash,
+  danger: palette.redWash,
+  info: palette.blueWash,
+};
 
 /**
  * Red lock banner. It renders whenever the server flag is set *or* the server
  * spend has reached the cap: the UI must never wait for `locked` alone while
- * the numbers already prove the cap is hit. The reason stays visible.
- *
- * Over glass the lock stays unmistakably red: translucent red wash, a solid
- * red left rule and a red rim — never a decorative gold accent (docs/16 §6.5).
+ * the numbers already prove the cap is hit.
  */
-export function LockBanner({
-  limits,
-  blockedReason,
-}: {
-  limits: PlayLimits;
-  blockedReason: string;
-}) {
+export function LockBanner({ limits }: { limits: PlayLimits }) {
+  const capReached = isCapReached(limits);
+
   return (
-    <section
+    <Alert
       role="status"
       aria-labelledby="limits-lock-heading"
       style={{
-        border: "1px solid rgba(224, 113, 107, 0.45)",
-        borderLeft: `6px solid ${palette.red}`,
-        borderRadius: radius.soft,
-        background:
-          "linear-gradient(158deg, rgba(224, 113, 107, 0.18), rgba(224, 113, 107, 0.04) 62%, rgba(255, 255, 255, 0.018))",
-        boxShadow:
-          "0 18px 44px -26px rgba(224, 113, 107, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
-        padding: 16,
-        display: "grid",
-        gap: 6,
-        boxSizing: "border-box",
+        alignItems: "flex-start",
+        borderLeft: `4px solid ${palette.red}`,
+        background: `linear-gradient(158deg, ${palette.redWash}, rgba(255, 255, 255, 0.03) 72%)`,
       }}
     >
-      <p
-        style={{
-          ...sectionLabelStyle,
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          color: palette.red,
-        }}
-      >
-        <Icon name="lock" size={14} /> Locked by the server
-      </p>
-      <h3 id="limits-lock-heading" style={{ ...titleStyle, fontSize: 20 }}>
-        Top-ups are blocked
-      </h3>
-      <p style={{ ...subtitleStyle, color: palette.ink }}>
-        {limits.locked
-          ? "The server lock stays set until support resets it."
-          : "Today's spend has reached your cap, so top-ups are blocked until tomorrow."}
-      </p>
-      <p style={hintStyle}>Server reason: {blockedReason}</p>
-    </section>
+      <div style={{ display: "grid", gap: 8, flex: 1, minWidth: 0 }}>
+        <Badge variant="red" style={{ alignSelf: "flex-start" }}>
+          <Icon name="lock" size={12} />
+          {limits.locked ? "Locked" : "Cap reached"}
+        </Badge>
+        <AlertTitle id="limits-lock-heading">Top-ups are locked</AlertTitle>
+        <AlertDescription>
+          {limits.locked
+            ? "Support must reset the account lock."
+            : capReached
+              ? "Your daily cap is reached. Top-ups resume tomorrow."
+              : "Top-ups are unavailable right now."}
+        </AlertDescription>
+      </div>
+    </Alert>
   );
 }
 
 export function StatusNotice({ tone, children }: { tone: NoticeTone; children: ReactNode }) {
-  const accent = tone === "danger" ? palette.red : tone === "success" ? palette.green : palette.blue;
-  const tint =
-    tone === "danger" ? palette.redWash : tone === "success" ? palette.greenWash : palette.blueWash;
-  const word = tone === "danger" ? "Error" : tone === "success" ? "Saved" : "Note";
+  const accent = NOTICE_ACCENT[tone];
 
   return (
-    <div
+    <Alert
       role={tone === "danger" ? "alert" : "status"}
       aria-live="polite"
       style={{
-        border: border.glass,
         borderLeft: `4px solid ${accent}`,
-        borderRadius: radius.soft,
-        background: `linear-gradient(158deg, ${tint}, rgba(255, 255, 255, 0.035) 72%)`,
-        padding: "12px 14px",
-        display: "grid",
-        gap: 2,
+        background: `linear-gradient(158deg, ${NOTICE_WASH[tone]}, rgba(255, 255, 255, 0.03) 72%)`,
       }}
     >
-      <span style={{ ...sectionLabelStyle, color: accent }}>{word}</span>
-      <span style={{ fontSize: 14, lineHeight: 1.5, color: palette.ink }}>{children}</span>
-    </div>
+      <div style={{ display: "grid", gap: 2, flex: 1, minWidth: 0 }}>
+        <AlertTitle style={{ ...sectionLabelStyle, color: accent }}>
+          {NOTICE_WORD[tone]}
+        </AlertTitle>
+        <AlertDescription style={{ color: palette.ink }}>{children}</AlertDescription>
+      </div>
+    </Alert>
   );
 }

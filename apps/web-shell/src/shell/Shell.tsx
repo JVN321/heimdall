@@ -1,20 +1,37 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Icon, ThemeToggle, Wordmark, color, font, radius, shadow } from "@resort/ui";
+import {
+  Alert,
+  AlertDescription,
+  Icon,
+  ShadcnButton as Button,
+  ThemeToggle,
+  Wordmark,
+  color,
+  font,
+  radius,
+  shadow,
+} from "@resort/ui";
 
-import { fetchProperties, logout, shellQueryKeys, type Account } from "../lib/auth.js";
+import { fetchProperties, logout, shellQueryKeys, type Account, type Property } from "../lib/auth.js";
 import { useLiveEvents } from "../lib/events.js";
 import { describeError } from "../lib/graphql.js";
-import { AppBar } from "../components/AppBar.js";
 import { AccountSheet } from "../components/AccountSheet.js";
+import { AppBar } from "../components/AppBar.js";
 import { LiveActivityStrip } from "../components/LiveActivity.js";
+import { PropertyPicker } from "../components/PropertyPicker.js";
 import { RemoteErrorBoundary, RemoteLoading } from "../components/RemoteErrorBoundary.js";
 import { TabBar } from "../components/TabBar.js";
+import { EventsPanel } from "../screens/EventsPanel.js";
+import { GroupDashboardScreen } from "../screens/GroupDashboardScreen.js";
 import { HomeScreen } from "../screens/HomeScreen.js";
+import { LogsPanel } from "../screens/LogsPanel.js";
+import { PropertiesPanel } from "../screens/PropertiesPanel.js";
+import { PropertyDashboardScreen } from "../screens/PropertyDashboardScreen.js";
+import { TeamPanel } from "../screens/TeamPanel.js";
 import { ShellProvider, useShell } from "./context.js";
 import { tabsForRole, useHashTab, type TabId } from "./nav.js";
 import type { ShellScope } from "./scope.js";
-import { theme } from "./theme.js";
 
 // Remotes publish named exports; React.lazy insists on a default export.
 const LoyaltyWidget = lazy(() =>
@@ -55,6 +72,70 @@ function RemotePanel({ tab, scope }: { tab: TabId; scope: ShellScope }) {
   );
 }
 
+function RoleMainContent({
+  account,
+  tab,
+  scope,
+  properties,
+  selectedProperty,
+  selectedPropertyId,
+  setTab,
+  onOpenProperty,
+}: {
+  account: Account;
+  tab: TabId;
+  scope: ShellScope;
+  properties: readonly Property[];
+  selectedProperty: Property | null;
+  selectedPropertyId: string | null;
+  setTab: (next: TabId) => void;
+  onOpenProperty: () => void;
+}) {
+  const role = account.role;
+
+  if (role === "STAFF") {
+    return <RemotePanel tab={tab} scope={scope} />;
+  }
+
+  if (role === "PROPERTY_ADMIN") {
+    if (tab === "team") {
+      return <TeamPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
+    }
+    if (tab === "events") {
+      return <EventsPanel property={selectedProperty} />;
+    }
+    if (tab === "logs") {
+      return <LogsPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
+    }
+    return <PropertyDashboardScreen property={selectedProperty} />;
+  }
+
+  if (role === "GROUP_ADMIN") {
+    if (tab === "properties") {
+      return <PropertiesPanel />;
+    }
+    if (tab === "team") {
+      return <TeamPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
+    }
+    if (tab === "logs") {
+      return <LogsPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
+    }
+    return <GroupDashboardScreen onOpenProperties={() => setTab("properties")} />;
+  }
+
+  if (tab === "home") {
+    return (
+      <HomeScreen
+        account={account}
+        property={selectedProperty}
+        onNavigate={setTab}
+        onOpenProperty={onOpenProperty}
+      />
+    );
+  }
+  return <RemotePanel tab={tab} scope={scope} />;
+}
+
 function RailNav({
   tabs,
   active,
@@ -89,9 +170,9 @@ function RailNav({
                 border: "1px solid transparent",
                 borderRadius: radius.soft,
                 background: activeTab
-                  ? "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 62%)"
+                  ? "linear-gradient(135deg, #F97316, #EA580C 62%)"
                   : "transparent",
-                color: activeTab ? "#14100A" : color.ink900,
+                color: activeTab ? "#FFFFFF" : color.ink900,
                 fontFamily: font.body,
                 fontSize: 14,
                 fontWeight: activeTab ? 700 : 500,
@@ -137,6 +218,7 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
   const { connection, messages } = useLiveEvents(account.id);
   const queryClient = useQueryClient();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [propertyPickerOpen, setPropertyPickerOpen] = useState(false);
 
   const tabs = useMemo(() => tabsForRole(role), [role]);
   const { tab, setTab } = useHashTab(tabs);
@@ -158,7 +240,7 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
       propertyId: selectedPropertyId ?? undefined,
       propertySlug: selectedProperty?.slug,
       propertyName: selectedProperty?.name,
-      tab: tab === "desk" ? "desk" : "book",
+      tab: tab === "desk" ? "desk" : tab === "events" ? "events" : "book",
     }),
     [account.id, account.role, selectedProperty, selectedPropertyId, tab],
   );
@@ -177,14 +259,14 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
         property={selectedProperty}
         connection={connection}
         title={tabs.find((entry) => entry.id === tab)?.title}
+        canSwitchProperties={canSwitchProperties}
         onOpenAccount={() => setAccountOpen(true)}
-        onOpenProperty={() => setAccountOpen(true)}
+        onOpenProperty={() => setPropertyPickerOpen(true)}
       />
 
       <main className="hd-shell-main">
         {propertiesError ? (
-          <div
-            role="alert"
+          <Alert
             style={{
               display: "flex",
               flexWrap: "wrap",
@@ -192,17 +274,13 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
               justifyContent: "space-between",
               gap: 10,
               marginBottom: 14,
-              padding: "10px 12px",
-              border: `1px solid ${theme.danger}`,
-              borderRadius: radius.soft,
-              background: theme.dangerWash,
-              fontSize: 13,
-              color: theme.text,
+              borderColor: color.red,
+              background: color.redWash,
             }}
           >
-            <span>
+            <AlertDescription>
               <strong>Property list unavailable.</strong> {propertiesError}
-            </span>
+            </AlertDescription>
             <Button
               variant="ghost"
               size="sm"
@@ -211,18 +289,35 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
             >
               {propertiesRetrying ? "Retrying…" : "Retry"}
             </Button>
-          </div>
+          </Alert>
         ) : null}
 
-        {tab === "home" ? (
-          <HomeScreen account={account} property={selectedProperty} onNavigate={setTab} />
-        ) : (
-          <RemotePanel tab={tab} scope={scope} />
-        )}
+        <RoleMainContent
+          account={account}
+          tab={tab}
+          scope={scope}
+          properties={properties}
+          selectedProperty={selectedProperty}
+          selectedPropertyId={selectedPropertyId}
+          setTab={setTab}
+          onOpenProperty={() => setPropertyPickerOpen(true)}
+        />
       </main>
 
       <LiveActivityStrip messages={messages} />
       <TabBar tabs={tabs} active={tab} onSelect={setTab} />
+
+      <PropertyPicker
+        open={propertyPickerOpen}
+        onClose={() => setPropertyPickerOpen(false)}
+        properties={properties}
+        selectedPropertyId={selectedPropertyId}
+        canSwitch={canSwitchProperties}
+        onSelect={(id) => {
+          setSelectedPropertyId(id);
+          setPropertyPickerOpen(false);
+        }}
+      />
 
       <AccountSheet
         open={accountOpen}

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { stepUp } from "@resort/domain";
 import { useState } from "react";
 
-import { Button, Card, Icon, Pill } from "@resort/ui";
+import { Badge, CardContent, Icon, ShadcnButton, ShadcnCard } from "@resort/ui";
 
 import { loyaltyQueryKeys, redeemPerk } from "../lib/api.js";
 import type { Perk } from "../lib/api.js";
@@ -69,7 +69,7 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
       <div
         style={{
           display: "flex",
-          alignItems: "baseline",
+          alignItems: "center",
           justifyContent: "space-between",
           gap: space.sm,
         }}
@@ -78,9 +78,9 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
           Perks
         </h2>
         {perks.length > 0 ? (
-          <span className="hd-tabular" style={type.meta}>
+          <Badge variant="quiet" className="hd-tabular">
             {perks.length} available
-          </span>
+          </Badge>
         ) : null}
       </div>
 
@@ -128,56 +128,65 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
                   scrollSnapAlign: "start",
                 }}
               >
-                <Card
-                  padding={space.md}
+                <ShadcnCard
                   title={perk.description}
-                  style={{
-                    display: "grid",
-                    gap: space.sm,
-                    alignContent: "start",
-                    width: "100%",
-                    height: "100%",
-                  }}
+                  style={{ display: "flex", width: "100%", height: "100%" }}
                 >
-                  <Icon name="spark" size={18} color={short ? color.ink400 : color.ink900} />
-                  <strong
+                  <CardContent
                     style={{
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
-                      minHeight: 33,
-                      fontFamily: font.body,
-                      fontSize: 13,
-                      lineHeight: 1.25,
-                      fontWeight: 600,
-                      color: color.ink900,
+                      display: "grid",
+                      gap: space.sm,
+                      alignContent: "start",
+                      width: "100%",
+                      padding: space.md,
                     }}
                   >
-                    {perk.name}
-                  </strong>
-                  <Pill
-                    tone={short ? "quiet" : "yellow"}
-                    style={{ alignSelf: "start", maxWidth: "100%", letterSpacing: "0.04em" }}
-                  >
-                    {formatPoints(perk.pointCost)} pts
-                  </Pill>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={short || redeem.isPending}
-                    onClick={() => void confirmAndRedeem(perk)}
-                    style={{ width: "100%", minHeight: 48, padding: 0, fontSize: 12.5 }}
-                  >
-                    {pending ? "Redeeming…" : "Redeem"}
-                  </Button>
-                  {short ? (
-                    <span style={{ ...type.meta, fontSize: 10.5 }}>
-                      {formatPoints(perk.pointCost - walletPoints)} short
-                    </span>
-                  ) : null}
-                </Card>
+                    <Icon
+                      name={short ? "lock" : "spark"}
+                      size={18}
+                      color={short ? color.ink400 : color.yellow}
+                    />
+                    <strong
+                      style={{
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                        minHeight: 33,
+                        fontFamily: font.body,
+                        fontStyle: "normal",
+                        fontSize: 13,
+                        lineHeight: 1.25,
+                        fontWeight: 650,
+                        color: color.ink900,
+                      }}
+                    >
+                      {perk.name}
+                    </strong>
+                    <Badge
+                      variant={short ? "quiet" : "orange"}
+                      className="hd-tabular"
+                      style={{ alignSelf: "start", maxWidth: "100%" }}
+                    >
+                      {formatPoints(perk.pointCost)} pts
+                    </Badge>
+                    <ShadcnButton
+                      type="button"
+                      variant={short ? "secondary" : "default"}
+                      size="sm"
+                      disabled={short || redeem.isPending}
+                      onClick={() => void confirmAndRedeem(perk)}
+                      style={{ width: "100%", minHeight: 48, padding: 0, fontSize: 12.5 }}
+                    >
+                      {pending ? "Redeeming…" : "Redeem"}
+                    </ShadcnButton>
+                    {short ? (
+                      <span style={{ ...type.meta, fontSize: 10.5 }}>
+                        {formatPoints(perk.pointCost - walletPoints)} short
+                      </span>
+                    ) : null}
+                  </CardContent>
+                </ShadcnCard>
               </li>
             );
           })}

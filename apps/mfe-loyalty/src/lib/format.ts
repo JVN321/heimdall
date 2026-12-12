@@ -2,9 +2,16 @@ import type { Tier } from "@resort/contracts";
 
 const pointsFormatter = new Intl.NumberFormat("en-US");
 const moneyFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const coinsFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export function formatPoints(value: number): string {
   return pointsFormatter.format(value);
+}
+
+/** Earn rates are decimals (`2.5` coins per $1), never currency. */
+export function formatCoins(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  return coinsFormatter.format(value);
 }
 
 export function formatMoney(cents: number): string {

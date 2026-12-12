@@ -1,4 +1,10 @@
-import type { EarnCategory, EntryType, LedgerSource, Tier } from "@resort/contracts";
+import type {
+  EarnCategory,
+  EntryType,
+  LedgerSource,
+  PropertyStatus,
+  Tier,
+} from "@resort/contracts";
 
 import { graphqlRequest } from "./graphql.js";
 
@@ -38,8 +44,21 @@ export type Property = {
   id: string;
   slug: string;
   name: string;
+  timezone: string;
+  currency: string;
+  status: PropertyStatus;
+  offerTitle: string | null;
   occupancyPct: number | null;
+  /** Base non-gaming coins per $1 at this property. */
+  baseCoinsPerDollar: number;
+  /** Live occupancy boost; 1 means the base rate is paying. */
+  boostMultiplier: number;
+  /** `baseCoinsPerDollar × boostMultiplier`. */
+  effectiveCoinsPerDollar: number;
 };
+
+/** `setOccupancy` only echoes the profile, not the earn ladder. */
+export type PropertyOccupancy = Pick<Property, "id" | "slug" | "name" | "occupancyPct">;
 
 /** Mirrors `AccountRole` / `AccountStatus` / `VenueKind` in the BFF schema. */
 export type TeamRole = "GUEST" | "STAFF" | "PROPERTY_ADMIN" | "GROUP_ADMIN";
@@ -160,7 +179,19 @@ const PERKS_QUERY = `query LoyaltyPerks($propertyId: ID) {
 }`;
 
 const PROPERTIES_QUERY = `query LoyaltyProperties {
-  properties { id slug name occupancyPct }
+  properties {
+    id
+    slug
+    name
+    timezone
+    currency
+    status
+    offerTitle
+    occupancyPct
+    baseCoinsPerDollar
+    boostMultiplier
+    effectiveCoinsPerDollar
+  }
 }`;
 
 const REDEEM_PERK_MUTATION = `mutation RedeemPerk($perkId: ID!) {
@@ -247,6 +278,10 @@ const SET_TEAM_MEMBER_ACTIVE_MUTATION = `mutation SetTeamMemberActive($accountId
     id
     status
   }
+}`;
+
+const DELETE_TEAM_MEMBER_MUTATION = `mutation DeleteTeamMember($accountId: ID!) {
+  deleteTeamMember(accountId: $accountId)
 }`;
 
 const CREATE_VENUE_MUTATION = `mutation CreateVenue(
@@ -371,8 +406,11 @@ export async function redeemPerk(perkId: string, idempotencyKey: string): Promis
   return data.redeemPerk;
 }
 
-export async function setOccupancy(propertyId: string, occupancyPct: number): Promise<Property> {
-  const data = await graphqlRequest<{ setOccupancy: Property }>(SET_OCCUPANCY_MUTATION, {
+export async function setOccupancy(
+  propertyId: string,
+  occupancyPct: number,
+): Promise<PropertyOccupancy> {
+  const data = await graphqlRequest<{ setOccupancy: PropertyOccupancy }>(SET_OCCUPANCY_MUTATION, {
     propertyId,
     occupancyPct,
   });
@@ -435,6 +473,14 @@ export async function setTeamMemberActive(
     setTeamMemberActive: { id: string; status: TeamMemberStatus };
   }>(SET_TEAM_MEMBER_ACTIVE_MUTATION, { accountId, active });
   return data.setTeamMemberActive;
+}
+
+/** Soft-deletes a member; the roster drops it on the next team query. */
+export async function deleteTeamMember(accountId: string): Promise<boolean> {
+  const data = await graphqlRequest<{ deleteTeamMember: boolean }>(DELETE_TEAM_MEMBER_MUTATION, {
+    accountId,
+  });
+  return data.deleteTeamMember;
 }
 
 export async function updateTeamMember(

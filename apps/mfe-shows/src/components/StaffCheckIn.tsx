@@ -1,12 +1,30 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Pill, border, color, font, radius, shadow, space } from "@resort/ui";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Badge,
+  ShadcnButton,
+  Input,
+  Label,
+  ShadcnCard,
+  color,
+  font,
+  radius,
+} from "@resort/ui";
 
-import { checkInReservation, queryKeys, type CheckInResult } from "../lib/api.js";
+import {
+  checkInReservation,
+  fetchPropertyReservations,
+  queryKeys,
+  type CheckInResult,
+  type PropertyReservation,
+} from "../lib/api.js";
 import { GraphQLRequestError, describeError, isUnauthorizedError } from "../lib/graphql.js";
-import { formatDateTime, formatPoints, shortId } from "../lib/format.js";
+import { formatDateTime, formatPoints, formatSeats, isToday, shortId } from "../lib/format.js";
 import { decodeQrFromDataUrl, parsePassPayload } from "../lib/qr.js";
-import { glassSurface, inputStyle } from "../lib/theme.js";
+import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle } from "../lib/theme.js";
 
 type BarcodeDetectorLike = {
   detect(source: CanvasImageSource): Promise<unknown>;
@@ -190,12 +208,12 @@ function CameraScanner({
   return (
     <div
       style={{
-        marginTop: space.md,
+        marginTop: 12,
         display: "grid",
-        gap: space.sm,
-        padding: space.md,
+        gap: 8,
+        padding: 12,
         borderRadius: radius.soft,
-        border: border.glass,
+        border: `1px solid ${color.lineSoft}`,
         background: "rgba(255, 255, 255, 0.035)",
       }}
     >
@@ -219,13 +237,13 @@ function CameraScanner({
         </p>
       ) : (
         <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
-          Hold the guest&apos;s QR pass inside the frame. The verdict appears here.
+          Hold the guest&apos;s QR pass inside the frame.
         </p>
       )}
       <div>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        <ShadcnButton type="button" variant="ghost" size="sm" onClick={onClose}>
           Close camera
-        </Button>
+        </ShadcnButton>
       </div>
     </div>
   );
@@ -234,32 +252,32 @@ function CameraScanner({
 function VerdictCard({ result, onNext }: { result: CheckInResult; onNext: () => void }) {
   const already = result.alreadyCheckedIn;
   return (
-    <Card
-      tone={already ? "yellow" : "green"}
-      raised={false}
-      padding={space.md}
+    <Alert
       role="status"
-      aria-live="polite"
-      style={{ marginTop: space.md, display: "grid", gap: 6 }}
+      style={{
+        marginTop: 12,
+        boxShadow: `inset 3px 0 0 ${already ? color.yellow : color.green}`,
+        background: `linear-gradient(158deg, ${already ? color.yellowWash : color.greenWash}, rgba(255, 255, 255, 0.02) 62%)`,
+        alignItems: "center",
+        flexWrap: "wrap",
+      }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
-        <strong style={{ fontFamily: font.display, fontSize: 17, color: color.ink900 }}>
+      <div className="hd-ui-alert-body" style={{ flex: 1, minWidth: 0 }}>
+        <AlertTitle>
           {already ? "Already checked in" : `Checked in · +${formatPoints(result.credited)} pts`}
-        </strong>
-        <Pill tone={already ? "yellow" : "green"}>{already ? "No new credit" : "Credited"}</Pill>
+        </AlertTitle>
+        <AlertDescription>
+          {shortId(result.reservation.id)} · {formatSeats(result.reservation.seats)}
+          {result.reservation.checkedInAt
+            ? ` · ${formatDateTime(result.reservation.checkedInAt)}`
+            : ""}
+        </AlertDescription>
       </div>
-      <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
-        {shortId(result.reservation.id)} · {result.reservation.status.toLowerCase()}
-        {result.reservation.checkedInAt
-          ? ` · ${formatDateTime(result.reservation.checkedInAt)}`
-          : ""}
-      </p>
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={onNext}>
-          Scan next guest
-        </Button>
-      </div>
-    </Card>
+      <Badge variant={already ? "yellow" : "success"}>{already ? "No new credit" : "Credited"}</Badge>
+      <ShadcnButton type="button" variant="ghost" size="sm" onClick={onNext}>
+        Next guest
+      </ShadcnButton>
+    </Alert>
   );
 }
 
@@ -268,7 +286,7 @@ function errorVerdict(error: unknown): { title: string; detail: string } {
     if (error.code === "pass_invalid") {
       return {
         title: "Pass rejected",
-        detail: "This pass is not valid for this reservation. Ask the guest to reopen the pass in Bookings.",
+        detail: "This pass is not valid for this reservation. Ask the guest to reopen it in Bookings.",
       };
     }
     if (error.code === "pass_expired") {
@@ -287,7 +305,87 @@ function errorVerdict(error: unknown): { title: string; detail: string } {
   return { title: "Check-in failed", detail: describeError(error) };
 }
 
-export function StaffCheckIn({ propertyName }: { propertyName: string | null }) {
+function RosterRow({
+  reservation,
+  pending,
+  onCheckIn,
+}: {
+  reservation: PropertyReservation;
+  pending: boolean;
+  onCheckIn: (id: string) => void;
+}) {
+  const checkedIn = reservation.status === "CHECKED_IN";
+  const today = isToday(reservation.startsAt);
+
+  return (
+    <li
+      style={{
+        listStyle: "none",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: 10,
+        padding: "10px 0",
+        borderBottom: `1px solid ${color.lineSoft}`,
+      }}
+    >
+      <div style={{ display: "grid", gap: 2, minWidth: 0, flex: "1 1 200px" }}>
+        <span
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            flexWrap: "wrap",
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          {reservation.guestName}
+          {today ? (
+            <Badge variant="yellow" className="hd-ui-pill">
+              Today
+            </Badge>
+          ) : null}
+        </span>
+        <span
+          className="hd-tabular"
+          style={{ fontSize: 11.5, color: color.ink600, lineHeight: 1.4 }}
+        >
+          {reservation.showTitle} · {formatDateTime(reservation.startsAt)} ·{" "}
+          {formatSeats(reservation.seats)}
+        </span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <Badge variant={checkedIn ? "success" : "orange"}>
+          {checkedIn ? "Checked in" : "Awaiting check-in"}
+        </Badge>
+        {checkedIn ? (
+          <span style={{ fontSize: 11, color: color.ink400 }}>
+            {reservation.checkedInAt ? formatDateTime(reservation.checkedInAt) : null}
+          </span>
+        ) : (
+          <ShadcnButton
+            type="button"
+            size="sm"
+            onClick={() => onCheckIn(reservation.id)}
+            disabled={pending}
+          >
+            {pending ? "Checking in…" : "Check in"}
+          </ShadcnButton>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function StaffCheckIn({
+  propertyId,
+  propertyName,
+}: {
+  propertyId: string | null;
+  propertyName: string | null;
+}) {
   const queryClient = useQueryClient();
   const [reservationId, setReservationId] = useState("");
   const [passToken, setPassToken] = useState<string | null>(null);
@@ -298,14 +396,54 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
   const [liveSupported] = useState<boolean>(() => liveScannerSupported());
   const [nativeSupported] = useState<boolean>(() => nativeScanQr() !== null);
 
+  const invalidateDesk = (): void => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.staffReservationsRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reservations });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+  };
+
   const checkIn = useMutation({
     mutationFn: (input: { id: string; passToken: string | null }) =>
       checkInReservation(input.id, input.passToken ?? undefined),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.reservations });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
-    },
+    onSuccess: invalidateDesk,
   });
+
+  const rosterCheckIn = useMutation({
+    mutationFn: (id: string) => checkInReservation(id),
+    onSuccess: invalidateDesk,
+  });
+
+  const rosterQuery = useQuery({
+    queryKey: queryKeys.propertyReservations(propertyId ?? "unscoped"),
+    queryFn: () =>
+      propertyId ? fetchPropertyReservations(propertyId) : Promise.resolve<PropertyReservation[]>([]),
+    enabled: propertyId != null,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+    retry: 1,
+  });
+
+  const rosterRows = useMemo(() => {
+    const now = new Date();
+    // Today's arrivals lead, upcoming events follow, past events close the list.
+    const rank = (startsAt: string): number => {
+      if (isToday(startsAt, now)) return 0;
+      return new Date(startsAt).getTime() >= now.getTime() ? 1 : 2;
+    };
+    return (rosterQuery.data ?? [])
+      .filter((row) => row.status !== "CANCELLED")
+      .sort((left, right) => {
+        const rankDiff = rank(left.startsAt) - rank(right.startsAt);
+        if (rankDiff !== 0) return rankDiff;
+        const timeDiff =
+          new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime();
+        if (timeDiff !== 0) return rank(left.startsAt) === 2 ? -timeDiff : timeDiff;
+        return left.guestName.localeCompare(right.guestName);
+      });
+  }, [rosterQuery.data]);
+
+  const pendingCount = rosterRows.filter((row) => row.status !== "CHECKED_IN").length;
+  const checkedInCount = rosterRows.length - pendingCount;
 
   const trimmedId = reservationId.trim();
 
@@ -398,174 +536,131 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
   const verdictError = checkIn.isError ? errorVerdict(checkIn.error) : null;
 
   return (
-    <section
-      aria-labelledby="staff-check-in"
-      style={{
-        ...glassSurface,
-        border: border.glass,
-        borderRadius: radius.card,
-        boxShadow: shadow.raised,
-        padding: space.xl,
-      }}
-    >
-      <p
-        style={{
-          margin: 0,
-          fontSize: 10,
-          fontWeight: 700,
-          letterSpacing: "0.14em",
-          textTransform: "uppercase",
-          color: color.ink400,
-        }}
-      >
-        Desk · {propertyName ?? "Assigned property"}
-      </p>
-      <h2
-        id="staff-check-in"
-        style={{
-          margin: `${space.xs}px 0 0`,
-          fontFamily: font.display,
-          fontSize: 22,
-          letterSpacing: "-0.01em",
-          color: color.ink900,
-        }}
-      >
-        Scan a pass
-      </h2>
-      <p style={{ margin: `${space.xs}px 0 0`, fontSize: 13, color: color.ink600 }}>
-        Validate the guest&apos;s signed QR pass and credit the frozen quote. Check-in is limited to
-        your property.
-      </p>
-
-      <Button
-        type="button"
-        onClick={startScan}
-        disabled={busy || checkIn.isPending}
-        style={{ width: "100%", minHeight: 56, fontSize: 16, marginTop: space.lg }}
-      >
-        {busy ? "Reading pass…" : "Scan pass"}
-      </Button>
-      <p style={{ margin: `${space.xs}px 0 0`, fontSize: 11, color: color.ink400, textAlign: "center" }}>
-        {nativeSupported
-          ? "Opens the device camera."
-          : liveSupported
-            ? "Opens the live camera, or capture a still."
-            : "Capture a photo of the pass, or type the id below."}
-      </p>
-
-      {notice ? (
-        <p
-          role="status"
-          aria-live="polite"
-          style={{
-            margin: `${space.sm}px 0 0`,
-            padding: `${space.sm}px ${space.md}px`,
-            border: border.glass,
-            borderRadius: radius.soft,
-            background: `linear-gradient(158deg, ${color.yellowWash}, rgba(255, 255, 255, 0.02) 62%)`,
-            boxShadow: `inset 3px 0 0 ${color.yellow}`,
-            fontSize: 12,
-            color: color.ink900,
-          }}
-        >
-          {notice}
+    <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
+      <ShadcnCard aria-labelledby="staff-check-in" style={{ padding: 20 }}>
+        <p style={eyebrowStyle}>Desk · {propertyName ?? "Assigned property"}</p>
+        <h2 id="staff-check-in" style={{ ...sectionHeadingStyle, fontSize: 22 }}>
+          Scan a pass
+        </h2>
+        <p style={{ ...mutedTextStyle, marginTop: 4 }}>
+          Check a guest in with a QR pass, a photo of it, or the reservation id. Points credit at
+          the quoted rate.
         </p>
-      ) : null}
 
-      {panel === "live" ? (
-        <CameraScanner
-          onDetect={(value) => {
-            setPanel("closed");
-            usePayload(value);
-          }}
-          onClose={() => setPanel("closed")}
-        />
-      ) : null}
-
-      {panel === "capture" ? (
-        <div
-          style={{
-            marginTop: space.md,
-            display: "grid",
-            gap: space.sm,
-            padding: space.md,
-            borderRadius: radius.soft,
-            border: border.glass,
-            background: "rgba(255, 255, 255, 0.035)",
-          }}
+        <ShadcnButton
+          type="button"
+          onClick={startScan}
+          disabled={busy || checkIn.isPending}
+          style={{ width: "100%", minHeight: 56, fontSize: 16, marginTop: 16 }}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(event) => {
-              void captureStill(event);
+          {busy ? "Reading pass…" : "Scan pass"}
+        </ShadcnButton>
+        <p style={{ margin: "4px 0 0", fontSize: 11, color: color.ink400, textAlign: "center" }}>
+          {nativeSupported
+            ? "Device camera."
+            : liveSupported
+              ? "Live camera or still capture."
+              : "Still capture."}
+        </p>
+
+        {notice ? (
+          <Alert
+            role="status"
+            style={{
+              marginTop: 8,
+              boxShadow: `inset 3px 0 0 ${color.yellow}`,
+              background: `linear-gradient(158deg, ${color.yellowWash}, rgba(255, 255, 255, 0.02) 62%)`,
             }}
-            aria-label="Capture a photo of the QR pass"
-            style={{ display: "none" }}
+          >
+            <AlertDescription>{notice}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {panel === "live" ? (
+          <CameraScanner
+            onDetect={(value) => {
+              setPanel("closed");
+              usePayload(value);
+            }}
+            onClose={() => setPanel("closed")}
           />
-          <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
-            The device camera opens as a photo, then the QR is decoded on this screen.
-          </p>
-          <div style={{ display: "flex", gap: space.sm, flexWrap: "wrap" }}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={busy}
-            >
-              Capture photo
-            </Button>
-            <Button type="button" variant="quiet" size="sm" onClick={() => setPanel("closed")}>
-              Cancel
-            </Button>
+        ) : null}
+
+        {panel === "capture" ? (
+          <div
+            style={{
+              marginTop: 12,
+              display: "grid",
+              gap: 8,
+              padding: 12,
+              borderRadius: radius.soft,
+              border: `1px solid ${color.lineSoft}`,
+              background: "rgba(255, 255, 255, 0.035)",
+            }}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(event) => {
+                void captureStill(event);
+              }}
+              aria-label="Capture a photo of the QR pass"
+              style={{ display: "none" }}
+            />
+            <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
+              Take a photo of the pass.
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <ShadcnButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={busy}
+              >
+                Capture photo
+              </ShadcnButton>
+              <ShadcnButton type="button" variant="quiet" size="sm" onClick={() => setPanel("closed")}>
+                Cancel
+              </ShadcnButton>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {verdictError ? (
-        <Card
-          tone="red"
-          raised={false}
-          padding={space.md}
-          role="alert"
-          style={{ marginTop: space.md, display: "grid", gap: 4 }}
-        >
-          <strong style={{ fontFamily: font.display, fontSize: 16, color: color.ink900 }}>
-            {verdictError.title}
-          </strong>
-          <span style={{ fontSize: 12, color: color.ink600 }}>{verdictError.detail}</span>
-        </Card>
-      ) : null}
+        {verdictError ? (
+          <Alert
+            style={{
+              marginTop: 12,
+              boxShadow: `inset 3px 0 0 ${color.red}`,
+              background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+            }}
+          >
+            <div className="hd-ui-alert-body" style={{ flex: 1 }}>
+              <AlertTitle>{verdictError.title}</AlertTitle>
+              <AlertDescription>{verdictError.detail}</AlertDescription>
+            </div>
+          </Alert>
+        ) : null}
 
-      {checkIn.data ? <VerdictCard result={checkIn.data} onNext={resetForNextGuest} /> : null}
+        {checkIn.data ? <VerdictCard result={checkIn.data} onNext={resetForNextGuest} /> : null}
 
-      <details style={{ marginTop: space.lg }}>
-        <summary
-          style={{
-            cursor: "pointer",
-            fontSize: 12,
-            fontWeight: 700,
-            color: color.ink600,
-            minHeight: 44,
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
-          Enter the reservation id by hand
-        </summary>
         <form
           onSubmit={submit}
-          style={{ marginTop: space.sm, display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "end" }}
+          style={{
+            marginTop: 16,
+            paddingTop: 14,
+            borderTop: `1px solid ${color.lineSoft}`,
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            alignItems: "end",
+          }}
         >
-          <label
-            htmlFor="check-in-reservation"
-            style={{ display: "grid", gap: 4, flex: "1 1 220px", fontSize: 11, color: color.ink400 }}
-          >
-            Reservation ID
-            <input
+          <div style={{ display: "grid", gap: 4, flex: "1 1 220px" }}>
+            <Label htmlFor="check-in-reservation">Reservation ID</Label>
+            <Input
               id="check-in-reservation"
               value={reservationId}
               onChange={(event) => {
@@ -576,20 +671,110 @@ export function StaffCheckIn({ propertyName }: { propertyName: string | null }) 
               placeholder="Paste the reservation id"
               autoComplete="off"
               spellCheck={false}
-              style={{
-                ...inputStyle,
-                minHeight: 48,
-                padding: `0 ${space.md}px`,
-                fontFamily: font.mono,
-                fontSize: 13,
-              }}
+              style={{ fontFamily: font.mono, fontSize: 13 }}
             />
-          </label>
-          <Button type="submit" variant="ghost" disabled={trimmedId.length === 0 || checkIn.isPending}>
+          </div>
+          <ShadcnButton type="submit" variant="ghost" disabled={trimmedId.length === 0 || checkIn.isPending}>
             {checkIn.isPending ? "Checking in…" : "Check in"}
-          </Button>
+          </ShadcnButton>
         </form>
-      </details>
-    </section>
+      </ShadcnCard>
+
+      {propertyId ? (
+        <ShadcnCard style={{ padding: 18 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              justifyContent: "space-between",
+              gap: 10,
+              flexWrap: "wrap",
+            }}
+          >
+            <div>
+              <p style={eyebrowStyle}>Live roster</p>
+              <h3 style={{ ...sectionHeadingStyle, fontSize: 17 }}>Reservations</h3>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <Badge variant="orange">{pendingCount} awaiting</Badge>
+              <Badge variant="success">{checkedInCount} checked in</Badge>
+            </div>
+          </div>
+
+          {rosterQuery.isError ? (
+            <Alert
+              style={{
+                marginTop: 10,
+                boxShadow: `inset 3px 0 0 ${color.red}`,
+                background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+              }}
+            >
+              <div className="hd-ui-alert-body" style={{ flex: 1 }}>
+                <AlertTitle>Reservations unavailable</AlertTitle>
+                <AlertDescription>{describeError(rosterQuery.error)}</AlertDescription>
+              </div>
+              <ShadcnButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void rosterQuery.refetch()}
+                disabled={rosterQuery.isFetching}
+              >
+                {rosterQuery.isFetching ? "Retrying…" : "Retry"}
+              </ShadcnButton>
+            </Alert>
+          ) : rosterQuery.isPending ? (
+            <p style={{ ...mutedTextStyle, marginTop: 10 }}>Loading reservations…</p>
+          ) : rosterRows.length === 0 ? (
+            <p style={{ ...mutedTextStyle, marginTop: 10 }}>No reservations for this property.</p>
+          ) : (
+            <ul style={{ margin: "8px 0 0", padding: 0 }}>
+              {rosterRows.map((reservation) => (
+                <RosterRow
+                  key={reservation.id}
+                  reservation={reservation}
+                  pending={
+                    rosterCheckIn.isPending && rosterCheckIn.variables === reservation.id
+                  }
+                  onCheckIn={(id) => rosterCheckIn.mutate(id)}
+                />
+              ))}
+            </ul>
+          )}
+
+          {rosterCheckIn.isError && !isUnauthorizedError(rosterCheckIn.error) ? (
+            <Alert
+              style={{
+                marginTop: 10,
+                boxShadow: `inset 3px 0 0 ${color.red}`,
+                background: `linear-gradient(158deg, ${color.redWash}, rgba(255, 255, 255, 0.02) 62%)`,
+              }}
+            >
+              <div className="hd-ui-alert-body" style={{ flex: 1 }}>
+                <AlertTitle>Check-in did not go through</AlertTitle>
+                <AlertDescription>{describeError(rosterCheckIn.error)}</AlertDescription>
+              </div>
+              <ShadcnButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => rosterCheckIn.reset()}
+              >
+                Dismiss
+              </ShadcnButton>
+            </Alert>
+          ) : null}
+        </ShadcnCard>
+      ) : (
+        <Alert>
+          <div className="hd-ui-alert-body">
+            <AlertTitle>No property in scope</AlertTitle>
+            <AlertDescription>
+              Ask a group admin to assign you to a property to see its reservations.
+            </AlertDescription>
+          </div>
+        </Alert>
+      )}
+    </div>
   );
 }

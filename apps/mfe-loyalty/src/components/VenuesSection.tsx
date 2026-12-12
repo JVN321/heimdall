@@ -1,8 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { CSSProperties, FormEvent, ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 
-import { Button, Pill } from "@resort/ui";
+import {
+  Badge,
+  CardContent,
+  Input,
+  Label,
+  Select,
+  ShadcnButton,
+  ShadcnCard,
+} from "@resort/ui";
 
 import { createVenue, deleteVenue, fetchShows, loyaltyQueryKeys, updateVenue } from "../lib/api.js";
 import type {
@@ -14,7 +22,7 @@ import type {
 } from "../lib/api.js";
 import { formatDateTime, formatMoney, toDateTimeLocal } from "../lib/format.js";
 import { describeError } from "../lib/graphql.js";
-import { border, color, font, inputStyle, radius, space, type } from "../theme.js";
+import { color, fieldErrorStyle, fieldStyle, space, type } from "../theme.js";
 import { Notice } from "./Notice.js";
 
 export type VenuesSectionProps = {
@@ -59,14 +67,6 @@ const KIND_LABEL: Record<VenueKind, string> = {
   TABLE: "Table",
 };
 
-const fieldStyle: CSSProperties = {
-  ...inputStyle,
-  maxWidth: "100%",
-  minHeight: 48,
-  padding: "0 12px",
-  fontSize: 15,
-};
-
 /** `datetime-local` has no timezone; format the browser's wall clock for `min`. */
 function localDateTimeMin(): string {
   const now = new Date();
@@ -76,17 +76,36 @@ function localDateTimeMin(): string {
   )}:${pad(now.getMinutes())}`;
 }
 
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+function errorInputStyle(invalid: boolean) {
+  return invalid ? { borderColor: color.red } : undefined;
+}
+
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
-    <label htmlFor={id} style={{ display: "grid", gap: 5 }}>
-      <span style={{ ...type.eyebrow, letterSpacing: "0.1em" }}>{label}</span>
+    <div style={fieldStyle}>
+      <Label htmlFor={id}>{label}</Label>
       {children}
-    </label>
+      {error ? (
+        <p role="alert" style={fieldErrorStyle}>
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
 /**
- * Upcoming venues for the scoped property plus a create form. Prices are
+ * Upcoming venues for the scoped property plus create/edit/delete. Prices are
  * collected in dollars and stored as integer cents, never float dollars.
  */
 export function VenuesSection({ role, propertyId, properties }: VenuesSectionProps) {
@@ -299,28 +318,39 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
   };
 
   return (
-    <section aria-labelledby="loyalty-venues-title" style={{ display: "grid", gap: space.md, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
+    <section
+      aria-labelledby="loyalty-venues-title"
+      style={{ display: "grid", gap: space.md, minWidth: 0, paddingTop: space.md }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: space.sm,
+        }}
+      >
         <h3 id="loyalty-venues-title" style={type.sectionTitle}>
           Venues
         </h3>
-        <Pill tone="quiet">{shows.length} upcoming</Pill>
+        <Badge variant="quiet" className="hd-tabular">
+          {shows.length} upcoming
+        </Badge>
       </div>
 
       {isGroupAdmin ? (
         <Field id="venue-property" label="Property">
-          <select
+          <Select
             id="venue-property"
             value={scopePropertyId}
             onChange={(event) => setScopePropertyId(event.target.value)}
-            style={fieldStyle}
           >
             {properties.map((property) => (
               <option key={property.id} value={property.id}>
                 {property.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       ) : null}
 
@@ -349,347 +379,325 @@ export function VenuesSection({ role, propertyId, properties }: VenuesSectionPro
             const confirming = confirmDeleteId === show.id;
             const deleting = deleteMutation.isPending && deleteMutation.variables === show.id;
             return (
-              <li
-                key={show.id}
-                style={{
-                  display: "grid",
-                  gap: 6,
-                  border: border.hairline,
-                  borderRadius: radius.soft,
-                  background: "rgba(255, 255, 255, 0.035)",
-                  padding: "12px 14px",
-                  minWidth: 0,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: space.sm }}>
-                  <strong style={{ fontFamily: font.body, fontSize: 14, fontWeight: 700, minWidth: 0 }}>
-                    {show.title}
-                  </strong>
-                  <Pill tone={show.kind === "SHOW" ? "blue" : "quiet"}>{KIND_LABEL[show.kind]}</Pill>
-                </div>
-                <p style={{ ...type.meta, color: color.ink600 }}>
-                  {formatDateTime(show.startsAt)} · {formatMoney(show.priceCents)} · {show.remaining}{" "}
-                  seats left
-                </p>
-
-                {editTarget ? (
-                  <form
-                    onSubmit={handleEditSubmit}
-                    noValidate
-                    aria-label={`Edit ${show.title}`}
-                    style={{ display: "grid", gap: 9, paddingTop: 4 }}
-                  >
-                    <Field id={`venue-edit-title-${show.id}`} label="Title">
-                      <input
-                        id={`venue-edit-title-${show.id}`}
-                        type="text"
-                        value={editTarget.title}
-                        onChange={(event) =>
-                          setEditing({ ...editTarget, title: event.target.value })
-                        }
-                        style={
-                          editErrors.title ? { ...fieldStyle, borderColor: color.red } : fieldStyle
-                        }
-                      />
-                      {editErrors.title ? (
-                        <span role="alert" style={{ fontSize: 12, color: color.red }}>
-                          {editErrors.title}
-                        </span>
-                      ) : null}
-                    </Field>
-
-                    <Field id={`venue-edit-kind-${show.id}`} label="Kind">
-                      <select
-                        id={`venue-edit-kind-${show.id}`}
-                        value={editTarget.kind}
-                        onChange={(event) =>
-                          setEditing({ ...editTarget, kind: event.target.value as VenueKind })
-                        }
-                        style={fieldStyle}
+              <li key={show.id} style={{ minWidth: 0 }}>
+                <ShadcnCard className="hd-ui-card-flat">
+                  <CardContent style={{ display: "grid", gap: 6, padding: "12px 14px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        gap: space.sm,
+                      }}
+                    >
+                      <strong
+                        style={{
+                          color: color.ink900,
+                          fontSize: 14,
+                          fontWeight: 650,
+                          minWidth: 0,
+                        }}
                       >
-                        {KINDS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-
-                    <Field id={`venue-edit-starts-${show.id}`} label="Starts at">
-                      <input
-                        id={`venue-edit-starts-${show.id}`}
-                        type="datetime-local"
-                        min={localDateTimeMin()}
-                        value={editTarget.startsAt}
-                        onChange={(event) =>
-                          setEditing({ ...editTarget, startsAt: event.target.value })
-                        }
-                        style={
-                          editErrors.startsAt
-                            ? { ...fieldStyle, borderColor: color.red }
-                            : fieldStyle
-                        }
-                      />
-                      {editErrors.startsAt ? (
-                        <span role="alert" style={{ fontSize: 12, color: color.red }}>
-                          {editErrors.startsAt}
-                        </span>
-                      ) : null}
-                    </Field>
-
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.sm }}>
-                      <Field id={`venue-edit-capacity-${show.id}`} label="Capacity">
-                        <input
-                          id={`venue-edit-capacity-${show.id}`}
-                          type="number"
-                          min={1}
-                          step={1}
-                          inputMode="numeric"
-                          value={editTarget.capacity}
-                          onChange={(event) =>
-                            setEditing({
-                              ...editTarget,
-                              capacity: event.target.value,
-                              capacityTouched: true,
-                            })
-                          }
-                          style={
-                            editErrors.capacity
-                              ? { ...fieldStyle, borderColor: color.red }
-                              : fieldStyle
-                          }
-                        />
-                        {editErrors.capacity ? (
-                          <span role="alert" style={{ fontSize: 12, color: color.red }}>
-                            {editErrors.capacity}
-                          </span>
-                        ) : null}
-                      </Field>
-
-                      <Field id={`venue-edit-price-${show.id}`} label="Price (USD)">
-                        <input
-                          id={`venue-edit-price-${show.id}`}
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          inputMode="decimal"
-                          value={editTarget.price}
-                          onChange={(event) =>
-                            setEditing({ ...editTarget, price: event.target.value })
-                          }
-                          style={
-                            editErrors.price ? { ...fieldStyle, borderColor: color.red } : fieldStyle
-                          }
-                        />
-                        {editErrors.price ? (
-                          <span role="alert" style={{ fontSize: 12, color: color.red }}>
-                            {editErrors.price}
-                          </span>
-                        ) : null}
-                      </Field>
+                        {show.title}
+                      </strong>
+                      <Badge variant={show.kind === "SHOW" ? "orange" : "quiet"}>
+                        {KIND_LABEL[show.kind]}
+                      </Badge>
                     </div>
-
-                    <p style={{ ...type.meta, margin: 0 }}>
-                      {show.remaining} seats left · capacity is only saved when you change it.
+                    <p style={{ ...type.meta, color: color.ink600 }}>
+                      {formatDateTime(show.startsAt)} · {formatMoney(show.priceCents)} ·{" "}
+                      {show.remaining} seats left
                     </p>
 
-                    {editError ? <Notice tone="error">{editError}</Notice> : null}
+                    {editTarget ? (
+                      <form
+                        onSubmit={handleEditSubmit}
+                        noValidate
+                        aria-label={`Edit ${show.title}`}
+                        style={{ display: "grid", gap: space.sm, paddingTop: 4 }}
+                      >
+                        <Field
+                          id={`venue-edit-title-${show.id}`}
+                          label="Title"
+                          error={editErrors.title}
+                        >
+                          <Input
+                            id={`venue-edit-title-${show.id}`}
+                            type="text"
+                            value={editTarget.title}
+                            aria-invalid={editErrors.title ? true : undefined}
+                            onChange={(event) =>
+                              setEditing({ ...editTarget, title: event.target.value })
+                            }
+                            style={errorInputStyle(Boolean(editErrors.title))}
+                          />
+                        </Field>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
-                      <Button
-                        type="submit"
-                        disabled={updateMutation.isPending}
-                        style={{ minHeight: 48 }}
-                      >
-                        {updateMutation.isPending ? "Saving…" : "Save venue"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={updateMutation.isPending}
-                        onClick={cancelEdit}
-                        style={{ minHeight: 48 }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                ) : confirming ? (
-                  <div
-                    role="group"
-                    aria-label={`Delete ${show.title}`}
-                    style={{ display: "grid", gap: 8, paddingTop: 4 }}
-                  >
-                    <p style={{ ...type.meta, margin: 0, fontWeight: 700 }}>Delete venue?</p>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
-                      <Button
-                        type="button"
-                        variant="danger"
-                        disabled={deleting}
-                        onClick={() => deleteMutation.mutate(show.id)}
-                        style={{ minHeight: 48 }}
-                      >
-                        {deleting ? "Deleting…" : "Confirm delete"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={deleting}
-                        onClick={() => setConfirmDeleteId(null)}
-                        style={{ minHeight: 48 }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "flex-end",
-                      gap: 4,
-                    }}
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => startEdit(show)}
-                      style={{ minHeight: 48 }}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setConfirmDeleteId(show.id);
-                        setRowError(null);
-                        setFeedback(null);
-                      }}
-                      style={{ minHeight: 48, color: color.red }}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                )}
+                        <Field id={`venue-edit-kind-${show.id}`} label="Kind">
+                          <Select
+                            id={`venue-edit-kind-${show.id}`}
+                            value={editTarget.kind}
+                            onChange={(event) =>
+                              setEditing({ ...editTarget, kind: event.target.value as VenueKind })
+                            }
+                          >
+                            {KINDS.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
 
-                {rowError?.venueId === show.id && !confirming ? (
-                  <Notice tone="error">{rowError.message}</Notice>
-                ) : null}
+                        <Field
+                          id={`venue-edit-starts-${show.id}`}
+                          label="Starts at"
+                          error={editErrors.startsAt}
+                        >
+                          <Input
+                            id={`venue-edit-starts-${show.id}`}
+                            type="datetime-local"
+                            min={localDateTimeMin()}
+                            value={editTarget.startsAt}
+                            aria-invalid={editErrors.startsAt ? true : undefined}
+                            onChange={(event) =>
+                              setEditing({ ...editTarget, startsAt: event.target.value })
+                            }
+                            style={errorInputStyle(Boolean(editErrors.startsAt))}
+                          />
+                        </Field>
+
+                        <div
+                          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.sm }}
+                        >
+                          <Field
+                            id={`venue-edit-capacity-${show.id}`}
+                            label="Capacity"
+                            error={editErrors.capacity}
+                          >
+                            <Input
+                              id={`venue-edit-capacity-${show.id}`}
+                              type="number"
+                              min={1}
+                              step={1}
+                              inputMode="numeric"
+                              value={editTarget.capacity}
+                              aria-invalid={editErrors.capacity ? true : undefined}
+                              onChange={(event) =>
+                                setEditing({
+                                  ...editTarget,
+                                  capacity: event.target.value,
+                                  capacityTouched: true,
+                                })
+                              }
+                              style={errorInputStyle(Boolean(editErrors.capacity))}
+                            />
+                          </Field>
+
+                          <Field
+                            id={`venue-edit-price-${show.id}`}
+                            label="Price (USD)"
+                            error={editErrors.price}
+                          >
+                            <Input
+                              id={`venue-edit-price-${show.id}`}
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              inputMode="decimal"
+                              value={editTarget.price}
+                              aria-invalid={editErrors.price ? true : undefined}
+                              onChange={(event) =>
+                                setEditing({ ...editTarget, price: event.target.value })
+                              }
+                              style={errorInputStyle(Boolean(editErrors.price))}
+                            />
+                          </Field>
+                        </div>
+
+                        <p style={{ ...type.meta, margin: 0 }}>
+                          {show.remaining} seats left · capacity saves only when changed.
+                        </p>
+
+                        {editError ? <Notice tone="error">{editError}</Notice> : null}
+
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
+                          <ShadcnButton type="submit" disabled={updateMutation.isPending}>
+                            {updateMutation.isPending ? "Saving…" : "Save venue"}
+                          </ShadcnButton>
+                          <ShadcnButton
+                            type="button"
+                            variant="ghost"
+                            disabled={updateMutation.isPending}
+                            onClick={cancelEdit}
+                          >
+                            Cancel
+                          </ShadcnButton>
+                        </div>
+                      </form>
+                    ) : confirming ? (
+                      <div
+                        role="group"
+                        aria-label={`Delete ${show.title}`}
+                        style={{ display: "grid", gap: space.sm, paddingTop: 4 }}
+                      >
+                        <p style={{ ...type.meta, margin: 0, fontWeight: 700 }}>Delete venue?</p>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
+                          <ShadcnButton
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            disabled={deleting}
+                            onClick={() => deleteMutation.mutate(show.id)}
+                          >
+                            {deleting ? "Deleting…" : "Confirm delete"}
+                          </ShadcnButton>
+                          <ShadcnButton
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={deleting}
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            Cancel
+                          </ShadcnButton>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          justifyContent: "flex-end",
+                          gap: 4,
+                        }}
+                      >
+                        <ShadcnButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => startEdit(show)}
+                        >
+                          Edit
+                        </ShadcnButton>
+                        <ShadcnButton
+                          type="button"
+                          variant="quiet"
+                          size="sm"
+                          onClick={() => {
+                            setConfirmDeleteId(show.id);
+                            setRowError(null);
+                            setFeedback(null);
+                          }}
+                          style={{ color: color.red }}
+                        >
+                          Delete
+                        </ShadcnButton>
+                      </div>
+                    )}
+
+                    {rowError?.venueId === show.id && !confirming ? (
+                      <Notice tone="error">{rowError.message}</Notice>
+                    ) : null}
+                  </CardContent>
+                </ShadcnCard>
               </li>
             );
           })}
         </ul>
       ) : null}
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        aria-label="Add venue"
-        style={{
-          display: "grid",
-          gap: 9,
-          borderTop: border.hairline,
-          paddingTop: space.md,
-        }}
-      >
-        <p style={{ ...type.eyebrow }}>Add a venue</p>
-
-        <Field id="venue-title" label="Title">
-          <input
-            id="venue-title"
-            type="text"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            style={fieldErrors.title ? { ...fieldStyle, borderColor: color.red } : fieldStyle}
-            placeholder="Sunset Jazz Night"
-          />
-          {fieldErrors.title ? (
-            <span role="alert" style={{ fontSize: 12, color: color.red }}>
-              {fieldErrors.title}
-            </span>
-          ) : null}
-        </Field>
-
-        <Field id="venue-kind" label="Kind">
-          <select
-            id="venue-kind"
-            value={kind}
-            onChange={(event) => setKind(event.target.value as VenueKind)}
-            style={fieldStyle}
+      <ShadcnCard>
+        <CardContent style={{ display: "grid", gap: space.md, padding: space.lg }}>
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            aria-label="Add venue"
+            style={{ display: "grid", gap: space.md }}
           >
-            {KINDS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+            <p style={type.eyebrow}>Add a venue</p>
 
-        <Field id="venue-starts" label="Starts at">
-          <input
-            id="venue-starts"
-            type="datetime-local"
-            min={localDateTimeMin()}
-            value={startsAt}
-            onChange={(event) => setStartsAt(event.target.value)}
-            style={fieldErrors.startsAt ? { ...fieldStyle, borderColor: color.red } : fieldStyle}
-          />
-          {fieldErrors.startsAt ? (
-            <span role="alert" style={{ fontSize: 12, color: color.red }}>
-              {fieldErrors.startsAt}
-            </span>
-          ) : null}
-        </Field>
+            <Field id="venue-title" label="Title" error={fieldErrors.title}>
+              <Input
+                id="venue-title"
+                type="text"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                aria-invalid={fieldErrors.title ? true : undefined}
+                style={errorInputStyle(Boolean(fieldErrors.title))}
+                placeholder="Sunset Jazz Night"
+              />
+            </Field>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.sm }}>
-          <Field id="venue-capacity" label="Capacity">
-            <input
-              id="venue-capacity"
-              type="number"
-              min={1}
-              step={1}
-              inputMode="numeric"
-              value={capacity}
-              onChange={(event) => setCapacity(event.target.value)}
-              style={fieldErrors.capacity ? { ...fieldStyle, borderColor: color.red } : fieldStyle}
-              placeholder="60"
-            />
-            {fieldErrors.capacity ? (
-              <span role="alert" style={{ fontSize: 12, color: color.red }}>
-                {fieldErrors.capacity}
-              </span>
-            ) : null}
-          </Field>
+            <Field id="venue-kind" label="Kind">
+              <Select
+                id="venue-kind"
+                value={kind}
+                onChange={(event) => setKind(event.target.value as VenueKind)}
+              >
+                {KINDS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
 
-          <Field id="venue-price" label="Price (USD)">
-            <input
-              id="venue-price"
-              type="number"
-              min={0}
-              step="0.01"
-              inputMode="decimal"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-              style={fieldErrors.price ? { ...fieldStyle, borderColor: color.red } : fieldStyle}
-              placeholder="25.00"
-            />
-            {fieldErrors.price ? (
-              <span role="alert" style={{ fontSize: 12, color: color.red }}>
-                {fieldErrors.price}
-              </span>
-            ) : null}
-          </Field>
-        </div>
+            <Field id="venue-starts" label="Starts at" error={fieldErrors.startsAt}>
+              <Input
+                id="venue-starts"
+                type="datetime-local"
+                min={localDateTimeMin()}
+                value={startsAt}
+                onChange={(event) => setStartsAt(event.target.value)}
+                aria-invalid={fieldErrors.startsAt ? true : undefined}
+                style={errorInputStyle(Boolean(fieldErrors.startsAt))}
+              />
+            </Field>
 
-        <Button type="submit" disabled={createMutation.isPending} style={{ width: "100%", minHeight: 48 }}>
-          {createMutation.isPending ? "Adding…" : "Add venue"}
-        </Button>
-      </form>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: space.sm }}>
+              <Field id="venue-capacity" label="Capacity" error={fieldErrors.capacity}>
+                <Input
+                  id="venue-capacity"
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  value={capacity}
+                  onChange={(event) => setCapacity(event.target.value)}
+                  aria-invalid={fieldErrors.capacity ? true : undefined}
+                  style={errorInputStyle(Boolean(fieldErrors.capacity))}
+                  placeholder="60"
+                />
+              </Field>
+
+              <Field id="venue-price" label="Price (USD)" error={fieldErrors.price}>
+                <Input
+                  id="venue-price"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  inputMode="decimal"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  aria-invalid={fieldErrors.price ? true : undefined}
+                  style={errorInputStyle(Boolean(fieldErrors.price))}
+                  placeholder="25.00"
+                />
+              </Field>
+            </div>
+
+            <ShadcnButton
+              type="submit"
+              disabled={createMutation.isPending}
+              style={{ width: "100%" }}
+            >
+              {createMutation.isPending ? "Adding…" : "Add venue"}
+            </ShadcnButton>
+          </form>
+        </CardContent>
+      </ShadcnCard>
     </section>
   );
 }

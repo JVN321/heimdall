@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { border, color, font, glass, radius, shadow } from "@resort/ui";
+import { ShadcnCard, color, font, shadow } from "@resort/ui";
 
 import { formatDateTime, shortId } from "../lib/format.js";
 import type { OfflinePass } from "../lib/passes.js";
@@ -29,16 +29,13 @@ export function PassMatrix({ pass, size = 168, caption = true }: PassMatrixProps
 
   return (
     <figure style={{ margin: 0, display: "grid", gap: 8, justifyItems: "center" }}>
-      {/* Glass surround; the QR keeps its own white card so the quiet zone stays scannable. */}
-      <div
+      {/* Frosted glass surround; the QR keeps its own white card so the quiet zone stays scannable. */}
+      <ShadcnCard
+        tone={expired ? "red" : "plain"}
         style={{
           padding: size >= 120 ? 12 : 8,
-          border: border.glass,
-          borderRadius: radius.soft,
-          background: glass.background,
-          backdropFilter: glass.backdropFilter,
-          WebkitBackdropFilter: glass.WebkitBackdropFilter,
-          boxShadow: shadow.raised,
+          borderRadius: 14,
+          boxShadow: expired ? shadow.pressed : shadow.gold,
         }}
       >
         <svg
@@ -51,7 +48,7 @@ export function PassMatrix({ pass, size = 168, caption = true }: PassMatrixProps
           style={{
             display: "block",
             background: "#FFFFFF",
-            // The pass is a paper artifact: an ink-dark core stays scannable in both themes.
+            // The pass is a paper artifact: an obsidian core stays scannable in both themes.
             borderRadius: 6,
             padding: size >= 120 ? 16 : 10,
             boxSizing: "content-box",
@@ -66,15 +63,24 @@ export function PassMatrix({ pass, size = 168, caption = true }: PassMatrixProps
                 y={Math.floor(index / matrix.size)}
                 width={1}
                 height={1}
-                fill="#14110D"
+                fill="#120F17"
               />
             ) : null,
           )}
         </svg>
-      </div>
+      </ShadcnCard>
       {caption ? (
         <figcaption style={{ display: "grid", gap: 3, justifyItems: "center", textAlign: "center" }}>
-          <span style={{ fontFamily: font.display, fontSize: 14, fontWeight: 600, color: color.ink900 }}>
+          <span
+            style={{
+              fontFamily: font.display,
+              fontSize: 14,
+              fontWeight: 600,
+              lineHeight: 1.25,
+              letterSpacing: "-0.01em",
+              color: color.ink900,
+            }}
+          >
             {pass.title}
           </span>
           <code style={{ fontFamily: font.mono, fontSize: 10, color: color.ink600 }}>
@@ -82,7 +88,7 @@ export function PassMatrix({ pass, size = 168, caption = true }: PassMatrixProps
           </code>
           <span style={{ fontSize: 10, color: expired ? color.red : color.ink400 }}>
             {expired
-              ? "Pass expired — refresh in Bookings"
+              ? "Expired · refresh in Bookings"
               : pass.passExpiresAt
                 ? `Valid once · until ${formatDateTime(pass.passExpiresAt)}`
                 : "Valid once · show at the door"}

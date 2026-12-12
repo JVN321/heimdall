@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#08080B" />
+    <meta name="theme-color" content="#120F17" />
     <meta name="color-scheme" content="dark light" />
     <meta
       name="description"
@@ -20,14 +20,14 @@
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>Heimdall</title>
     <script>
-      // Resolve the theme before first paint so the noir never flashes ivory.
+      // Resolve the theme before first paint so the obsidian never flashes alabaster.
       (function () {
         try {
           var stored = localStorage.getItem("heimdall.theme");
           var theme = stored === "light" || stored === "dark" ? stored : "dark";
           document.documentElement.dataset.theme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", theme === "dark" ? "#08080B" : "#F5F0E8");
+          if (meta) meta.setAttribute("content", theme === "dark" ? "#120F17" : "#FAF8F5");
         } catch (error) {
           document.documentElement.dataset.theme = "dark";
         }
@@ -37,51 +37,95 @@
       :root,
       [data-theme="dark"] {
         color-scheme: dark;
-        --hd-paper-0: #08080b;
-        --hd-paper-1: #0d0d12;
+        --hd-paper-0: #120f17;
+        --hd-paper-1: #1a1526;
         --hd-paper-2: rgba(255, 255, 255, 0.055);
-        --hd-ink-900: #f4efe6;
-        --hd-ink-600: #c9c2b6;
-        --hd-ink-400: #8e887d;
-        --hd-line: rgba(201, 168, 106, 0.38);
-        --hd-line-soft: rgba(255, 255, 255, 0.1);
+        --hd-ink-900: #ffffff;
+        --hd-ink-600: #e8e4ee;
+        --hd-ink-400: #9d96ab;
+        --hd-line: rgba(249, 115, 22, 0.35);
+        --hd-line-soft: rgba(255, 255, 255, 0.11);
         --hd-glass: rgba(255, 255, 255, 0.055);
         --hd-glass-strong: rgba(255, 255, 255, 0.09);
-        --hd-gold-bright: #ead6a8;
-        --hd-red: #e0716b;
-        --hd-red-wash: rgba(224, 113, 107, 0.14);
-        --hd-blue: #9cc4f0;
-        --hd-blue-wash: rgba(156, 196, 240, 0.14);
-        --hd-yellow: #c9a86a;
-        --hd-yellow-wash: rgba(201, 168, 106, 0.14);
-        --hd-green: #7bd3b4;
-        --hd-green-wash: rgba(123, 211, 180, 0.14);
-        --hd-scrim: rgba(4, 4, 7, 0.62);
-        --hd-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.1), rgba(13, 13, 18, 0.96) 46%, rgba(8, 8, 11, 0.99));
+        --hd-gold-bright: #fed7aa;
+        --hd-red: #f87171;
+        --hd-red-wash: rgba(248, 113, 113, 0.14);
+        --hd-blue: #60a5fa;
+        --hd-blue-wash: rgba(96, 165, 250, 0.14);
+        --hd-yellow: #f97316;
+        --hd-yellow-wash: rgba(249, 115, 22, 0.16);
+        --hd-green: #4ade80;
+        --hd-green-wash: rgba(74, 222, 128, 0.14);
+        --hd-scrim: rgba(10, 8, 14, 0.66);
+        --hd-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.1), rgba(26, 21, 38, 0.97) 46%, rgba(18, 15, 23, 0.99));
+        --hd-font-display: "Sora", "Manrope", "Helvetica Neue", Arial, sans-serif;
+        --hd-font-body: "Manrope", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+        --background: #120f17;
+        --foreground: #fafafa;
+        --card: rgba(255, 255, 255, 0.055);
+        --card-foreground: #fafafa;
+        --popover: #1c1728;
+        --popover-foreground: #fafafa;
+        --primary: #f97316;
+        --primary-foreground: #ffffff;
+        --secondary: rgba(255, 255, 255, 0.08);
+        --secondary-foreground: #fafafa;
+        --muted: rgba(255, 255, 255, 0.07);
+        --muted-foreground: #9d96ab;
+        --accent: rgba(249, 115, 22, 0.16);
+        --accent-foreground: #fed7aa;
+        --destructive: #ef4444;
+        --destructive-foreground: #ffffff;
+        --border: rgba(255, 255, 255, 0.11);
+        --input: rgba(255, 255, 255, 0.11);
+        --ring: #f97316;
+        --radius: 14px;
       }
       [data-theme="light"] {
         color-scheme: light;
-        --hd-paper-0: #f5f0e8;
-        --hd-paper-1: #ede6da;
-        --hd-paper-2: rgba(255, 255, 255, 0.66);
-        --hd-ink-900: #17151a;
-        --hd-ink-600: #4e4a52;
-        --hd-ink-400: #857f8a;
-        --hd-line: rgba(23, 21, 26, 0.2);
-        --hd-line-soft: rgba(23, 21, 26, 0.1);
-        --hd-glass: rgba(255, 255, 255, 0.46);
-        --hd-glass-strong: rgba(255, 255, 255, 0.74);
-        --hd-gold-bright: #8a6a2b;
-        --hd-red: #b84a45;
-        --hd-red-wash: rgba(184, 74, 69, 0.1);
-        --hd-blue: #3d6b9e;
-        --hd-blue-wash: rgba(61, 107, 158, 0.1);
-        --hd-yellow: #9a7a35;
-        --hd-yellow-wash: rgba(154, 122, 53, 0.12);
-        --hd-green: #2f7a63;
-        --hd-green-wash: rgba(47, 122, 99, 0.1);
-        --hd-scrim: rgba(23, 21, 26, 0.4);
-        --hd-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.97), rgba(247, 243, 236, 0.98) 46%, rgba(240, 233, 222, 0.99));
+        --hd-paper-0: #faf8f5;
+        --hd-paper-1: #f1ece4;
+        --hd-paper-2: rgba(255, 255, 255, 0.72);
+        --hd-ink-900: #1b1521;
+        --hd-ink-600: #4b4453;
+        --hd-ink-400: #857d90;
+        --hd-line: rgba(194, 65, 12, 0.3);
+        --hd-line-soft: rgba(27, 21, 33, 0.12);
+        --hd-glass: rgba(255, 255, 255, 0.55);
+        --hd-glass-strong: rgba(255, 255, 255, 0.82);
+        --hd-gold-bright: #f97316;
+        --hd-red: #dc2626;
+        --hd-red-wash: rgba(220, 38, 38, 0.1);
+        --hd-blue: #2563eb;
+        --hd-blue-wash: rgba(37, 99, 235, 0.1);
+        --hd-yellow: #c2410c;
+        --hd-yellow-wash: rgba(234, 88, 12, 0.12);
+        --hd-green: #15803d;
+        --hd-green-wash: rgba(21, 128, 61, 0.1);
+        --hd-scrim: rgba(27, 21, 33, 0.4);
+        --hd-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.98), rgba(250, 248, 245, 0.98) 46%, rgba(244, 238, 230, 0.99));
+        --hd-font-display: "Sora", "Manrope", "Helvetica Neue", Arial, sans-serif;
+        --hd-font-body: "Manrope", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+        --background: #faf8f5;
+        --foreground: #1b1521;
+        --card: rgba(255, 255, 255, 0.72);
+        --card-foreground: #1b1521;
+        --popover: #ffffff;
+        --popover-foreground: #1b1521;
+        --primary: #ea580c;
+        --primary-foreground: #ffffff;
+        --secondary: rgba(27, 21, 33, 0.06);
+        --secondary-foreground: #1b1521;
+        --muted: rgba(27, 21, 33, 0.05);
+        --muted-foreground: #6e6679;
+        --accent: rgba(249, 115, 22, 0.14);
+        --accent-foreground: #9a3412;
+        --destructive: #dc2626;
+        --destructive-foreground: #ffffff;
+        --border: rgba(27, 21, 33, 0.14);
+        --input: rgba(27, 21, 33, 0.14);
+        --ring: #ea580c;
+        --radius: 14px;
       }
       *,
       *::before,
@@ -96,9 +140,9 @@
         margin: 0;
         background: var(--hd-paper-0);
         background-image:
-          radial-gradient(1200px 720px at 88% -12%, rgba(201, 168, 106, 0.16), transparent 62%),
-          radial-gradient(950px 640px at -10% 18%, rgba(120, 118, 190, 0.1), transparent 58%),
-          radial-gradient(900px 900px at 50% 115%, rgba(201, 168, 106, 0.06), transparent 60%);
+          radial-gradient(1200px 720px at 88% -12%, rgba(249, 115, 22, 0.16), transparent 62%),
+          radial-gradient(950px 640px at -10% 18%, rgba(154, 52, 18, 0.1), transparent 58%),
+          radial-gradient(900px 900px at 50% 115%, rgba(249, 115, 22, 0.06), transparent 60%);
         background-attachment: fixed;
         color: var(--hd-ink-900);
         font-family: "Manrope", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
@@ -107,16 +151,16 @@
       }
       [data-theme="light"] body {
         background-image:
-          radial-gradient(1200px 720px at 88% -12%, rgba(201, 168, 106, 0.22), transparent 62%),
-          radial-gradient(950px 640px at -10% 18%, rgba(120, 118, 190, 0.08), transparent 58%);
+          radial-gradient(1200px 720px at 88% -12%, rgba(249, 115, 22, 0.2), transparent 62%),
+          radial-gradient(950px 640px at -10% 18%, rgba(154, 52, 18, 0.08), transparent 58%);
       }
       :focus-visible {
-        outline: 2px solid var(--hd-yellow);
+        outline: 2px solid var(--ring);
         outline-offset: 3px;
       }
       ::selection {
-        background: var(--hd-yellow);
-        color: #14100a;
+        background: var(--ring);
+        color: #ffffff;
       }
       h1,
       h2,

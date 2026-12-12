@@ -1,16 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button, font } from "@resort/ui";
+import { Input, Label, ShadcnButton } from "@resort/ui";
 
 import { centsToDollarInput } from "../lib/format.js";
 import type { LimitsInput, PlayLimits } from "../lib/limits.js";
-import {
-  errorTextStyle,
-  hintStyle,
-  inputStyle,
-  labelStyle,
-  palette,
-  subtitleStyle,
-} from "../theme.js";
+import { errorTextStyle, hintStyle, palette, sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
 
 type CapParse = { cents: number | null; error: string | null };
 type MinutesParse = { minutes: number | null; error: string | null };
@@ -82,7 +75,7 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
 
   return (
     <form
-      style={{ display: "grid", gap: 14, margin: 0 }}
+      style={{ display: "grid", gap: 16, margin: 0 }}
       onSubmit={(event) => {
         event.preventDefault();
         setAttempted(true);
@@ -94,24 +87,11 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
       aria-labelledby="limits-form-heading"
     >
       <div>
-        <h3
-          id="limits-form-heading"
-          style={{
-            margin: 0,
-            fontFamily: font.display,
-            fontSize: 18,
-            lineHeight: 1.2,
-            letterSpacing: "-0.02em",
-            fontWeight: 600,
-            fontStyle: "normal",
-            color: palette.ink,
-          }}
-        >
-          Your group-wide limits
+        <p style={sectionLabelStyle}>Play limits</p>
+        <h3 id="limits-form-heading" style={{ ...titleStyle, fontSize: 20, marginTop: 4 }}>
+          Group-wide limits
         </h3>
-        <p style={{ ...subtitleStyle, marginTop: 4, fontSize: 13 }}>
-          Both fields are optional; blank clears that control.
-        </p>
+        <p style={{ ...subtitleStyle, marginTop: 4, fontSize: 13 }}>Blank clears a limit.</p>
       </div>
 
       <div
@@ -122,10 +102,10 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
         }}
       >
         <div>
-          <label style={labelStyle} htmlFor="limits-daily-cap">
+          <Label htmlFor="limits-daily-cap" style={{ display: "block", marginBottom: 6 }}>
             Daily cap (USD)
-          </label>
-          <input
+          </Label>
+          <Input
             id="limits-daily-cap"
             name="dailyCap"
             type="text"
@@ -137,13 +117,10 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
             onBlur={() => setCapTouched(true)}
             aria-invalid={showCapError}
             aria-describedby="limits-daily-cap-hint limits-daily-cap-error"
-            style={{
-              ...inputStyle,
-              borderColor: showCapError ? palette.red : palette.lineSoft,
-            }}
+            style={showCapError ? { borderColor: palette.red } : undefined}
           />
           <p id="limits-daily-cap-hint" style={{ ...hintStyle, marginTop: 6 }}>
-            Blank clears the cap. A $0 cap blocks top-ups immediately.
+            Blank clears the cap. $0 blocks top-ups.
           </p>
           {showCapError ? (
             <p id="limits-daily-cap-error" style={errorTextStyle} role="alert">
@@ -153,10 +130,10 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
         </div>
 
         <div>
-          <label style={labelStyle} htmlFor="limits-session-minutes">
+          <Label htmlFor="limits-session-minutes" style={{ display: "block", marginBottom: 6 }}>
             Session limit (minutes)
-          </label>
-          <input
+          </Label>
+          <Input
             id="limits-session-minutes"
             name="sessionLimitMinutes"
             type="text"
@@ -168,13 +145,10 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
             onBlur={() => setMinutesTouched(true)}
             aria-invalid={showMinutesError}
             aria-describedby="limits-session-minutes-hint limits-session-minutes-error"
-            style={{
-              ...inputStyle,
-              borderColor: showMinutesError ? palette.red : palette.lineSoft,
-            }}
+            style={showMinutesError ? { borderColor: palette.red } : undefined}
           />
           <p id="limits-session-minutes-hint" style={{ ...hintStyle, marginTop: 6 }}>
-            Blank turns the timer off. Up to 1,440 minutes.
+            Blank turns the timer off. Max 1,440 minutes.
           </p>
           {showMinutesError ? (
             <p id="limits-session-minutes-error" style={errorTextStyle} role="alert">
@@ -184,31 +158,20 @@ export function LimitsForm({ limits, saving, onSave, onCancel }: LimitsFormProps
         </div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <Button type="submit" variant="primary" disabled={!canSave}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+        <ShadcnButton type="submit" variant="primary" disabled={!canSave}>
           {saving ? "Saving…" : "Save changes"}
-        </Button>
+        </ShadcnButton>
         {onCancel ? (
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
+          <ShadcnButton type="button" variant="ghost" onClick={onCancel} disabled={saving}>
             Cancel
-          </Button>
+          </ShadcnButton>
         ) : null}
-        <span style={{ ...hintStyle, flex: "1 1 100%" }}>
-          Changes apply at every property once saved.
-        </span>
       </div>
 
       {limits.locked ? (
         <p style={{ ...hintStyle, color: palette.ink }}>
-          The account is locked server-side. Raising the cap updates the limit but does not clear
-          the lock; top-ups stay blocked until support resets it.
+          Account locked. Raising the cap does not clear it.
         </p>
       ) : null}
     </form>

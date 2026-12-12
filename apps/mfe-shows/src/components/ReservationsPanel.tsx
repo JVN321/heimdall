@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Button, Card, Pill, color, font, type PillTone } from "@resort/ui";
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  ShadcnButton,
+  ShadcnCard,
+  color,
+  font,
+} from "@resort/ui";
+import type { BadgeProps } from "@resort/ui";
 
 import type { Reservation, ReservationStatus } from "../lib/api.js";
 import {
@@ -22,10 +31,10 @@ type ReservationsPanelProps = {
   titleFor: (reservation: Reservation) => string;
 };
 
-const STATUS_META: Record<ReservationStatus, { label: string; tone: PillTone }> = {
+const STATUS_META: Record<ReservationStatus, { label: string; tone: BadgeProps["variant"] }> = {
   HELD: { label: "Held", tone: "yellow" },
-  CONFIRMED: { label: "Confirmed", tone: "green" },
-  CHECKED_IN: { label: "Checked in", tone: "green" },
+  CONFIRMED: { label: "Confirmed", tone: "success" },
+  CHECKED_IN: { label: "Checked in", tone: "success" },
   CANCELLED: { label: "Cancelled", tone: "quiet" },
 };
 
@@ -51,14 +60,14 @@ function ReservationRow({
       style={{
         listStyle: "none",
         display: "grid",
-        gap: 3,
+        gap: 4,
         padding: "12px 0",
         borderBottom: `1px solid ${color.lineSoft}`,
         opacity: cancelled ? 0.6 : 1,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Pill tone={status.tone}>{status.label}</Pill>
+        <Badge variant={status.tone}>{status.label}</Badge>
         <span
           className="hd-tabular"
           style={{ marginLeft: "auto", fontSize: 11.5, color: color.ink400 }}
@@ -79,25 +88,22 @@ function ReservationRow({
         {title}
       </p>
 
-      <p style={{ ...mutedTextStyle }}>
-        {formatSeats(reservation.seats)} · {formatMoney(reservation.amountCents)}
+      <p style={{ ...mutedTextStyle, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <span className="hd-tabular">
+          {formatSeats(reservation.seats)} · {formatMoney(reservation.amountCents)}
+        </span>
         {points != null ? (
-          <>
-            {" · "}
-            <span
-              className="hd-tabular"
-              style={{ color: reservation.status === "CHECKED_IN" ? color.green : color.ink600 }}
-            >
-              {reservation.status === "CHECKED_IN" ? "earned" : "quoted"}{" "}
-              {formatPoints(points)} pts
-            </span>
-          </>
+          <span
+            className="hd-tabular"
+            style={{ color: reservation.status === "CHECKED_IN" ? color.green : color.ink600 }}
+          >
+            {reservation.status === "CHECKED_IN" ? "earned" : "quoted"} {formatPoints(points)} pts
+          </span>
         ) : null}
         {reservation.earnMultiplierBps > 10_000 ? (
-          <>
-            {" "}
-            <Pill tone="ink">×{formatMultiplier(reservation.earnMultiplierBps)}</Pill>
-          </>
+          <Badge variant="orange" className="hd-ui-pill">
+            ×{formatMultiplier(reservation.earnMultiplierBps)}
+          </Badge>
         ) : null}
       </p>
 
@@ -111,22 +117,27 @@ function ReservationRow({
         confirming ? (
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingTop: 4 }}>
             <span style={{ fontSize: 12, color: color.red }}>Cancel this booking?</span>
-            <Button
+            <ShadcnButton
               type="button"
-              variant="danger"
+              variant="destructive"
               size="sm"
               onClick={() => onCancel(reservation.id)}
               disabled={cancelling}
             >
               {cancelling ? "Cancelling…" : "Confirm cancel"}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            </ShadcnButton>
+            <ShadcnButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirming(false)}
+            >
               Keep booking
-            </Button>
+            </ShadcnButton>
           </div>
         ) : (
           <div style={{ display: "flex", paddingTop: 2 }}>
-            <Button
+            <ShadcnButton
               type="button"
               variant="ghost"
               size="sm"
@@ -134,7 +145,7 @@ function ReservationRow({
               style={{ marginLeft: "auto" }}
             >
               Cancel booking
-            </Button>
+            </ShadcnButton>
           </div>
         )
       ) : null}
@@ -171,33 +182,30 @@ export function ReservationsPanel({
       </div>
 
       {errorMessage ? (
-        <Card
-          tone="red"
-          raised={false}
-          padding={12}
-          role="alert"
-          style={{
-            marginTop: 8,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          <span style={{ fontSize: 12.5, lineHeight: 1.4 }}>{errorMessage}</span>
-          <Button type="button" variant="ghost" size="sm" onClick={onRetry} disabled={isRetrying}>
+        <Alert style={{ marginTop: 8 }}>
+          <div className="hd-ui-alert-body" style={{ flex: 1 }}>
+            <AlertDescription>{errorMessage}</AlertDescription>
+          </div>
+          <ShadcnButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            disabled={isRetrying}
+          >
             {isRetrying ? "Retrying…" : "Retry"}
-          </Button>
-        </Card>
+          </ShadcnButton>
+        </Alert>
       ) : null}
 
       {isLoading ? (
         <p style={{ ...mutedTextStyle, marginTop: 8 }}>Loading your bookings…</p>
       ) : reservations.length === 0 ? (
-        <p style={{ ...mutedTextStyle, marginTop: 8 }}>
-          No bookings yet. Book a seat above and the pass lands here.
-        </p>
+        <ShadcnCard style={{ marginTop: 8, padding: 16 }}>
+          <p style={{ ...mutedTextStyle, margin: 0 }}>
+            No bookings yet. Book a seat above and the pass lands here.
+          </p>
+        </ShadcnCard>
       ) : (
         <ul style={{ margin: "6px 0 0", padding: 0 }}>
           {reservations.map((reservation) => (
