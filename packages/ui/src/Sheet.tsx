@@ -61,7 +61,9 @@ export function Sheet({
           inset: 0,
           border: "none",
           padding: 0,
-          background: "rgba(20, 17, 13, 0.42)",
+          background: "var(--hd-scrim)",
+          backdropFilter: "blur(10px)",
+          WebkitBackdropFilter: "blur(10px)",
           cursor: "pointer",
         }}
       />
@@ -79,11 +81,14 @@ export function Sheet({
           maxHeight: "88vh",
           overflowY: "auto",
           boxSizing: "border-box",
-          border: `2px solid ${color.line}`,
+          border: `1px solid ${color.line}`,
           borderBottom: "none",
-          background: color.paper2,
+          borderRadius: "24px 24px 0 0",
+          background: "var(--hd-sheet-bg)",
+          backdropFilter: "blur(28px) saturate(150%)",
+          WebkitBackdropFilter: "blur(28px) saturate(150%)",
           boxShadow: shadow.raised,
-          padding: "10px 16px 20px",
+          padding: "10px 18px 22px",
           color: color.ink900,
           outline: "none",
         }}
@@ -93,7 +98,8 @@ export function Sheet({
           style={{
             width: 44,
             height: 4,
-            margin: "0 auto 10px",
+            margin: "0 auto 12px",
+            borderRadius: 999,
             background: color.lineSoft,
           }}
         />
@@ -128,9 +134,9 @@ export function Sheet({
               justifyContent: "center",
               width: 48,
               height: 48,
-              border: `2px solid ${color.line}`,
-              borderRadius: 2,
-              background: color.paper0,
+              border: `1px solid ${color.lineSoft}`,
+              borderRadius: 14,
+              background: "var(--hd-glass)",
               color: color.ink900,
               cursor: "pointer",
               flexShrink: 0,

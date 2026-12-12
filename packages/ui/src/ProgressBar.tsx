@@ -57,17 +57,24 @@ export function ProgressBar({
         aria-label={label}
         style={{
           height,
-          border: `1px solid ${color.line}`,
-          background: color.paper1,
+          border: `1px solid ${color.lineSoft}`,
+          borderRadius: 999,
+          background: "var(--hd-glass)",
           overflow: "hidden",
+          boxShadow: "inset 0 1px 2px rgba(0,0,0,0.35)",
         }}
       >
         <div
           style={{
             width: `${clamped * 100}%`,
             height: "100%",
-            background: toneColor,
-            transition: "width 240ms cubic-bezier(0.2, 0, 0, 1)",
+            borderRadius: 999,
+            background:
+              tone === "yellow"
+                ? "linear-gradient(90deg, var(--hd-gold-bright), var(--hd-yellow))"
+                : toneColor,
+            boxShadow: `0 0 14px ${toneColor}`,
+            transition: "width 260ms cubic-bezier(0.2, 0, 0, 1)",
           }}
         />
       </div>

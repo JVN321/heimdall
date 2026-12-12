@@ -19,6 +19,7 @@ export {
   border,
   color,
   font,
+  glass,
   lightPalette,
   palette,
   radius,
@@ -29,3 +30,18 @@ export {
   typeScale as type,
   type ThemeMode,
 } from "./tokens.js";
+export {
+  TRANSPORT_EVENT,
+  apiUrl,
+  authHeaders,
+  clearSessionToken,
+  eventsUrl,
+  getApiBase,
+  getEventsBase,
+  getSessionToken,
+  isNativeApp,
+  setRuntimeApiBase,
+  setSessionToken,
+  usesBearerTransport,
+  type NativeBridgeLike,
+} from "./runtime.js";

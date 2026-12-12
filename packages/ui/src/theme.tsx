@@ -7,11 +7,6 @@ import { Icon } from "./Icon.js";
 export const THEME_STORAGE_KEY = "heimdall.theme";
 const THEME_EVENT = "heimdall:theme";
 
-function systemTheme(): ThemeMode {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 export function readStoredTheme(): ThemeMode | null {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -21,16 +16,16 @@ export function readStoredTheme(): ThemeMode | null {
   }
 }
 
-/** The theme that should be active: explicit choice, then OS, then light. */
+/** The theme that should be active: explicit choice, then Luxury Noir. */
 export function resolveTheme(): ThemeMode {
-  return readStoredTheme() ?? systemTheme();
+  return readStoredTheme() ?? "dark";
 }
 
 function applyTheme(mode: ThemeMode): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", mode === "dark" ? "#14110D" : "#FBF8F2");
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#08080B" : "#F5F0E8");
 }
 
 /** Apply the resolved theme before React paints (call from main.tsx). */
@@ -108,12 +103,14 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         width: compact ? 44 : 48,
         height: compact ? 44 : 48,
         padding: 0,
-        border: `2px solid ${color.line}`,
-        borderRadius: 2,
-        background: color.paper2,
+        border: `1px solid ${color.lineSoft}`,
+        borderRadius: 14,
+        background: "var(--hd-glass)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
         color: color.ink900,
         cursor: "pointer",
-        boxShadow: `2px 2px 0 ${color.line}`,
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
       }}
     >
       <Icon name={mode === "light" ? "moon" : "sun"} size={20} />

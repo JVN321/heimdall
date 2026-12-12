@@ -1,11 +1,11 @@
-import { color } from "./tokens.js";
+import { color, font } from "./tokens.js";
 
 /**
  * "The Gate" — the Heimdall mark.
  *
- * Two uprights are the gateposts, the lintel joins them, and the red eye is the
- * watchman. Colour comes from theme tokens so the mark inverts with the theme;
- * the eye is always signal red. See docs/12 §3.
+ * Two uprights are the gateposts, the lintel joins them, and the amber eye is
+ * the watchman. Champagne gold on noir replaces the Bauhaus primaries; the eye
+ * stays a warm signal so the mark still reads as a watcher.
  */
 export function BrandMark({
   size = 32,
@@ -28,12 +28,22 @@ export function BrandMark({
     >
       <title>{title}</title>
       {withKeyline ? (
-        <rect x="1" y="1" width="62" height="62" fill="none" stroke={color.line} strokeWidth="2" />
+        <rect
+          x="1"
+          y="1"
+          width="62"
+          height="62"
+          rx="14"
+          fill="none"
+          stroke={color.lineSoft}
+          strokeWidth="1"
+        />
       ) : null}
-      <rect x="8" y="12" width="11" height="40" fill={color.blue} />
-      <rect x="45" y="12" width="11" height="40" fill={color.ink900} />
-      <rect x="19" y="27" width="26" height="11" fill={color.ink900} />
+      <rect x="8" y="12" width="11" height="40" rx="3" fill={color.gold} />
+      <rect x="45" y="12" width="11" height="40" rx="3" fill={color.ink900} />
+      <rect x="19" y="27" width="26" height="11" rx="2.5" fill={color.ink900} />
       <circle cx="38" cy="17" r="6" fill={color.red} />
+      <circle cx="38" cy="17" r="2.4" fill="#14100A" opacity="0.55" />
     </svg>
   );
 }
@@ -42,10 +52,10 @@ export function Wordmark({ size = 22 }: { size?: number }) {
   return (
     <span
       style={{
-        fontFamily: '"Space Grotesk", "Inter", Arial, sans-serif',
+        fontFamily: font.display,
         fontSize: size,
-        fontWeight: 700,
-        letterSpacing: "-0.02em",
+        fontWeight: 600,
+        letterSpacing: "0.16em",
         lineHeight: 1,
         color: color.ink900,
       }}

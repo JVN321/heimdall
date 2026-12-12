@@ -1,4 +1,4 @@
-import { color, radius, shadow } from "./tokens.js";
+import { color, radius } from "./tokens.js";
 
 export type SegmentOption<T extends string> = { id: T; label: string; count?: number };
 
@@ -20,10 +20,14 @@ export function Segmented<T extends string>({
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${options.length}, 1fr)`,
-        border: `2px solid ${color.line}`,
+        border: `1px solid ${color.lineSoft}`,
         borderRadius: radius.card,
         overflow: "hidden",
-        background: color.paper1,
+        background: "var(--hd-glass)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
+        padding: 4,
+        gap: 4,
       }}
     >
       {options.map((option) => {
@@ -40,18 +44,20 @@ export function Segmented<T extends string>({
               alignItems: "center",
               justifyContent: "center",
               gap: 6,
-              minHeight: 48,
+              minHeight: 44,
               padding: "0 10px",
               border: "none",
-              background: active ? color.ink900 : "transparent",
-              color: active ? color.paper0 : color.ink900,
+              borderRadius: radius.soft,
+              background: active
+                ? "linear-gradient(135deg, var(--hd-gold-bright), var(--hd-yellow) 60%)"
+                : "transparent",
+              color: active ? "#14100A" : color.ink600,
               fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 700,
               letterSpacing: "0.02em",
               cursor: "pointer",
-              boxShadow: active ? shadow.none : "none",
-              transition: "background 120ms",
+              transition: "background 140ms, color 140ms",
             }}
           >
             {option.label}
@@ -60,10 +66,10 @@ export function Segmented<T extends string>({
                 className="hd-tabular"
                 style={{
                   fontSize: 10,
-                  padding: "1px 5px",
+                  padding: "1px 6px",
                   borderRadius: radius.pill,
-                  border: `1px solid ${active ? color.paper0 : color.lineSoft}`,
-                  color: active ? color.paper0 : color.ink600,
+                  border: `1px solid ${active ? "rgba(20,16,10,0.28)" : color.lineSoft}`,
+                  color: active ? "#14100A" : color.ink600,
                 }}
               >
                 {option.count}
