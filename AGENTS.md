@@ -48,6 +48,8 @@ pnpm gate:0 / gate:p1 / gate:p4      # phase gates
 pnpm stack:up / stack:down           # local stack (logs in .run/logs)
 pnpm smoke:api / smoke:ui            # API + headless-Chrome E2E
 pnpm test:all                        # gates + unit + stack + API + UI
+pnpm verify:wiring                   # cookie + bearer + CORS + remotes (14 checks)
+pnpm diagram:arch                    # regenerate the Excalidraw architecture map
 
 ```
 

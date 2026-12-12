@@ -167,6 +167,9 @@ pnpm --filter @resort/mfe-limits dev
 | GraphQL `PERSISTED_QUERY_NOT_FOUND` | only when `PERSISTED_QUERIES=strict`; leave it unset for the demo. |
 | Seed data looks mutated | `pnpm db:reset && pnpm db:seed` (tests and smoke bookings mutate the demo DB). |
 | APK build fails on JDK/SDK | export `JAVA_HOME=/home/jvn/.jdks/jdk-21` and `ANDROID_HOME=/home/jvn/Android/Sdk`; `android/local.properties` must point at the SDK. |
+| Bundled APK shows "Cannot reach the resort server" | the host stack is not reachable from the emulator. Check `curl localhost:4001/healthz`, then Account → Connection → `http://10.0.2.2:4001` → Test connection. A physical device needs the host's LAN address. |
+| APK signs in but every query is unauthorized | the stored bearer token belongs to another origin/base. Account → Connection → Apply & reload clears it and forces a fresh `loginWithToken`. |
+| Browser GraphQL works but APK gets a CORS error | restart `bff-web` after pulling; CORS reflects the caller origin and allows `authorization` + `idempotency-key`. `node scripts/verify-wiring.mjs` proves the preflight. |
 
 Logs: `.run/logs/*.log` (apps), `docker compose logs <service>` (infra).
 
@@ -176,9 +179,10 @@ Logs: `.run/logs/*.log` (apps), `docker compose logs <service>` (infra).
 
 Two modes were verified on the `Medium_Phone` AVD (Android 17, x86_64).
 
-**A. Bundled APK (offline-capable shell).** No host server is reachable from the WebView, so the
-app launches, renders Heimdall, and shows "Heimdall is offline" with a retry. This proves packaging
-and branding, not the API.
+**A. Bundled APK with a real transport (default).** The APK ships the shell + three remotes and
+now talks to the host BFF directly: the runtime resolver defaults to `http://10.0.2.2:4001`
+(emulator alias for the host) and derives SSE on `:4010`. Sign-in uses `loginWithToken` and an
+`Authorization: Bearer` header, so no cookie/same-origin requirement. The host stack must be up.
 
 ```bash
 export JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk
@@ -186,8 +190,12 @@ pnpm --filter @resort/mobile run build:android
 adb -s emulator-5554 install -r apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**B. Live dev APK (full UI + API).** Loads the host shell in the WebView; cookies and MF2 remotes
-stay same-origin.
+On a physical device, open **Account → Connection**, set the host LAN origin
+(`http://192.168.x.x:4001`), tap **Apply & reload**, then sign in. The probe runs a real
+`{ properties { id name } }` query and reports the HTTP status it observed.
+
+**B. Live dev APK (loads the shell from the host).** Useful when iterating on the UI without
+rebuilding `www`; cookies and MF2 remotes stay same-origin with the dev server.
 
 ```bash
 pnpm stack:up
@@ -218,10 +226,9 @@ virtual camera — the camera preview proves the permission and `getUserMedia` p
 of a printed pass.
 
 **Native camera bridge (automatic).** `assemble-www.mjs` copies
-`apps/mobile-capacitor/scripts/native-bridge.js` into `www/` and injects it into the shell's
-`index.html`, so the APK has `window.HeimdallNative.scanQr()` at boot. It is a no-op in a browser
-and outside Capacitor. The typed `installNativeBridge()` export remains for any future custom
-bootstrap, but the assembled APK does not need an extra call.
+`apps/web-shell/public/native-bridge.js` into `www/` and injects it into the shell's
+`index.html`, so the APK has `window.HeimdallNative.scanQr()` and the runtime transport helpers at
+boot. It is a no-op in a browser and outside Capacitor.
 
 Without the bridge the Desk falls back to the `<input type="file" capture>` still capture, which
 works in the APK today. To verify camera scanning end-to-end on the emulator (mode B above): sign

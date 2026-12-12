@@ -29,8 +29,8 @@ flowchart LR
 
     subgraph BFFs["Client-Tailored BFFs (Hono on Node 26)"]
         direction TB
-        BW["apps/bff-web (:4001) - Cookie + CSRF, GraphQL (Yoga + Pothos + DataLoader + Persisted Queries), SSE /events"]
-        BM["apps/bff-mobile (:4002) - Bearer Token, REST + OpenAPI 3.1 + Scalar /docs, Delta Sync + Staff QR"]
+        BW["apps/bff-web (:4001) - GraphQL (Yoga + Pothos + DataLoader) - cookie for web, bearer for native - CORS"]
+        BM["apps/bff-mobile (:4002) - REST + OpenAPI 3.1 + Scalar /docs, Delta Sync + Staff QR"]
     end
 
     subgraph Core["Shared Backend Core (packages/core)"]
@@ -62,8 +62,9 @@ flowchart LR
         SOAP["apps/legacy-soap (:8090 Java 21 JAX-WS Cage Mainframe)"]
     end
 
-    Web -- "GraphQL + SSE" --> BW
-    Mob -- "REST /api/v1 + Bearer" --> BM
+    Web -- "GraphQL + session cookie" --> BW
+    Mob -- "GraphQL + bearer / REST" --> BW
+    Mob -. "REST /api/v1" .-> BM
     BW --> Svc
     BM --> Svc
 
@@ -84,6 +85,10 @@ flowchart LR
     W_MG -. "OTLP" .-> LGTM
     W_SSE -. "OTLP" .-> LGTM
 ```
+
+> **Simplified editable diagram:** [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw)
+> (rendered preview: [`heimdall-architecture.svg`](./docs/diagrams/heimdall-architecture.svg)).
+> Regenerate with `node scripts/gen-architecture-diagram.mjs`.
 
 ---
 
@@ -247,7 +252,7 @@ flowchart LR
   * `apps/mfe-shows` (`:3002`): Shows, dining & cabanas, booking **with earn preview + boost badge**, offline QR pass + Staff QR Camera Check-In (`role === 'STAFF' | 'ADMIN'`).
   * `apps/mfe-limits` (`:3003`): Daily spend cap, session timer, wallet top-up, self-lock + Admin compliance force-lock.
   * **Strict rules:** Remotes never import each other (enforced by `dependency-cruiser`); `react`, `react-dom`, and `@tanstack/react-query` are MF2 singletons. For offline Capacitor APKs, remote `dist/` bundles copy cleanly under `web-shell/dist/remotes/*`.
-  * **Surface layer (2026-12-12):** light-first Bauhaus design language in `docs/12-DESIGN-LANGUAGE.md`; semantic CSS custom properties + primitives live in `packages/ui` (`tokens.ts`, `theme.tsx`, `Icon.tsx`, `BrandMark.tsx`). Two frontend deps only: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView); both MIT, no native plugins.
+  * **Surface layer (2026-12-12):** Luxury Noir + glassmorphism in `docs/16-LUXURY-NOIR-DESIGN.md`; semantic CSS custom properties + primitives live in `packages/ui` (`tokens.ts`, `theme.tsx`, `Icon.tsx`, `BrandMark.tsx`). Two frontend deps only: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView); both MIT, no native plugins.
 * **BFF Tier (`Hono 4` on Node 26):**
   * **Two thin client-tailored BFFs** over one shared domain package (`packages/core`) so zero business logic is duplicated:
     * `apps/bff-web` (`:4001`): Cookie (`HttpOnly; SameSite=Lax`) + CSRF auth, GraphQL aggregation, SSE `/events`.
@@ -603,13 +608,20 @@ Invariants enforced in the database and/or services:
 **GraphQL (`bff-web`)** — queries: `me`, `wallet`, `ledger(limit)`, `properties`, `shows(propertyId)`,
 `perks(propertyId)`, `earnPreview(propertyId, category, amountCents)`, `reservations`, `limits`,
 `team(propertyId?)`.
-Mutations: `login`, `logout`, `signUp(email, password, displayName)`, `bookShow`, `cancelReservation`,
+Mutations: `login`, `loginWithToken`, `logout`, `signUp(email, password, displayName)`,
+`signUpWithToken`, `bookShow`, `cancelReservation`,
 `checkInReservation(id, passToken?)`, `redeemPerk`, `setLimits`, `simulateSpend`, `setOccupancy`,
 `createTeamMember(email, password, displayName, role, propertyId)`,
 `setTeamMemberActive(accountId, active)`, `createVenue(propertyId, title, kind, startsAt, capacity, priceCents)`.
 Errors carry `extensions.code` (`sold_out`, `insufficient_points`, `not_found`, `invalid_state`,
 `unauthorized`, `forbidden`, `pass_invalid`, `pass_expired`). Persisted queries: 4 registered
 operations; strict mode off by default.
+
+`loginWithToken` / `signUpWithToken` return `AuthSession { token, account }` and are the native
+path: the bundled Android WebView is a different origin (`https://localhost`) so the HttpOnly
+cookie is not sent. The same signed session token is accepted from `Authorization: Bearer` and
+from the cookie; role and property scope are always re-read from Postgres. `/graphql` reflects
+the caller origin in CORS and allows `Authorization` + `Idempotency-Key`.
 
 `signUp` always creates a `GUEST` in the demo group with an empty wallet and an `account.created`
 outbox row. `team` is admin-only and property-scoped for `PROPERTY_ADMIN`; `createTeamMember`
@@ -685,16 +697,19 @@ PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/
 7. `legacy-soap` is a JDK HttpServer stub; JAX-WS + the anti-corruption adapter land in P7.
 8. Observability is partial: OTel package + `otel-lgtm` profile exist; wiring/alerts land in P8.
 9. Security workflows are deferred until the prototype freeze (P9), per build request.
-10. The APK uses relative `/graphql`; emulator/device needs a `server.url` or API base.
-    The web demo is unaffected; the APK is built and brand-correct.
+10. **Resolved (Luxury Noir wave):** the bundled APK no longer depends on `server.url`. The
+    runtime resolver (`packages/ui/src/runtime.ts`) defaults to `http://10.0.2.2:4001` on a
+    bundled emulator, derives SSE on `:4010`, and uses `loginWithToken` + `Authorization:
+    Bearer`. A physical device sets its LAN origin in Account → Connection. Mixed content and
+    cleartext are allowed in the demo manifest for that emulator path only.
 11. Product brand is **Heimdall**; internal scope `@resort/*`, DB `resort`, app id
     `com.resort.rewards` are retained deliberately (cosmetic rename deferred).
 12. Accounts can be created (public sign-up + admin team creation) but there is no password-reset
     or profile-edit flow, and venues/team rows are create + suspend only (no edit/delete UI).
 13. The APK's native bridge is served by the shell and injected into `www`, so live and bundled
-    modes both expose `window.HeimdallNative`. The bundled APK still has no BFF of its own; use
-    `CAP_SERVER_URL` or `HEIMDALL_APK_LIVE=1` for a functional API. The API-base field is a probe,
-    not a transport override.
+    modes both expose `window.HeimdallNative`. The bundled APK now has a real transport path
+    (runtime API base + bearer session); UI state that depends on a reachable BFF still needs
+    the host stack running, which is expected for a demo.
 
 ### 8.7 Commands that reproduce the demo
 
@@ -711,18 +726,36 @@ pnpm --filter @resort/mfe-limits dev
 
 Demo users (password `demo1234`): `guest@demo.resort`, `staff@demo.resort`, `admin@demo.resort`.
 
-### 8.8 Design system as built (R-ladder)
+### 8.8 Design system as built (Luxury Noir)
 
 | Concern | Where | Notes |
 | --- | --- | --- |
-| Tokens | `packages/ui/src/tokens.ts` | 5 neutrals + 4 primaries; CSS vars for light/dark; `typeScale`, `space`, `radius`, `border`, `shadow` |
-| Theme | `packages/ui/src/theme.tsx` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; `data-theme` on `<html>`; persisted at `heimdall.theme`; OS fallback |
-| Mark | `packages/ui/src/BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | "The Gate": two uprights + lintel + red eye |
-| Sketch icons | `packages/ui/src/Icon.tsx` | 24px grid, 1.75px stroke, 20 names |
-| Primitives | `packages/ui/src/{Button,Card,ProgressBar,Segmented,Sheet}.tsx` | 2px borders, 0–2px radii, hard shadows, 48px targets |
-| Shell | `apps/web-shell/src/shell/{Shell,nav}.tsx`, `components/{AppBar,TabBar,AccountSheet}.tsx`, `screens/HomeScreen.tsx` | 5-tab mobile nav (role-aware), desktop rail, summary Home, account/property sheet, theme toggle |
-| MFE surfaces | `apps/mfe-*/` | Wallet / Book / Limits re-cut for above-the-fold action; design doc §10.2 |
-| Pass | `apps/mfe-shows/src/lib/qr.ts`, `components/PassMatrix.tsx`, `StaffCheckIn.tsx` | real QR + signed one-time token + scan (BarcodeDetector → still-frame jsQR → manual) |
+| Tokens | `packages/ui/src/tokens.ts` | Noir surfaces, champagne gold, signal red/green/blue; CSS vars; dark is `:root`, light is `[data-theme="light"]` ("Ivory"); `glass`, `radius` (18/24), soft shadows |
+| Theme | `packages/ui/src/theme.tsx` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; defaults to Noir; persisted at `heimdall.theme` |
+| Mark | `packages/ui/src/BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | "The Gate": gold upright, ivory lintel, amber eye |
+| Icons | `packages/ui/src/Icon.tsx` | 24px grid, 1.75px stroke, 20 names |
+| Primitives | `packages/ui/src/{Button,Card,ProgressBar,Segmented,Sheet}.tsx` | gold-gradient primary, frosted glass surfaces, 18 px cards, 24 px sheets |
+| Runtime transport | `packages/ui/src/runtime.ts` | API base (stored → native bridge → emulator default), derived SSE base, bearer token |
+| Shell | `apps/web-shell/src/shell/{Shell,nav,theme}.ts(x)`, `components/{AppBar,TabBar,AccountSheet}.tsx`, `screens/HomeScreen.tsx` | floating glass dock, glass app bar, desktop rail, summary Home, account/property sheet |
+| MFE surfaces | `apps/mfe-*/` | Wallet / Book / Limits re-cut; `docs/16-LUXURY-NOIR-DESIGN.md` |
+| Pass | `apps/mfe-shows/src/lib/qr.ts`, `components/PassMatrix.tsx`, `StaffCheckIn.tsx` | real QR on a white quiet zone + signed one-time token + scan |
 
-The design contract is `docs/12-DESIGN-LANGUAGE.md`; the execution packets are
-`docs/13-REDESIGN-PLAN.md`.
+The design contract is `docs/16-LUXURY-NOIR-DESIGN.md`; the checklist is
+`docs/15-LUXURY-NOIR-REDESIGN.md`. `docs/12-DESIGN-LANGUAGE.md` is retained as history and is
+marked superseded.
+
+### 8.9 Runtime transport (web + native)
+
+| Situation | API base | Auth | SSE |
+| --- | --- | --- | --- |
+| Browser / PWA | `""` (same origin; Rspack proxy → `:4001`) | HttpOnly `session` cookie | `/events` (proxy → `:4010`) |
+| Live APK (`CAP_SERVER_URL`) | `""` (loaded from the dev server) | cookie | `/events` on that origin |
+| Bundled APK, emulator | `http://10.0.2.2:4001` (default) | `Authorization: Bearer` from `loginWithToken` | `http://10.0.2.2:4010/events` |
+| Bundled APK, device | LAN origin set in Account → Connection | bearer | derived `:4010` |
+
+The resolver lives in `packages/ui/src/runtime.ts`; every shell/MFE GraphQL transport calls
+`apiUrl("/graphql")` and adds `authHeaders()`. `setRuntimeApiBase()` persists the override and
+clears the derived SSE base so the pair cannot drift. `scripts/verify-wiring.mjs` proves both
+paths against the live stack. **Demo caveat:** the native bearer token lives in `localStorage`
+because a cross-site cookie is not sent from the bundled WebView; a production build would keep
+it in the Android Keystore and use a short-lived refresh token.

@@ -30,6 +30,7 @@ Design and as-built architecture: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 | Admin occupancy override → live boost badge via SSE | ✅ |
 | CDC: outbox → Debezium → Redpanda → cache invalidation, Mongo log, SSE, DLQ | ✅ |
 | Android APK with the camera bridge and biometric prompt wired | ✅ 15.5 MB, app name Heimdall |
+| Bundled APK transport: runtime API base + bearer session + CORS (no dev server required) | ✅ `loginWithToken` + `verify-wiring` |
 | PWA manifest + service worker + offline shell | ✅ |
 | Observability, security CI, deck/video | ⏳ see PROGRESS |
 
@@ -75,10 +76,11 @@ pnpm --filter @resort/mfe-limits dev
 Open **http://localhost:3000** and sign in with a demo account.
 Redpanda Console: http://localhost:8080 · API docs: http://localhost:4002/docs.
 
-**Design:** light-first Bauhaus, five-tab phone navigation, a summary Home and a theme switcher.
-The contract is [`docs/12-DESIGN-LANGUAGE.md`](./docs/12-DESIGN-LANGUAGE.md); the execution
-packets are [`docs/13-REDESIGN-PLAN.md`](./docs/13-REDESIGN-PLAN.md). Phone and desktop captures
-live in `docs/screens/` (`pnpm screens` regenerates them).
+**Design:** Luxury Noir + glassmorphism — deep charcoal, champagne gold, frosted glass, Sora +
+Manrope, no italics. The contract is [`docs/16-LUXURY-NOIR-DESIGN.md`](./docs/16-LUXURY-NOIR-DESIGN.md);
+the checklist is [`docs/15-LUXURY-NOIR-REDESIGN.md`](./docs/15-LUXURY-NOIR-REDESIGN.md). Phone and
+desktop captures live in `docs/screens/` (`pnpm screens` regenerates them). A simplified editable
+architecture diagram is [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw).
 
 ## Test it
 
@@ -92,6 +94,8 @@ pnpm smoke:features # sign-up → team → venue → top-up → booking → chec
 pnpm test:pass      # QR + signed one-time pass unit tests
 pnpm smoke:pass     # book → QR → staff check-in → replay/tamper proof
 pnpm screens      # phone/desktop captures → docs/screens/
+pnpm verify:wiring # cookie + bearer + CORS + all four demo accounts (14 checks)
+pnpm diagram:arch  # regenerate the simplified Excalidraw architecture map
 ```
 
 Full instructions and troubleshooting: **[RUNBOOK.md](./RUNBOOK.md)**.
@@ -106,6 +110,12 @@ Full instructions and troubleshooting: **[RUNBOOK.md](./RUNBOOK.md)**.
 | 5432 · 27017 · 6379 · 9092 | Postgres · Mongo · Valkey · Kafka API |
 
 Android: `JAVA_HOME=/home/jvn/.jdks/jdk-21 ANDROID_HOME=/home/jvn/Android/Sdk pnpm --filter @resort/mobile run build:android`.
+
+**Bundled APK + backend.** The APK now talks to the BFF without a dev server: on the emulator it
+defaults to `http://10.0.2.2:4001` (SSE `:4010`) and signs in with a bearer token returned by
+`loginWithToken`. On a physical device open **Account → Connection**, set the host's LAN origin
+(e.g. `http://192.168.1.20:4001`), apply and reload. Prove both transports with
+`node scripts/verify-wiring.mjs`.
 
 ---
 
@@ -139,10 +149,13 @@ packages/
 | `AGENTS.md` | build contract + swarm protocol |
 | `PROBLEM_STATEMENT.md` | the brief, verbatim |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phases, lanes, gates |
-| `docs/12-DESIGN-LANGUAGE.md` | **design system**: palette, type, icons, logo, screen specs |
-| `docs/13-REDESIGN-PLAN.md` | redesign lanes R1–R6 + P7/P8 continuation |
+| `docs/15-LUXURY-NOIR-REDESIGN.md` | **current redesign**: lanes, checklist, gates |
+| `docs/16-LUXURY-NOIR-DESIGN.md` | **design system**: Luxury Noir palette, glass recipe, type, motion |
+| `docs/12-DESIGN-LANGUAGE.md` | historical Bauhaus contract (superseded) |
+| `docs/13-REDESIGN-PLAN.md` | historical R1–R6 packets + P7/P8 continuation |
 | `docs/14-FEATURE-COMPLETION-PLAN.md` | sign-up, team management, venue creation, native biometrics |
-| `docs/screens/` | phone/desktop captures, light and dark |
+| `docs/diagrams/heimdall-architecture.excalidraw` | simplified editable architecture (icons + flows) |
+| `docs/screens/` | phone/desktop captures, Noir and Ivory |
 | `docs/state/LOGBOOK.md` | append-only build journal |
 | `docs/01`–`docs/09` | design history (pre-build option space) |
 | `.swarm/plans`, `.swarm/logs` | planner packets and lane logs |

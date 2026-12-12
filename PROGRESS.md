@@ -16,7 +16,7 @@
 | Mobile BFF (REST) | ✅ done | 6 tests, OpenAPI 3.1 + Scalar + ETag |
 | CDC spine | ✅ done | Debezium → Redpanda, 4 workers, smoke 3/3 hops |
 | Web UI (shell + 3 MFEs) | ✅ done | T1–T6a committed, each lane gated |
-| Design language (R0) | ✅ done | light-first Bauhaus tokens, mark, sketch icons, `docs/12-DESIGN-LANGUAGE.md` |
+| Design language (R0) | ✅ historical | light-first Bauhaus tokens, mark, sketch icons — superseded by Noir (`docs/16`), kept in `docs/12` |
 | Shell + Home + tabs (R1) | ✅ done | app bar, 5-tab phone nav, summary Home, theme switcher, account sheet |
 | Wallet / Book / Limits re-cut (R2–R4) | ✅ done | above-the-fold hero + one primary action per screen; 3 lanes gated |
 | QR pass + scan (R5) | ✅ done | real model-2 QR, `hd1:` HMAC token, replay/tamper/cross-property rejected, native bridge injected |
@@ -26,7 +26,9 @@
 | Stored value (F8) | ✅ done | `topUp` with cash balance + `wallet_topups`, limit guard, idempotent replay |
 | Native step-up (F5) | ✅ done | Android `BiometricPrompt` gates limit saves + perk redemption; resume invalidation; connection probe |
 | PWA + final smoke | ✅ done | T7: 8/8 headless checks; manifest + SW served from :3000 |
-| Android wrapper | ✅ final APK + emulator-verified | 15.5 MB bundled; Android 17: login/signup, all tabs, camera, biometric, Manage, SSE |
+| Android wrapper | ✅ final APK + emulator-verified | 15 MB bundled; Android 17: login/signup, all tabs, camera, biometric, Manage, SSE |
+| Luxury Noir redesign | ✅ lanes L0–L4 green | dark-first Champagne-glass system, all shell + MFE screens re-skinned |
+| Native transport | ✅ cookie + bearer verified | bundled APK → BFF via runtime base, `loginWithToken`, CORS; 14/14 wiring checks |
 | Legacy SOAP | 🟡 stub only | JDK SOAP server runs; real JAX-WS + adapter pending |
 | Observability | 🟡 partial | OTel package + `otel-lgtm` profile; traces/dashboards/alerts pending |
 | Security CI | ⏸ deferred by request | CI stub (typecheck/lint/test) only |
@@ -109,11 +111,12 @@ Run everything: `pnpm test:all` (gates → unit → mobile unit → stack up →
 | Admin-console E2E | **9** | ✅ | `pnpm smoke:admin` (needs stack) |
 | API smoke (incl. CDC) | **12** | ✅ | `pnpm smoke:api --cdc` |
 | UI E2E (headless Chrome/CDP) | **27** | ✅ | `pnpm smoke:ui` |
+| Transport wiring (cookie + bearer + CORS) | **14** | ✅ | `node scripts/verify-wiring.mjs` |
 | Mobile `www` assembly | **3** | ✅ | `pnpm --filter @resort/mobile test` |
 | Android APK build | 1 | ✅ | `pnpm --filter @resort/mobile run build:android` |
 | Android emulator (agent-driven) | 8 flows | ✅ | redesign pages + signup + Desk camera + biometric prompt/cancel + manual check-in/replay + Manage on Android 17 |
 
-Per package: core 74 · bff-web 51 · bff-mobile 6 · workers 3 · web-shell 4 · mfe-loyalty 9 ·
+Per package: core 75 · bff-web 51 · bff-mobile 6 · workers 3 · web-shell 4 · mfe-loyalty 9 ·
 mfe-shows 6 · mfe-limits 6 · mobile 3. The admin-console E2E creates one staff member and one
 venue through the real UI; reseed afterwards for a pristine demo.
 
@@ -143,16 +146,23 @@ and desktop (1440×900), light and dark, are in `docs/screens/`.
 4. **No self-lock mutation** — top-ups are real (stored cash, limit-guarded); a member-initiated self-lock is still not exposed. The server lock at the cap is real.
 5. **No admin earn-rate/boost-band editor** — occupancy override is live; rules are read-only.
 6. **Check-in emits two SSE events** (`wallet.credited` + `reservation.checked_in`) → two toasts.
-7. **APK networking** — the bundled APK has no reachable BFF and shows the offline screen. For live emulator testing, build with `CAP_SERVER_URL=http://localhost:3000` and `adb reverse` 3000–3003 (documented in RUNBOOK).
+7. **APK networking (resolved in the Luxury Noir wave)** — the bundled APK now defaults to
+   `http://10.0.2.2:4001` + bearer session and derives SSE on `:4010`. Live `CAP_SERVER_URL` mode
+   still works for UI iteration. A physical device sets its LAN origin in Account → Connection.
+   `scripts/verify-wiring.mjs` proves all four demo accounts on both cookie and bearer paths.
 8. **Internal npm scope is `@resort/*`**, compose project name and DB `resort` unchanged, app id
    `com.resort.rewards`; product brand is **Heimdall** (rename is cosmetic, deferred).
 9. **JAX-WS not installed** — `apps/legacy-soap` currently uses the JDK HttpServer stub.
 10. **No visual-regression or cross-browser suite**; web E2E is Chromium-only. Android 17 emulator was verified manually/agent-driven. The native camera and biometric prompt are wired and verified; a printed-QR photo through the emulator camera is still a manual check.
-11. **Theme**: light is the default; the dark palette is complete but only spot-checked on Home and the shell (not every MFE state).
+11. **Theme (updated)**: Noir is the default; Ivory is a supported alternative and both are driven
+    by one token layer. The first Noir pass spot-checked Home, Wallet, Book, Limits, login and the
+    account sheet; transient states are covered by the UI smoke, not visual regression.
 12. **QR expiry** is 24 h and verified in unit tests; Passes → Preview expired renders a genuinely expired signed token, and the server rejects it with `pass_expired`.
-13. **Theme**: light is the default; the dark palette is complete and captured on Home/Wallet/Book/Limits, but not every transient state has been reviewed.
+13. **Theme (duplicate resolved)**: see 11.
 14. **No email-based password recovery** — self-service change requires the current password; an admin can reset a team member's password. Accounts are suspended, never deleted.
-15. **APK production mode** — the native bridge is present in both modes, but the bundled APK still needs the live `CAP_SERVER_URL`/`HEIMDALL_APK_LIVE=1` build to reach `/graphql`. The Connection panel's **Use this server** navigates the WebView to that origin (same-origin GraphQL/cookies); **Test connection** only probes.
+15. **APK production mode (resolved)** — the native bridge and the runtime transport are present in
+    both modes. The Connection panel's **Apply & reload** persists the base, clears an old token and
+    reloads; **Test connection** runs a real `{ properties { id name } }` query.
 16. **Top-up is stored cash, not points** — `wallet_topups` + `cash_balance_cents`; it never affects points/tier and is blocked by the group-wide limit.
 
 ---
@@ -170,10 +180,13 @@ and desktop (1440×900), light and dark, are in `docs/screens/`.
 | `AGENTS.md` | build contract + swarm protocol |
 | `docs/10-PHASED-EXECUTION-PLAN.md` | phase ladder and lanes |
 | `docs/state/LOGBOOK.md` | append-only journal |
-| `docs/12-DESIGN-LANGUAGE.md` | Bauhaus design system: palette, type, icons, logo, screen specs |
-| `docs/13-REDESIGN-PLAN.md` | R1–R6 packets + P7/P8 continuation |
+| `docs/12-DESIGN-LANGUAGE.md` | historical Bauhaus design system (superseded) |
+| `docs/13-REDESIGN-PLAN.md` | historical R1–R6 packets + P7/P8 continuation |
+| `docs/15-LUXURY-NOIR-REDESIGN.md` | **current redesign** lanes + checklist + gates |
+| `docs/16-LUXURY-NOIR-DESIGN.md` | **current design system** (Noir palette, glass, type) |
+| `docs/diagrams/heimdall-architecture.excalidraw` | simplified editable architecture diagram |
 | `.swarm/plans/` · `.swarm/logs/` | planner packets, lane logs, run log |
-| `docs/screens/` | phone/desktop captures (light + dark) |
+| `docs/screens/` | phone/desktop captures |
 
 ## 7. Update rules
 

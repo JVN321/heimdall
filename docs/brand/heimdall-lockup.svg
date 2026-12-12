@@ -1,12 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160" role="img" aria-label="Heimdall">
   <title>Heimdall</title>
-  <rect width="640" height="160" fill="#FBF8F2"/>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EAD6A8"/>
+      <stop offset="0.55" stop-color="#C9A86A"/>
+      <stop offset="1" stop-color="#A98545"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#C9A86A" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#C9A86A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="160" fill="#08080B"/>
+  <rect width="640" height="160" fill="url(#glow)"/>
   <g transform="translate(24 28) scale(1.62)">
-    <rect x="8" y="12" width="11" height="40" fill="#1040C0"/>
-    <rect x="45" y="12" width="11" height="40" fill="#14110D"/>
-    <rect x="19" y="27" width="26" height="11" fill="#14110D"/>
-    <circle cx="38" cy="17" r="6" fill="#D02020"/>
+    <rect x="8" y="12" width="11" height="40" rx="3" fill="url(#gold)"/>
+    <rect x="45" y="12" width="11" height="40" rx="3" fill="#F4EFE6"/>
+    <rect x="19" y="27" width="26" height="11" rx="2.5" fill="#F4EFE6"/>
+    <circle cx="38" cy="17" r="6" fill="#E0716B"/>
   </g>
-  <text x="152" y="96" font-family="'Space Grotesk','Inter',Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.4" fill="#14110D">HEIMDALL</text>
-  <text x="154" y="124" font-family="'Inter',Arial,sans-serif" font-size="13" font-weight="600" letter-spacing="4.2" fill="#5A5247">THE WATCHMAN FOR YOUR POINTS</text>
+  <text x="152" y="96" font-family="'Sora','Manrope',Arial,sans-serif" font-size="50" font-weight="600" letter-spacing="5" fill="#F4EFE6">HEIMDALL</text>
+  <text x="154" y="126" font-family="'Manrope','Inter',Arial,sans-serif" font-size="12" font-weight="600" letter-spacing="4.2" fill="#C9A86A">THE WATCHMAN FOR YOUR POINTS</text>
 </svg>

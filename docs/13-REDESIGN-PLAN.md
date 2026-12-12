@@ -1,8 +1,16 @@
 # 13 — Heimdall Redesign & Hardening Plan (R-ladder + P7/P8 continuation)
 
+> **⚠️ Visual direction superseded on 2026-12-12** by
+> [`15-LUXURY-NOIR-REDESIGN.md`](./15-LUXURY-NOIR-REDESIGN.md) and
+> [`16-LUXURY-NOIR-DESIGN.md`](./16-LUXURY-NOIR-DESIGN.md). The R-ladder and P7/P8 work
+> remain valid history.
+
+> **Status (historical):** R0–R6 design wave.
+
 > **Supersedes:** the visual direction in `10-PHASED-EXECUTION-PLAN.md` §P5/P6 only.
 > The phase numbering P0–P10 and every data/architecture invariant stay as-is.
-> **Design source of truth:** [`12-DESIGN-LANGUAGE.md`](./12-DESIGN-LANGUAGE.md).
+> **Design source of truth (historical):** [`12-DESIGN-LANGUAGE.md`](./12-DESIGN-LANGUAGE.md),
+> superseded by [`16-LUXURY-NOIR-DESIGN.md`](./16-LUXURY-NOIR-DESIGN.md).
 > **Planner of record:** Antigravity / Gemini 4 Hydrogen (`antigravity/gemini-4-hydrogen`),
 > fallback DeepSeek manager (records `planner=deepseek`).
 > **Manager:** DeepSeek (this thread). **Updated:** 2026-12-12 IST.

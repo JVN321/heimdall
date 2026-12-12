@@ -1,11 +1,11 @@
-# STATUS — caveats closed, all smokes green (updated: 2026-12-12 19:45 IST)
+# STATUS — Luxury Noir redesign + native transport green (updated: 2026-12-12 20:30 IST)
 
 One line per truth. The manager rewrites this at every gate and every 90 minutes.
 If it is not here, it does not exist.
 
 ## Current phase
-**Redesign wave R0–R5 complete; R6 verification green.** Next: P7 legacy, P8 observability,
-P9 security (deferred), P10 demo.
+**Luxury Noir wave L0–L7 complete; native transport verified.** Next: P7 legacy,
+P8 observability, P9 security (deferred), P10 demo.
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -45,19 +45,28 @@ P9 security (deferred), P10 demo.
 - [x] Feature/admin E2E: 28 + 9 checks; pass E2E 16; API 11 (2026-12-12)
 - [x] F7: team/venue edit+delete, profile+password, expired-pass preview; F8: real stored-value top-up (2026-12-12)
 - [x] Bridge tag fixed (`<script defer>`), native camera + biometric prompt re-verified on Android 17 (2026-12-12)
+- [x] L0: Noir + champagne tokens, glass primitives, Sora/Manrope, brand assets (2026-12-12)
+- [x] L1: login/Home/app bar/rail/tab dock/account sheet re-skinned (2026-12-12)
+- [x] L2–L4: loyalty/shows/limits swept to glass; QR quiet zone + red lock preserved (2026-12-12)
+- [x] L5: runtime API base + bearer login + CORS + SSE base; bundled APK transport (2026-12-12)
+- [x] L7: `verify-wiring` 14/14; `pnpm test` 13/13; UI 27/27; API 11/11; pass 18/18 (2026-12-12)
+- [x] Web shell + 3 remotes build; APK rebuilt 15 MB (2026-12-12)
+- [x] Docs: 15/16, ARCHITECTURE §8.8/§8.9, README, RUNBOOK, PROGRESS, Excalidraw (2026-12-12)
 
 ## In progress
 | Phase | Lane | Owner | Since | Notes |
 | --- | --- | --- | --- | --- |
-| P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
-| P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| R6 | manager | DeepSeek | 18:45 | APK rebuild + one emulator camera photo remain manual |
+| P7 | legacy | unassigned | — | real JAX-WS + ACL adapter |
+| P8 | observability | unassigned | — | OTel wiring, dashboards, alerts |
+| P10 | demo | unassigned | — | deck, video, rehearsals |
 
 ## Broken / red
 _none_
 
 ## Next three actions
-1. Rebuild the APK so `assemble-www` injects the native camera bridge; take one QR photo on the emulator.
+1. P7: replace the JDK HttpServer stub with JAX-WS and wire the anti-corruption adapter.
+2. P8: export traces from both BFFs + workers and land the four alerts.
+3. P10: record the Noir demo pass and export the deck.
 2. Run `pnpm test:all` once and tag the redesign.
 3. Open P7 (legacy SOAP) and P8 (observability) packets from `docs/13-REDESIGN-PLAN.md` §7.
 3. T7 PWA + manual smoke → rebuild T8 APK → tag P5/P6.

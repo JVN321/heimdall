@@ -82,9 +82,9 @@ expired-pass preview, and a shell-served native bridge (the live APK now has the
 - [ ] **1.5** Open **http://localhost:3000** in a clean profile. Keep a second **incognito**
   window free for cross-role/live tests (cookies are per profile).
 - [ ] **1.6** Recording setup: DevTools network cache off, zoom 110%, notifications off.
-- [ ] **1.7** Note the theme: light is the default; dark is supported and persisted under
-  `heimdall.theme`. Dark has only been spot-checked on Home and the shell — do a quick pass,
-  but do not claim full dark parity.
+- [ ] **1.7** Note the theme: **Noir is the default**; Ivory is supported and persisted under
+  `heimdall.theme`. Both share one token layer; do a quick pass on the main screens before
+  claiming full parity.
 
 ### Demo logins (password `demo1234`)
 
@@ -122,14 +122,15 @@ seats ($660) adds **250**.
 ### A1. Sign in
 
 - [ ] **A1.1** Load signed out.
-  Expected: Bauhaus poster, wordmark **HEIMDALL**, "The watchman for your points.", member
-  sign-in card, four demo buttons (Guest / Staff / Property / Group) with the shared password.
+  Expected: Noir hero with a gold glow, wordmark **HEIMDALL**, "The watchman for your points.",
+  smoked-glass sign-in card, four demo buttons (Guest / Staff / Property / Group) with the shared
+  password.
 - [ ] **A1.2** Submit empty fields → "Enter your email and password to continue."
 - [ ] **A1.3** Wrong password → "Invalid email or password"; no crash.
 - [ ] **A1.4** Click **Guest** → lands on **Home** without a visible reload.
 - [ ] **A1.5** Reload → still signed in (HttpOnly cookie).
-- [ ] **A1.6** Confirm the browser tab title is **Heimdall**, the logo/BrandMark renders in both
-  themes, and the favicon/manifest icons load (Application → Manifest).
+- [ ] **A1.6** Confirm the browser tab title is **Heimdall**, the gold/ivory BrandMark renders in
+  both themes, and the favicon/manifest icons load (Application → Manifest).
 - [ ] **A1.7** Sign out from the account sheet → login returns; no previous wallet cache leaks
   into the next account.
   > 🎙 "The session is a server cookie; the browser never holds points."
@@ -182,7 +183,7 @@ seats ($660) adds **250**.
   the new password (then change it back to `demo1234` if you are on a demo account).
 - [ ] **A3.11** Confirm this is self-service only: a team member's password is reset by an admin
   through **Manage → Team → Edit member** (D3), never from the account sheet of someone else.
-  > 🎙 "Light is the product's default: calm paper, not casino neon. Dark keeps the geometry."
+  > 🎙 "Noir is the default: smoked glass and champagne light, not casino neon. Ivory keeps the geometry."
 
 ### A4. Navigation and resume
 

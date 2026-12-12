@@ -205,6 +205,18 @@ A phase starts only when the previous gate is green and its tag exists (`phase-N
 | **Estimate** | 3 h wall (4 workers + manager) |
 | **Plan** | [`13-REDESIGN-PLAN.md`](./13-REDESIGN-PLAN.md) — R1–R6, plus the P7/P8 continuation packets in §7. |
 
+### P6.6 — Luxury Noir redesign + native transport (shipped 2026-12-12)
+
+| | |
+| --- | --- |
+| **Goal** | Re-skin the whole surface to Luxury Noir + glassmorphism and make the bundled APK talk to the BFF without a dev server. |
+| **Deliverables** | Noir/Ivory token layer + glass primitives; shell/MFE sweeps; runtime API base + bearer session + CORS; `loginWithToken`; Excalidraw architecture map. |
+| **Gate** | `pnpm typecheck && pnpm lint && pnpm test && pnpm smoke:ui && node scripts/verify-wiring.mjs` |
+| **Evidence** | 14/14 wiring checks, UI 27/27, API 11/11, APK rebuilt, `docs/screens/` refreshed. |
+| **Lanes** | L0 manager + L1–L4 workers + L5 manager + L6 docs + L7 verify |
+| **Estimate** | ~2 h wall (4 workers in parallel) |
+| **Plan** | [`15-LUXURY-NOIR-REDESIGN.md`](./15-LUXURY-NOIR-REDESIGN.md) → [`16-LUXURY-NOIR-DESIGN.md`](./16-LUXURY-NOIR-DESIGN.md) |
+
 ### P7 — Legacy SOAP + ACL (rubric #10, live)
 
 | | |

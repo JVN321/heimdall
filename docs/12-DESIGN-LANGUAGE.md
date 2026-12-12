@@ -1,9 +1,10 @@
 # Heimdall — Design Language ("The Watchman")
 
-> **Status:** normative. This file is the single source of truth for the app, the web
-> shell, the Android wrapper, the slides and the README hero.
-> **Theme:** light-first, dark supported. **Language:** Bauhaus, functional, honest.
-> **Updated:** 2026-12-12 (IST).
+> **⚠️ Superseded on 2026-12-12** by [`16-LUXURY-NOIR-DESIGN.md`](./16-LUXURY-NOIR-DESIGN.md).
+> Kept as history: the Bauhaus direction explains the R-ladder, but the shipped surface is
+> now Luxury Noir + glassmorphism. Do not add new Bauhaus styling.
+
+> **Status (historical):** normative for the R0–R6 wave.
 
 ---
 

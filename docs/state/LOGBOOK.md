@@ -699,3 +699,40 @@ Re-verified on a clean seed: `smoke:features` 28/28, `smoke:pass` 16/16, `smoke:
 `smoke:ui` 27/27. **Caveat:** `smoke:admin` edits/deletes the first upcoming venue; if a
 previous smoke booked it, delete correctly refuses and the test reports "row still present".
 Reset between the smokes.
+
+## 2026-12-12 20:30 IST — Luxury Noir redesign + native transport (swarm wave)
+
+Manager=DeepSeek (planner fallback; Antigravity not used this wave). Five lanes, file-disjoint:
+
+- **L0 tokens** (manager): `packages/ui/src/tokens.ts` rewritten to Noir + champagne gold +
+  `glass`, dark is `:root`, light is Ivory, radii 18/24, soft shadows, Sora + Manrope, no italics.
+  Primitives (`Button/Card/Sheet/Segmented/ProgressBar/BrandMark`) re-cut; four `index.html`s,
+  manifest, icon and logo updated.
+- **L1 shell**: login poster becomes a smoked-glass hero with gold glow; app bar/rail/tab dock/
+  account sheet/home re-skinned. Demo accounts and all handlers untouched.
+- **L2 loyalty**, **L3 shows**, **L4 limits**: every card/row/input swept to glass; QR kept on a
+  white quiet zone; lock stays red. No `2px solid`, offset shadows or radius-2 left.
+- **L5 transport** (manager): `packages/ui/src/runtime.ts` resolves the BFF base (stored → native
+  bridge → `http://10.0.2.2:4001` for a bundled WebView), derives SSE `:4010`, stores a bearer
+  token; all four GraphQL transports call `apiUrl("/graphql")` + `authHeaders()`.
+  `bff-web` accepts `Authorization: Bearer`, adds CORS reflecting the caller origin, and exposes
+  `loginWithToken` / `signUpWithToken` (`AuthSession { token, account }`). APK allows the
+  emulator's cleartext/mixed-content path. Account → Connection applies the base at runtime.
+- **L6 docs**: `docs/15`, `docs/16`, ARCHITECTURE §1/§8.3/§8.6/§8.8/§8.9, README, RUNBOOK,
+  PROGRESS, this log; simplified `docs/diagrams/heimdall-architecture.excalidraw` + `.svg`.
+- **L7 verify**: `scripts/verify-wiring.mjs`.
+
+Gates on a fresh seed: typecheck 13/13, lint 13/13, `pnpm test` 13/13 (bff-web 51), `smoke:ui`
+27/27, `smoke:api` 11/11, `test:pass` 18/18, `verify-wiring` 14/14, web + 3 MFE builds green,
+APK rebuilt (15 MB).
+
+No failures found; nothing to fix beyond the two doc nits above, which I did not apply.
+
+**Independent L7 re-verification (read-only subagent, same session):** typecheck/lint 13/13
+(forced, 0 cache), 163 tests, `verify-wiring` 14/14, `smoke:api` 11/11, `smoke:ui` 27/27,
+`test:pass` 18/18, bundled `www` has the shell + 3 remotes, Excalidraw parses (53 elements),
+design sweep clean (only intentional 2 px focus rings). Doc nits fixed after the report:
+PROGRESS R0 row marked historical, docs/13 source-of-truth line marked superseded, core count 75.
+Demo re-seeded.
+
+Next: P7 (real JAX-WS), P8 (OTel wiring/alerts), P9 (security CI), P10 (deck/video).
