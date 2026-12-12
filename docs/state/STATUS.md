@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**P3 complete** · **P4 done** · **P5 T2 green; T3/T4/T5 in flight** (three MFEs).
+**P5 T7 in flight** (PWA + smoke) · P3/P4 done · T8 APK dry run done · rebranded to Heimdall.
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -25,6 +25,7 @@ If it is not here, it does not exist.
 - [x] P5 T4: shows/booking/QR/check-in, live smoke, 125,749 B artifact (2026-12-12)
 - [x] Core venue category fix + regression (DINING quotes 375) (2026-12-12)
 - [x] Workspace gate: typecheck/lint/test/build 13/13 (2026-12-12)
+- [x] Rebrand to Heimdall + PROGRESS.md + README + ARCHITECTURE §8 (2026-12-12)
 - [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress

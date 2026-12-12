@@ -1,5 +1,6 @@
-# 10 — Phased Execution Plan (Orchestrated Build)
+# 10 — Heimdall: Phased Execution Plan (Orchestrated Build)
 
+> **Project:** Heimdall — resort loyalty, show booking and play-limit platform (Brief #06).
 > **Canonical build order for this repo.** It supersedes the phase ordering in
 > [`04-BUILD-PLAN.md`](./04-BUILD-PLAN.md) (that doc still has the old Expo/SigNoz/k3d
 > picks and a placeholder domain). Stack and schema come from
