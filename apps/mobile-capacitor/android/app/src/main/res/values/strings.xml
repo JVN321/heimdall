@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Resort Rewards</string>
+    <string name="title_activity_main">Resort Rewards</string>
+    <string name="package_name">com.resort.rewards</string>
+    <string name="custom_url_scheme">com.resort.rewards</string>
+</resources>

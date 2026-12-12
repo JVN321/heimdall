@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "echo 'Capacitor wrapper lands in P6'",
+    "dev": "echo 'Capacitor wrapper: run the web apps, then pnpm cap:sync'",
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src scripts",
+    "prepare:www": "node scripts/assemble-www.mjs",
+    "cap:sync": "pnpm prepare:www && cap sync android",
+    "build:android": "pnpm prepare:www && cap sync android && cd android && ./gradlew assembleDebug --no-daemon",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
