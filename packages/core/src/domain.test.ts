@@ -22,6 +22,7 @@ let groupId = "";
 let propertyId = "";
 let accountId = "";
 let showId = "";
+let diningShowId = "";
 
 beforeAll(async () => {
   const [group] = await db
@@ -61,13 +62,22 @@ beforeAll(async () => {
   });
 
   const validFrom = new Date("2026-01-01T00:00:00Z");
-  await db.insert(schema.earnRules).values({
-    propertyId,
-    category: "SHOW",
-    baseRateBps: 50,
-    tierBonus: { GOLD: 25 },
-    validFrom,
-  });
+  await db.insert(schema.earnRules).values([
+    {
+      propertyId,
+      category: "SHOW",
+      baseRateBps: 50,
+      tierBonus: { GOLD: 25 },
+      validFrom,
+    },
+    {
+      propertyId,
+      category: "DINING",
+      baseRateBps: 100,
+      tierBonus: { GOLD: 25 },
+      validFrom,
+    },
+  ]);
   await db.insert(schema.boostBands).values({
     propertyId,
     occupancyBelowPct: 35,
@@ -98,6 +108,22 @@ beforeAll(async () => {
   if (!show) throw new Error("show insert failed");
   showId = show.id;
 
+  const [dining] = await db
+    .insert(schema.shows)
+    .values({
+      propertyId,
+      slug: `p2-dining-${suffix}`,
+      title: "P2 Dining",
+      kind: "DINING",
+      startsAt: new Date(Date.now() + 86_400_000),
+      capacity: 20,
+      remaining: 20,
+      priceCents: 10_000,
+    })
+    .returning();
+  if (!dining) throw new Error("dining show insert failed");
+  diningShowId = dining.id;
+
   await db.insert(schema.playLimits).values({
     accountId,
     dailyCapCents: 10_000,
@@ -112,6 +138,7 @@ afterAll(async () => {
   await db.delete(schema.playLimits).where(eq(schema.playLimits.accountId, accountId));
   await db.delete(schema.accounts).where(eq(schema.accounts.id, accountId));
   await db.delete(schema.shows).where(eq(schema.shows.id, showId));
+  await db.delete(schema.shows).where(eq(schema.shows.id, diningShowId));
   await db.delete(schema.properties).where(eq(schema.properties.id, propertyId));
   await db.delete(schema.resortGroups).where(eq(schema.resortGroups.id, groupId));
   await sql.end();
@@ -133,6 +160,16 @@ describe("booking + earn commit", () => {
 
     const [show] = await db.select().from(schema.shows).where(eq(schema.shows.id, showId));
     expect(show?.remaining).toBe(48);
+  });
+
+  it("quotes a dining venue at the DINING rate, not the SHOW rate", async () => {
+    const { quote } = await createReservation(db, {
+      accountId,
+      showId: diningShowId,
+      seats: 1,
+    });
+    // $100 at 1 pt/$ + 0.25 Gold tier = 125, x3 = 375. SHOW rate would be 225.
+    expect(quote.totalPoints).toBe(375);
   });
 
   it("credits exactly the frozen quote at check-in, once", async () => {

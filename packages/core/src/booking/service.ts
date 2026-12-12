@@ -1,5 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 
+import type { EarnCategory, LedgerSource } from "@resort/contracts";
+
 import type { Db } from "../outbox/write.js";
 import { writeOutbox } from "../outbox/write.js";
 import { loyaltyWallets, reservations, shows } from "../db/schema.js";
@@ -36,6 +38,19 @@ export type CreateReservationInput = {
   seats: number;
 };
 
+/** Venue kind -> earn category. Cabanas price as show inventory. */
+function categoryForKind(kind: string): EarnCategory {
+  if (kind === "DINING") return "DINING";
+  if (kind === "TABLE") return "TABLE";
+  return "SHOW";
+}
+
+function sourceForKind(kind: string): LedgerSource {
+  if (kind === "DINING") return "DINING";
+  if (kind === "TABLE") return "TABLE";
+  return "SHOW";
+}
+
 /**
  * Decrements inventory, freezes the earn quote, and emits one outbox event —
  * all in a single Postgres transaction. Points are credited at check-in.
@@ -50,10 +65,11 @@ export async function createReservation(db: Db, input: CreateReservationInput) {
       id: string;
       propertyId: string;
       title: string;
+      kind: string;
       remaining: number;
       priceCents: number;
     }>(sql`
-      select id, property_id as "propertyId", title, remaining, price_cents as "priceCents"
+      select id, property_id as "propertyId", title, kind, remaining, price_cents as "priceCents"
       from shows where id = ${input.showId} for update
     `);
     const show = locked[0];
@@ -69,7 +85,7 @@ export async function createReservation(db: Db, input: CreateReservationInput) {
     const amountCents = show.priceCents * input.seats;
     const quote = await quoteForPurchase(tx, {
       propertyId: show.propertyId,
-      category: "SHOW",
+      category: categoryForKind(show.kind),
       amountCents,
       tier: wallet.tier,
     });
@@ -128,11 +144,14 @@ export async function checkInReservation(db: Db, reservationId: string) {
       pointsEarned: number | null;
       amountCents: number;
       earnMultiplierBps: number;
+      kind: string;
     }>(sql`
-      select id, account_id as "accountId", property_id as "propertyId", status,
-             points_quoted as "pointsQuoted", points_earned as "pointsEarned",
-             amount_cents as "amountCents", earn_multiplier_bps as "earnMultiplierBps"
-      from reservations where id = ${reservationId} for update
+      select r.id, r.account_id as "accountId", r.property_id as "propertyId", r.status,
+             r.points_quoted as "pointsQuoted", r.points_earned as "pointsEarned",
+             r.amount_cents as "amountCents", r.earn_multiplier_bps as "earnMultiplierBps",
+             s.kind
+      from reservations r join shows s on s.id = r.show_id
+      where r.id = ${reservationId} for update
     `);
     const reservation = rows[0];
     if (!reservation) throw new NotFoundError("Reservation");
@@ -150,7 +169,7 @@ export async function checkInReservation(db: Db, reservationId: string) {
         propertyId: reservation.propertyId,
         points,
         tierCredits: points,
-        source: "SHOW",
+        source: sourceForKind(reservation.kind),
         multiplierBps: reservation.earnMultiplierBps,
         moneyCents: reservation.amountCents,
         refType: "reservation",
