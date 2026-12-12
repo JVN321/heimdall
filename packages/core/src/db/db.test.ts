@@ -2,8 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, sql as sqlOp } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createDb, schema } from "../index.js";
-
+import { claimIdempotency, completeIdempotency, createDb, schema } from "../index.js";
 /**
  * Integration proof for the P1 invariants. Requires the compose stack
  * (`pnpm docker:up`); the gate runs `db:reset` + `db:seed` first.
@@ -137,5 +136,22 @@ describe("loyalty invariants", () => {
     const rows = await db.select().from(schema.outbox).where(eq(schema.outbox.aggregateId, accountId));
     expect(rows).toHaveLength(1);
     expect(rows[0]?.eventType).toBe("wallet.credited");
+  });
+
+  it("detects a duplicate idempotency claim through Drizzle's error cause", async () => {
+    const key = `idem:${suffix}`;
+    const claim = { key, accountId, endpoint: "test", requestHash: "hash-a" };
+
+    const first = await claimIdempotency(db, claim);
+    expect(first.replay).toBeNull();
+
+    await completeIdempotency(db, key, { ok: true });
+
+    const second = await claimIdempotency(db, claim);
+    expect(second.replay).toEqual({ ok: true });
+
+    await expect(claimIdempotency(db, { ...claim, requestHash: "hash-b" })).rejects.toThrow(
+      /different request body/,
+    );
   });
 });
