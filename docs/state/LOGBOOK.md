@@ -381,3 +381,24 @@ Dry run only: final rebuild after T7. Commit `b259172`.
 typecheck/lint/test, T7 PWA + smoke, final APK.
 
 ---
+
+## 2026-12-12 16:40 IST — T6a green (live shell)
+
+**Delivered:** `useLiveEvents(accountId)` opens SSE only when authenticated, filters personal
+events by `payload.accountId`, keeps `property.*` global, dedupes by `lastEventId`, keeps a
+5-toast strip for 8s, and invalidates nine root prefixes through the shared QueryClient.
+Connection dot shows live / connecting / offline. Offline pass drawer reads
+`resort.offlinePasses.v1` via a portal (header backdrop-filter creates a containing block).
+
+**Planner corrections applied:** typed `ShellScope` in `src/shell/scope.ts` and
+`remotes.d.ts`; `propertyId: selectedPropertyId ?? undefined`; no `Record<string, unknown>`;
+dedupe by eventId; all nine prefixes invalidated. Personal-event filter verified by grep.
+
+**Gate:** typecheck 0, lint 0, build 0. Commit `944b7d3`.
+
+**Note:** check-in still produces two distinct toasts (wallet.credited + reservation.checked_in)
+because they are distinct eventIds; the 5-toast cap bounds the noise. Accepted for the demo.
+
+**Remaining:** T4 (shows) only. Then workspace-wide typecheck/lint/test, T7 PWA + smoke, final APK.
+
+---
