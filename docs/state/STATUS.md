@@ -25,15 +25,15 @@ If it is not here, it does not exist.
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child | 14:45 | **green**: GraphQL, cookies, PQ strict mode, 8 tests |
 | P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
-| P5 | L4 | 3 workers | 16:05 | T3 loyalty · T4 shows · T5 limits (parallel) |
+| P5 | L4 | 5 workers + planner | 16:18 | T3 loyalty · T4 shows · T5 limits · T6a SSE/scope · T8 APK |
 
 ## Broken / red
 _none_
 
 ## Next three actions
-1. T1 gate (typecheck + build + 4 dist artifacts) → dispatch T2.
-2. T2 gate → parallel T3/T4/T5.
-3. T6 SSE wiring → T7 PWA/smoke → T8 Capacitor APK.
+1. Gate T3/T4/T5 reports; apply planner #2's contract matrix findings.
+2. Gate T6a (SSE + scope props) and integrate the offline drawer.
+3. T7 PWA + manual smoke → rebuild T8 APK → tag P5/P6.
 
 ## Frozen (do not touch)
 - `ARCHITECTURE.md` decisions (schema, earn model, group wallet, no gaming boosts)

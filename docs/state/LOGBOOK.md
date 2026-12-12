@@ -297,3 +297,26 @@ to marina-bay and degrade to a sign-in card when unauthenticated. T6 passes the 
 -> T8 (Capacitor APK).
 
 ---
+
+## 2026-12-12 16:18 IST — parallel expansion: 5 workers + 2 planners
+
+**Concurrency now in flight**
+| Slot | Agent | Packet |
+| --- | --- | --- |
+| planner | Antigravity (first) | done: T1-T8 plan |
+| planner #2 | Antigravity | integration review (contract matrix, prop/SSE contracts, review checklist) |
+| L4 | worker | T3 mfe-loyalty |
+| L4 | worker | T4 mfe-shows |
+| L4 | worker | T5 mfe-limits |
+| L4 | worker | T6a shell SSE + scope wiring + offline drawer |
+| L5 | worker | T8 Capacitor APK (JDK 21 at /home/jvn/.jdks/jdk-21, SDK at /home/jvn/Android/Sdk) |
+
+**Communication:** hub-and-spoke. Workers append `.swarm/logs/<lane>-<packet>.md`; the manager
+owns `.swarm/logs/2026-12-12-run.md` and consolidates into this logbook. Concurrency ceiling
+5 workers + 1 planner, one writer per lane. The first planner dispatch had a template-string
+quoting error and was re-driven; both planners are read-only.
+
+**Risk:** T6a rebuilds `web-shell/dist` while T8 copies it. T8's APK is a dry run; a final
+rebuild runs after T7. Five workers share 5.7 GiB free RAM; Gradle is the heavy one.
+
+---

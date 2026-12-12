@@ -54,6 +54,12 @@ Hard rules: the planner never edits code; workers never commit; one writer per l
 `packages/contracts`, `drizzle/migrations`, and `.github/**` freeze outside their owner
 lane; the phase tag is the only "done".
 
+**Logs and communication.** Hub-and-spoke: workers append to `.swarm/logs/<lane>-<packet>.md`
+and report to the manager; the manager records dispatch/gate/merge decisions in
+`.swarm/logs/<date>-run.md` and consolidates into `docs/state/LOGBOOK.md`. Workers never edit
+each other's logs. Concurrency ceiling: **5 workers + 1 planner**; never two writers in one
+lane, and never during a gate run.
+
 ## Architecture rules (enforced by dependency-cruiser once P5 lands)
 
 - `apps/mfe-*` MUST NOT import from another `apps/mfe-*`.
