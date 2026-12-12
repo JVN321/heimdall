@@ -43,7 +43,8 @@ Append-only. One row per dispatched task. The manager is the only writer.
 | 2026-12-12 14:25 | P1 | L0 | manager | deepseek | 22 | 9 | 2 | pass | schema 17 tables, seed, migration, earn docs alignment |
 | 2026-12-12 14:33 | P1 | L0 | manager | deepseek | 4 | 3 | 1 | pass | gate:p1 green (14 tests), tag `phase-1` |
 | 2026-12-12 14:50 | P3 | L2 | worker | deepseek | — | — | — | pending | bff-web GraphQL lane dispatched |
-| 2026-12-12 14:50 | P3 | L3 | worker | deepseek | — | — | — | pending | bff-mobile REST lane dispatched |
+| 2026-12-12 14:50 | P3 | L3 | worker | deepseek | 38 | 11 | 2 | pass | bff-mobile: 15 routes, 6 tests, OpenAPI/Scalar/ETag |
+| 2026-12-12 15:34 | P3 | L1 | manager | deepseek | 5 | 2 | 1 | pass | idempotency cause-chain fix + regression test |
 | 2026-12-12 15:05 | P4 | L6 | manager | deepseek | 18 | 7 | 3 | pass | Debezium + 4 workers + SSE + smoke 3/3 |
 | 2026-12-12 15:18 | P5/P6 | — | planner | antigravity/gemini-4-hydrogen-high | 6 | 1 | 0 | pass | 8 packets T1-T8 saved to `.swarm/plans/` |
 | 2026-12-12 15:26 | P5 | L4 | worker | deepseek | — | — | — | pending | T1 Rspack 2 + MF2 foundation dispatched |

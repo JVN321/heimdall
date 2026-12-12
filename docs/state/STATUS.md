@@ -4,7 +4,7 @@ One line per truth. The manager rewrites this at every gate and every 90 minutes
 If it is not here, it does not exist.
 
 ## Current phase
-**P3 — BFF pair** (two worker lanes in flight) · **P4 done** · **P5 T1 running** (Rspack MF2 foundation).
+**P3 — bff-mobile green, bff-web in flight** · **P4 done** · **P5 T1 running** (Rspack MF2 foundation).
 
 ## Green (verified, command + date)
 - [x] P0: toolchain, compose, doctor 20/21 (2026-12-12)
@@ -14,12 +14,14 @@ If it is not here, it does not exist.
   - broker hop 932 ms cold (462 ms warm on the first probe)
   - `wallet.smoke` → Mongo doc `_id` present; Valkey key deleted, `deleted=1`
 - [x] scripts typechecked (`pnpm typecheck:scripts`) (2026-12-12)
+- [x] P3 L3: bff-mobile typecheck + 6/6 tests + lint (2026-12-12)
+- [x] Core idempotency replay fixed (cause chain) + regression test, 32/32 (2026-12-12)
 
 ## In progress
 | Phase | Lane | Owner | Since | Notes |
 | --- | --- | --- | --- | --- |
 | P3 | L2 | DeepSeek child `ses_d9680202…` | 14:45 | bff-web GraphQL (Yoga/Pothos/cookies) |
-| P3 | L3 | DeepSeek child `ses_d9680201…` | 14:45 | bff-mobile REST (OpenAPI/Scalar/ETag) |
+| P3 | L3 | DeepSeek child | 14:45 | **green**: 15 routes, 6 tests, OpenAPI/Scalar, ETag |
 | P5 | L4 | DeepSeek child `ses_d967654f…` | 15:26 | T1 Rspack 2 + MF2 foundation |
 
 ## Broken / red

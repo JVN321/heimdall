@@ -202,3 +202,26 @@ Saved to `.swarm/plans/p5-p6-web-mobile.md` with dependency order
 **Next:** T1 gate -> T2 -> parallel T3/T4/T5 -> T6 -> T7 (P5 done) -> T8 (P6).
 
 ---
+
+## 2026-12-12 15:34 IST — L3 (bff-mobile) green + core idempotency fix
+
+**Lane report:** `apps/bff-mobile` now serves 15 routes over bearer auth, with OpenAPI 3.1
+at `/openapi.json`, Scalar at `/docs`, ETag/304 on the two catalog reads, structured errors,
+and idempotent booking. Gate run by the manager: typecheck 0, 6/6 tests, lint 0.
+
+**Bug found by the lane (real):** `isUniqueViolation` only inspected the top-level error.
+Drizzle wraps Postgres `23505` in `DrizzleQueryError.cause`, so a replay threw instead of
+returning the stored response. Fixed in L1 by walking the cause chain (max 5 levels) and
+added a regression test that claims the same key twice and asserts the stored response.
+Core suite is now **32/32**.
+
+**Accepted deviations:** `/api/v1/me` returns `{ account }`; wallet is flat with
+`tierProgress`; `internal_error` added for unexpected 500s; the lane re-reads the
+idempotency row as a local workaround (harmless now that core is fixed).
+
+**Note:** lane tests leave one CONFIRMED reservation and one idempotency key in the seed DB.
+Run `pnpm db:reset && pnpm db:seed` before the pristine demo.
+
+**Next:** wait for L2 (bff-web), then tag `phase-3`; T1 (MF2) is still in flight.
+
+---
