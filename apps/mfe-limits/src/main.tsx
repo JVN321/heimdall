@@ -24,16 +24,7 @@ void (async () => {
     createElement(
       StrictMode,
       null,
-      createElement(
-        QueryClientProvider,
-        { client: queryClient },
-        createElement(LimitsWidget, {
-          dailyCapCents: 50_000,
-          spentTodayCents: 12_500,
-          locked: false,
-          sessionMinutes: 45,
-        }),
-      ),
+      createElement(QueryClientProvider, { client: queryClient }, createElement(LimitsWidget, {})),
     ),
   );
 })();
