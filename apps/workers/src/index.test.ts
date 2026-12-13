@@ -23,4 +23,17 @@ describe("worker routing", () => {
       expect(workerTopics(worker)).toContain("domain.show.v1");
     }
   });
+
+  it("routes tier-program events to every non-settler consumer", () => {
+    for (const worker of ["valkey-invalidator", "mongo-projector", "sse-fanout"] as const) {
+      expect(workerTopics(worker)).toContain("domain.tier.v1");
+    }
+  });
+
+  it("routes perk-voucher events to every non-settler consumer", () => {
+    for (const worker of ["valkey-invalidator", "mongo-projector", "sse-fanout"] as const) {
+      expect(workerTopics(worker)).toContain("domain.perk.v1");
+    }
+    expect(workerTopics("legacy-settler")).not.toContain("domain.perk.v1");
+  });
 });

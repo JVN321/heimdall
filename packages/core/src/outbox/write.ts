@@ -19,7 +19,9 @@ export type OutboxEvent = {
     | "limit"
     | "property"
     | "cage"
-    | "show";
+    | "show"
+    | "tier"
+    | "perk";
   aggregateId: string;
   eventType: string;
   payload: Record<string, unknown>;

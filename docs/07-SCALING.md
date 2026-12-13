@@ -13,15 +13,16 @@ k3d run makes it undeniable. Nobody else will have that.
 
 ## 1. Workload profile (state the shape before the numbers)
 
-| Property | Value (fill in from your k6 run) | Why it matters |
+| Property | Value (target unless marked **measured**) | Why it matters |
 |---|---|---|
-| Read:write ratio | 20:1 | Read replicas and cache carry the peak |
-| Peak shape | 3 sharp spikes/day (09:00, 13:00, 20:00), ~6× baseline | Predictive pre-scale beats reactive HPA |
-| p50 / p95 read, cached | 12 ms / 40 ms | SLO basis |
-| p95 read, cold | 180 ms | Cache miss budget |
-| Write → visible | < 500 ms | CDC pipeline budget |
-| Burst tolerance | 10× for 60 s | Queue absorbs, pods catch up |
-| Data growth | 8 GB/month hot, 40 GB/month cold | Retention + partition strategy |
+| **Measured k6 smoke (10 VUs × 10 s)** | **36.96 req/s · p95 272 ms · 0 failed · 780/780 checks** | Read-path evidence, not capacity |
+| Read:write ratio | 20:1 (target) | Read replicas and cache carry the peak |
+| Peak shape | 3 sharp spikes/day (09:00, 13:00, 20:00), ~6× baseline (target) | Predictive pre-scale beats reactive HPA |
+| p50 / p95 read, cached | **~5 ms p50 measured** (`test:cache`); p95 < 40 ms target | SLO basis |
+| p95 read, cold | 180 ms target | Cache miss budget |
+| Write → visible | **527 ms CDC measured**; cache invalidation **~756 ms** | CDC pipeline budget |
+| Burst tolerance | 10× for 60 s (target) | Queue absorbs, pods catch up |
+| Data growth | 8 GB/month hot, 40 GB/month cold (target) | Retention + partition strategy |
 
 ---
 
@@ -220,15 +221,13 @@ kubectl get hpa -w > evidence/hpa-events.txt
 kubectl top pods >> evidence/hpa-events.txt
 ```
 
-Capture for the slide:
+Capture for the slide (if you run a cluster; this build did not):
 
-- `k6` summary: RPS, p50/p95/p99, error rate, iterations.
-- HPA event log showing `Scaled up replica set bff-web-… 3 → 11`.
-- A Grafana/SigNoz panel of the same window.
-- One line of prose reconciling the two: "HPA reached 11 pods at 3,900 RPS; the
-  model predicted 9.6 + headroom, so the sizing is conservative by 15%."
-
-That last sentence is the whole point of running it.
+- `k6` summary: **measured local smoke is 36.96 req/s, p95 272 ms, 0 failed**; HPA/hosted
+  cluster numbers are target evidence and must be labelled as such.
+- The capacity math below is a **target** calculation, not a measured breakpoint.
+- One line of prose reconciling the two: "The local smoke proves the read path at 10 VUs;
+  the pod model is the target for the hosted cluster, not a measured HPA event."
 
 ---
 
@@ -275,14 +274,15 @@ That last sentence is the whole point of running it.
 │                              │                                │
 │                              │ Max load                       │
 │                              │  • absorb → degrade → shed     │
-│                              │  • measured breakpoint 9.2k RPS│
+│                              │  • measured smoke: 36.96 rps  │
+│                              │    p95 272 ms, 0 failed       │
 │                              │                                │
 │                              │ Multi-region HA                │
 │                              │  • active-passive writes       │
 │                              │  • RPO 0 / RTO < 1 min         │
 │                              │  • quarterly restore drill     │
 ├──────────────────────────────┴────────────────────────────────┤
-│ k6: 3,900 RPS · p95 187 ms · 0.3% err │ HPA 3→11 │ $5.4k/mo  │
+│ k6 smoke: 36.96 rps · p95 272 ms · 0% err │ HPA/cost: target design  │
 └───────────────────────────────────────────────────────────────┘
 ```
 

@@ -12,6 +12,13 @@ import qrcode from "qrcode-generator";
 
 export const PASS_PREFIX = "hd1";
 
+/**
+ * Perk vouchers reuse the signed-token shape but never the pass prefix: a desk
+ * must not send a voucher to reservation check-in, and a pass must never be
+ * burned as a voucher.
+ */
+export const PERK_PREFIX = "hp1";
+
 export type QrMatrix = {
   size: number;
   /** Row-major, `size * size` cells. */
@@ -48,6 +55,28 @@ export type ParsedPass = {
   passToken: string | null;
 };
 
+type SignedPayload = {
+  id: string;
+  /** The payload exactly as scanned, whitespace trimmed. */
+  token: string;
+};
+
+/**
+ * `<prefix>:<id>:<expEpoch>:<mac>` in full. The MAC is opaque here — only the
+ * server can verify it — so this guard rejects a scan that could never redeem
+ * instead of letting a malformed token reach the API.
+ */
+function parseSignedPayload(raw: string, prefix: string): SignedPayload | null {
+  const parts = raw.split(":");
+  if (parts.length !== 4) return null;
+  const [lead, id, expEpoch, mac] = parts;
+  if (lead !== prefix) return null;
+  if (!id || !expEpoch || !mac) return null;
+  if (!/^\d+$/.test(expEpoch)) return null;
+  if (!/^[0-9a-f]{16,128}$/i.test(mac)) return null;
+  return { id, token: raw };
+}
+
 /**
  * Accepts a signed pass, a `?pass=` URL or a bare reservation id (manual
  * entry and legacy passes). Returns null for anything that cannot be a pass.
@@ -57,13 +86,8 @@ export function parsePassPayload(raw: string): ParsedPass | null {
   if (trimmed.length === 0) return null;
 
   if (trimmed.startsWith(`${PASS_PREFIX}:`)) {
-    const parts = trimmed.split(":");
-    if (parts.length !== 4) return null;
-    const [, reservationId, expEpoch, mac] = parts;
-    if (!reservationId || !expEpoch || !mac) return null;
-    if (!/^\d+$/.test(expEpoch)) return null;
-    if (!/^[0-9a-f]{16,128}$/i.test(mac)) return null;
-    return { reservationId, passToken: trimmed };
+    const signed = parseSignedPayload(trimmed, PASS_PREFIX);
+    return signed ? { reservationId: signed.id, passToken: signed.token } : null;
   }
 
   try {
@@ -80,6 +104,25 @@ export function parsePassPayload(raw: string): ParsedPass | null {
     return { reservationId: trimmed, passToken: null };
   }
   return null;
+}
+
+export type ParsedPerk = {
+  /** The perk redemption the token was issued for. */
+  voucherId: string;
+  /** Full `hp1:` payload, sent verbatim to `redeemPerkVoucher`. */
+  token: string;
+};
+
+/**
+ * Accepts only a complete `hp1:` voucher token. Passes and bare ids return
+ * null so the desk can route them to check-in instead.
+ */
+export function parsePerkPayload(raw: string): ParsedPerk | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith(`${PERK_PREFIX}:`)) return null;
+  const signed = parseSignedPayload(trimmed, PERK_PREFIX);
+  if (!signed) return null;
+  return { voucherId: signed.id, token: signed.token };
 }
 
 function loadImage(dataUrl: string): Promise<HTMLImageElement> {

@@ -31,6 +31,8 @@ regexes = [
   '''POSTGRES_PASSWORD:\s*\$\{POSTGRES_PASSWORD:-resort\}''',
   # Shared key for the local legacy cage simulator; documented in docs/06.
   '''demo-legacy-cage-key''',
+  # False positive: "Valkey caching, Debezium/Redpanda" triggers generic-api-key heuristic.
+  '''Debezium/Redpanda''',
 ]
 
 # The seed hashes the shared demo password; the plaintext is documented in

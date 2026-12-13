@@ -1,5 +1,8 @@
 # 03 — Stack Picks: exact versions, wiring, and the gotchas that cost hours
 
+> **Historical design pack (pre-build).** Some picks here (Expo/Re.Pack, SigNoz, k3d) were
+> superseded during implementation. The shipped stack is in [`ARCHITECTURE.md`](../ARCHITECTURE.md) §3/§4.
+
 Everything here is "new but proven": shipped, stable, and used in production —
 but not the thing you used in 2022. Versions are the ones current at the time of
 writing; pin them, then verify with `pnpm outdated` at install time.

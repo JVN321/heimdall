@@ -20,8 +20,8 @@ const TONE: Record<NoticeTone, string> = {
 };
 
 /**
- * One line of semantic feedback on the shadcn/ui Alert: an opaque surface with a
- * single semantic edge, never a tinted glass fill.
+ * One line of semantic feedback on the shadcn/ui Alert: a flat surface with a
+ * single 3px semantic left edge and no other border, shadow or tint.
  */
 export function Notice({
   tone,
@@ -40,9 +40,11 @@ export function Notice({
         alignItems: "flex-start",
         gap: space.sm,
         padding: "10px 12px",
-        borderColor: color.lineSoft,
+        border: "none",
+        borderRadius: 0,
+        boxShadow: "none",
         borderLeft: `3px solid ${TONE[tone]}`,
-        background: color.surface,
+        background: "transparent",
       }}
     >
       <Icon name={ICON[tone]} size={16} color={TONE[tone]} style={{ marginTop: 1 }} />

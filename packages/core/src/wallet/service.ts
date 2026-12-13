@@ -1,13 +1,14 @@
-import { recordWalletCredit, withSpan } from "@resort/observability";
+import { withSpan } from "@resort/observability";
 import { eq, sql } from "drizzle-orm";
 
-import type { LedgerSource, Tier } from "@resort/contracts";
+import type { LedgerSource } from "@resort/contracts";
 import { tierForTierCredits } from "@resort/contracts";
 
 import type { DbOrTx } from "../outbox/write.js";
 import { writeOutbox } from "../outbox/write.js";
 import { loyaltyLedger, loyaltyWallets } from "../db/schema.js";
 import type { Db } from "../outbox/write.js";
+import { tierConfigsForAccount } from "../tiers/service.js";
 
 export class InsufficientPointsError extends Error {
   readonly code = "insufficient_points";
@@ -36,8 +37,18 @@ export type WalletMutation = {
   entry: typeof loyaltyLedger.$inferSelect;
 };
 
-async function syncTier(exec: DbOrTx, accountId: string, tierCredits: number, current: Tier) {
-  const next = tierForTierCredits(tierCredits);
+/**
+ * Re-derives the label from the account's group ladder (not a global constant):
+ * an admin renaming or re-thresholding a tier applies on the next earn.
+ */
+async function syncTier(
+  exec: DbOrTx,
+  accountId: string,
+  tierCredits: number,
+  current: string,
+): Promise<string> {
+  const ladder = await tierConfigsForAccount(exec, accountId);
+  const next = tierForTierCredits(tierCredits, ladder);
   if (next === current) return next;
   await exec.update(loyaltyWallets).set({ tier: next }).where(eq(loyaltyWallets.accountId, accountId));
   return next;
@@ -82,7 +93,7 @@ export async function creditWalletTx(
     .returning();
   if (!wallet) throw new Error(`wallet not found for account ${input.accountId}`);
 
-  await syncTier(exec, input.accountId, wallet.tierCredits, wallet.tier);
+  const tier = await syncTier(exec, input.accountId, wallet.tierCredits, wallet.tier);
 
   await writeOutbox(exec, {
     aggregateType: "wallet",
@@ -100,7 +111,8 @@ export async function creditWalletTx(
     },
   });
 
-  return { wallet, entry };
+  // The UPDATE ran before the reclassification, so carry the new label out.
+  return { wallet: { ...wallet, tier }, entry };
 }
 
 export async function creditWallet(db: Db, input: CreditInput): Promise<WalletMutation> {
@@ -112,8 +124,9 @@ export async function creditWallet(db: Db, input: CreditInput): Promise<WalletMu
       "wallet.source": input.source,
     },
     async () => {
+      // Counters come from the `wallet.credited` outbox event via the metrics
+      // consumer, so this span intentionally records no business metric.
       const result = await db.transaction((tx) => creditWalletTx(tx, input));
-      recordWalletCredit(input.points, input.source);
       return result;
     },
   );

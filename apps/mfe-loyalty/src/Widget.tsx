@@ -2,16 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import {
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Icon,
-  ShadcnButton,
-  ShadcnCard,
-  Skeleton,
-  SkeletonCard,
-} from "@resort/ui";
+import { Icon, ShadcnButton, Skeleton } from "@resort/ui";
 
 import { LedgerList } from "./components/LedgerList.js";
 import { ManageSheet } from "./components/ManageSheet.js";
@@ -20,6 +11,7 @@ import { PerksPanel } from "./components/PerksPanel.js";
 import { WalletCard } from "./components/WalletCard.js";
 import {
   fetchLedger,
+  fetchLoyaltyTiers,
   fetchPerks,
   fetchProperties,
   fetchWallet,
@@ -63,21 +55,23 @@ function SignInCard({ propertyLabel }: { propertyLabel?: string }) {
   return (
     <Frame>
       <ScreenHeading propertyLabel={propertyLabel} />
-      <ShadcnCard>
-        <CardHeader>
-          <CardTitle
-            style={{ display: "flex", alignItems: "center", gap: space.sm, fontSize: 17 }}
-          >
-            <Icon name="lock" size={18} color={color.yellow} />
-            Sign in to view your wallet
-          </CardTitle>
-        </CardHeader>
-        <CardContent style={{ paddingTop: space.sm }}>
-          <p style={{ ...type.body, fontSize: 14, color: color.ink600 }}>
-            Points, tier progress and perks appear here once you sign in.
-          </p>
-        </CardContent>
-      </ShadcnCard>
+      <div style={{ display: "grid", gap: space.sm, minWidth: 0 }}>
+        <h3
+          style={{
+            ...type.sectionTitle,
+            display: "flex",
+            alignItems: "center",
+            gap: space.sm,
+            fontSize: 17,
+          }}
+        >
+          <Icon name="lock" size={18} color={color.yellow} />
+          Sign in to view your wallet
+        </h3>
+        <p style={{ ...type.body, fontSize: 14, color: color.ink600 }}>
+          Points, tier progress and perks appear here once you sign in.
+        </p>
+      </div>
     </Frame>
   );
 }
@@ -131,27 +125,30 @@ export function LoyaltyWidget(props: ShellScope = {}) {
     retry: 1,
   });
 
+  // The ladder is decoration inside the hero: `tierProgress` seeds the four
+  // defaults while this is pending or failing, so the card never waits on it.
+  const tiersQuery = useQuery({
+    queryKey: loyaltyQueryKeys.tiers,
+    queryFn: ({ signal }) => fetchLoyaltyTiers(signal),
+    enabled: wallet != null,
+    retry: 1,
+  });
+
   if (walletQuery.isError) {
     if (isUnauthorized(walletQuery.error)) return <SignInCard propertyLabel={propertyLabel} />;
     return (
       <Frame>
         <ScreenHeading propertyLabel={propertyLabel} />
-        <ShadcnCard>
-          <CardContent style={{ display: "grid", gap: space.md }}>
-            <Notice tone="error" live>
-              {describeError(walletQuery.error)}
-            </Notice>
-            <div>
-              <ShadcnButton
-                type="button"
-                variant="ghost"
-                onClick={() => void walletQuery.refetch()}
-              >
-                Retry
-              </ShadcnButton>
-            </div>
-          </CardContent>
-        </ShadcnCard>
+        <div style={{ display: "grid", gap: space.md, minWidth: 0 }}>
+          <Notice tone="error" live>
+            {describeError(walletQuery.error)}
+          </Notice>
+          <div>
+            <ShadcnButton type="button" variant="ghost" onClick={() => void walletQuery.refetch()}>
+              Retry
+            </ShadcnButton>
+          </div>
+        </div>
       </Frame>
     );
   }
@@ -165,31 +162,61 @@ export function LoyaltyWidget(props: ShellScope = {}) {
             Loading your wallet…
           </p>
 
-          <ShadcnCard tone="orange" aria-hidden="true">
-            <CardContent style={{ display: "grid", gap: space.md, minWidth: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: space.sm }}>
-                <Skeleton width={104} height={10} />
-                <Skeleton width={64} height={18} radius={999} />
-              </div>
-              <Skeleton width="56%" height={38} radius={10} />
-              <Skeleton width="72%" height={10} />
-              <Skeleton height={8} radius={999} />
-              <Skeleton width="48%" height={9} />
-            </CardContent>
-          </ShadcnCard>
+          <div aria-hidden="true" style={{ display: "grid", gap: space.md, minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: space.sm }}>
+              <Skeleton width={104} height={10} />
+              <Skeleton width={64} height={18} radius={999} />
+            </div>
+            <Skeleton width="56%" height={38} radius={10} />
+            <Skeleton width="72%" height={10} />
+            <Skeleton height={8} radius={999} />
+            <Skeleton width="48%" height={9} />
+          </div>
 
-          <div
-            aria-hidden="true"
-            style={{ display: "flex", gap: space.md, padding: "2px 4px 10px", overflow: "hidden" }}
-          >
+          <div aria-hidden="true" style={{ display: "grid", minWidth: 0 }}>
             {[0, 1, 2].map((index) => (
-              <div key={index} style={{ flex: "0 0 calc((100% - 36px) / 3)", minWidth: 92 }}>
-                <SkeletonCard lines={2} titleHeight={12} />
+              <div
+                key={index}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: space.md,
+                  padding: "12px 0",
+                  borderBottom: index === 2 ? "none" : `1px solid ${color.lineSoft}`,
+                }}
+              >
+                <Skeleton width={18} height={18} radius={999} />
+                <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 0 }}>
+                  <Skeleton width={`${44 + index * 9}%`} height={12} />
+                  <Skeleton width="30%" height={9} />
+                </div>
+                <Skeleton width={88} height={36} radius={8} />
               </div>
             ))}
           </div>
 
-          <SkeletonCard lines={5} titleHeight={14} />
+          <div aria-hidden="true" style={{ display: "grid", minWidth: 0 }}>
+            {[0, 1, 2, 3, 4].map((index) => (
+              <div
+                key={index}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: space.md,
+                  minHeight: 48,
+                  padding: "10px 0",
+                  borderBottom: index === 4 ? "none" : `1px solid ${color.lineSoft}`,
+                }}
+              >
+                <Skeleton width={20} height={20} radius={999} />
+                <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 0 }}>
+                  <Skeleton width={`${48 + index * 7}%`} height={10} />
+                  <Skeleton width="34%" height={8} />
+                </div>
+                <Skeleton width={62} height={12} />
+              </div>
+            ))}
+          </div>
         </div>
       </Frame>
     );
@@ -221,7 +248,12 @@ export function LoyaltyWidget(props: ShellScope = {}) {
         ) : null}
       </header>
 
-      <WalletCard wallet={wallet} property={scopedProperty} propertyName={propertyLabel} />
+      <WalletCard
+        wallet={wallet}
+        tiers={tiersQuery.data}
+        property={scopedProperty}
+        propertyName={propertyLabel}
+      />
 
       <PerksPanel
         perks={perksQuery.data ?? []}

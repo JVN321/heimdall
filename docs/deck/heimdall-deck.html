@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Heimdall — Brief #06</title>
+<style>
+  :root{
+    --paper:#FAF8F5;
+    --card:#FFFFFF;
+    --ink:#14110D;
+    --muted:#57534E;
+    --faint:#8A8175;
+    --line:#E4DDD2;
+    --line-soft:#F0ECE4;
+    --sans:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+
+    --z1:#D9480F; --z1-bg:#FFF4EC; --z1-bd:#F5CBB0;
+    --z2:#1D4ED8; --z2-bg:#EFF4FF; --z2-bd:#C3D8FD;
+    --z3:#0F766E; --z3-bg:#ECF8F4; --z3-bd:#A9E2D4;
+    --z4:#7C3AED; --z4-bg:#F5F0FF; --z4-bd:#D8C6FC;
+    --z5:#475569; --z5-bg:#F4F5F7; --z5-bd:#D6DBE2;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:#E6E1D7;color:var(--ink);font-family:var(--sans);overflow:hidden;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  #stage{position:fixed;inset:0;display:grid;place-items:center}
+  #deck{width:1280px;height:720px;position:relative;transform-origin:center center}
+
+  .slide{
+    position:absolute;inset:0;background:var(--paper);
+    padding:42px 58px 32px;display:none;flex-direction:column;
+    border-radius:18px;border:1px solid var(--line);
+    box-shadow:0 28px 72px rgba(20,17,13,.09);overflow:hidden;
+  }
+  .slide.active{display:flex}
+  .slide::after{
+    content:"";position:absolute;left:58px;right:58px;top:0;height:4px;
+    border-radius:0 0 4px 4px;background:var(--slide-accent, var(--z1));
+  }
+  .slide.zone-1{--slide-accent:var(--z1)}
+  .slide.zone-2{--slide-accent:var(--z2)}
+  .slide.zone-3{--slide-accent:var(--z3)}
+  .slide.zone-4{--slide-accent:var(--z4)}
+  .slide.zone-5{--slide-accent:var(--z5)}
+
+  h1{font-size:96px;line-height:.95;letter-spacing:-.055em;font-weight:700;margin:0}
+  h2{font-size:38px;line-height:1.08;letter-spacing:-.035em;font-weight:680;margin:0 0 18px;color:var(--ink);max-width:1120px}
+  .lede{font-size:21px;line-height:1.45;color:var(--muted);margin:14px 0 0;max-width:660px}
+  .grow{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px}
+
+  .footer{
+    display:flex;justify-content:space-between;align-items:center;gap:20px;
+    padding-top:10px;margin-top:auto;
+    font-size:11px;letter-spacing:.08em;color:var(--faint);flex:0 0 auto;
+  }
+
+  /* Cover */
+  .cover{justify-content:space-between}
+  .cover-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:40px;align-items:center;flex:1}
+  .cover .mark{display:flex;justify-content:center;align-items:center}
+  .cover .mark svg{width:220px;height:220px}
+  .pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .pill{font-size:12px;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .pill.hot{background:var(--z1-bg);border-color:var(--z1-bd);color:#9A3412}
+
+  /* Grids & Cards */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .cols-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .cols-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .card h3{font-size:16.5px;line-height:1.25;margin:0 0 8px;font-weight:660;letter-spacing:-.015em;color:var(--ink)}
+  .card p{font-size:13.2px;line-height:1.5;color:var(--muted);margin:0}
+  .card.z1{background:var(--z1-bg);border-color:var(--z1-bd)}
+  .card.z2{background:var(--z2-bg);border-color:var(--z2-bd)}
+  .card.z3{background:var(--z3-bg);border-color:var(--z3-bd)}
+  .card.z4{background:var(--z4-bg);border-color:var(--z4-bd)}
+  .card.z5{background:var(--z5-bg);border-color:var(--z5-bd)}
+
+  .diag-box{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:10px 14px;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  }
+
+  .list{list-style:none;margin:0;padding:0;display:grid;gap:0}
+  .list li{position:relative;padding:7px 0 7px 16px;border-bottom:1px solid var(--line-soft);font-size:12.8px;line-height:1.42;color:var(--muted)}
+  .list li:last-child{border-bottom:0;padding-bottom:0}
+  .list li::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;border-radius:50%;background:var(--slide-accent,var(--z1))}
+  .list b{color:var(--ink);font-weight:650}
+
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .stat .v{font-size:32px;line-height:1;letter-spacing:-.04em;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .stat .l{font-size:12px;color:var(--muted);line-height:1.4;margin-top:6px}
+
+  .scene-list{display:grid;gap:8px}
+  .scene{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .scene-badge{width:26px;height:26px;border-radius:999px;background:var(--z1-bg);color:var(--z1);display:grid;place-items:center;font-size:11.5px;font-weight:700}
+  .scene b{font-size:13.2px;display:block;color:var(--ink);margin-bottom:2px}
+  .scene > div > span{font-size:11.8px;line-height:1.38;color:var(--muted);display:block}
+  .roles{display:grid;gap:9px}
+  .role-row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:baseline;padding:10px 14px;border-radius:12px;background:var(--paper);border:1px solid var(--line-soft)}
+  .role-row b{font-size:13px;color:var(--ink)}
+  .role-row span{font-size:12.2px;color:var(--muted);line-height:1.4}
+
+  .mono{font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+
+  /* Controls */
+  #controls{
+    position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
+    display:flex;align-items:center;gap:10px;z-index:20;
+    background:rgba(250,248,245,.92);border:1px solid var(--line);border-radius:999px;
+    padding:6px 12px;backdrop-filter:blur(8px);
+    font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+  }
+  #controls button{
+    width:28px;height:28px;border:1px solid var(--line);border-radius:999px;background:var(--card);
+    color:var(--ink);font-size:14px;line-height:1;cursor:pointer;font-family:var(--sans);
+  }
+  #controls button:hover{border-color:var(--z1);color:var(--z1)}
+  #count{min-width:62px;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+  #bar{position:fixed;left:0;bottom:0;height:3px;background:var(--z1);width:0;z-index:21;transition:width .18s ease}
+
+  @media (prefers-reduced-motion: reduce){#bar{transition:none}}
+  @media print{
+    @page{size:13.333in 7.5in;margin:0}
+    html,body{background:#fff;height:auto;overflow:visible}
+    #stage{position:static;display:block}
+    #deck{width:auto;height:auto;transform:none !important}
+    .slide{
+      display:flex !important;position:relative;width:13.333in;height:7.5in;
+      border:0;border-radius:0;box-shadow:none;page-break-after:always;break-after:page;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    }
+    #controls,#bar{display:none !important}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="deck">
+
+    <!-- Shared SVG arrowhead defs (included cleanly per inline svg via unique ids or shared pattern) -->
+
+    <!-- 01 · COVER -->
+    <section class="slide zone-1 cover active" aria-label="Cover">
+      <div class="cover-grid" style="grid-template-columns:1.48fr .52fr">
+        <div>
+          <h1>Heimdall</h1>
+          <p class="lede">Resort loyalty rewards, show &amp; dining reservations, and real-time play limits — unified across web and mobile.</p>
+          <div class="pills">
+            <span class="pill hot">Project Brief #06 of 30 · Casinos &amp; Entertainment Resorts</span>
+            <span class="pill">Web, Android &amp; iOS Target</span>
+            <span class="pill">Event-Driven Architecture</span>
+            <span class="pill">T3 Code · Antigravity · OpenCode</span>
+          </div>
+          <div class="card" style="margin-top:20px;padding:15px 19px;border-radius:14px;border-color:var(--z1-bd);background:var(--card)">
+            <p style="margin:0;font-size:13.2px;line-height:1.5;color:var(--muted)"><b style="color:#9A3412">Problem Statement:</b> Guests at large casino resorts often do not know how many loyalty points they have earned or what free dining, show tickets, or room upgrades they qualify for—while operators also need easy tools for guests to set personal spending and time limits. Build a Web and Mobile resort app that tracks live loyalty rewards, lets guests redeem perks, and enforces self-set budget limits.</p>
+          </div>
+        </div>
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 220 220" role="img">
+            <rect x="18" y="28" width="24" height="164" rx="8" fill="#14110D"/>
+            <rect x="178" y="28" width="24" height="164" rx="8" fill="#14110D"/>
+            <rect x="18" y="98" width="184" height="24" rx="6" fill="#14110D"/>
+            <circle cx="164" cy="54" r="20" fill="#D9480F"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Project Brief #06 of 30 · Aurelia Resorts Platform</span><span>01 / 18</span></div>
+    </section>
+
+    <!-- 02 · PROBLEM STATEMENT + DOMAIN FLOW DIAGRAM -->
+    <section class="slide zone-1" aria-label="Problem statement">
+      <h2>Solving guest blindness &amp; fragmented play limits</h2>
+      <div class="grow" style="gap:11px">
+        <div class="card" style="padding:11px 18px;border-radius:14px;border-color:var(--z1-bd);background:var(--z1-bg)">
+          <p style="margin:0;font-size:12.6px;line-height:1.45;color:var(--ink)"><b style="color:#9A3412">Project Brief #06 of 30 — Problem Statement:</b> Guests at large casino resorts often do not know how many loyalty points they have earned or what free dining, show tickets, or room upgrades they qualify for—while operators also need easy tools for guests to set personal spending and time limits. Build a Web and Mobile resort app that tracks live loyalty rewards, lets guests redeem perks, and enforces self-set budget limits.</p>
+        </div>
+        <div class="cols">
+          <div class="card" style="padding:14px 18px">
+            <h3>Core Pain Points (Brief #06)</h3>
+            <ul class="list">
+              <li><b>Unclear Rewards:</b> Guests rarely know their live points, tier progress, or claimable perks.</li>
+              <li><b>Disconnected Bookings:</b> Shows, dining, and cabanas sit apart from loyalty earning and check-in.</li>
+              <li><b>Bypassable Limits:</b> Operators need personal caps that lock top-ups across every resort in the group.</li>
+            </ul>
+          </div>
+          <div class="card z1" style="padding:14px 18px">
+            <h3>What Heimdall Delivers</h3>
+            <ul class="list">
+              <li><b>Live Wallet &amp; Tiers:</b> Real-time points, configurable tier ladder, cash balance &amp; perk vouchers.</li>
+              <li><b>Event Hub &amp; QR Passes:</b> Itemized point previews before booking + signed on-demand passes.</li>
+              <li><b>Group-Wide Play Limits:</b> Automatic server lock at the cap + predictive Pace Forecast.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 205" width="100%" height="100%" role="img" aria-label="Heimdall guest domain loop across 3 resorts">
+            <defs>
+              <marker id="a2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D9480F"/>
+              </marker>
+            </defs>
+            <rect x="12" y="12" width="1096" height="44" rx="12" fill="#FFF4EC" stroke="#F5CBB0" stroke-width="1.5"/>
+            <text x="34" y="39" font-size="13" font-weight="700" fill="#9A3412">Aurelia Resorts (INR):</text>
+            <rect x="220" y="20" width="248" height="28" rx="14" fill="#FFFFFF" stroke="#F5CBB0"/><text x="344" y="38" font-size="12" font-weight="600" fill="#14110D" text-anchor="middle">Palm Cove Goa · 32% occ · 3× Boost</text>
+            <rect x="486" y="20" width="290" height="28" rx="14" fill="#FFFFFF" stroke="#F5CBB0"/><text x="631" y="38" font-size="12" font-weight="600" fill="#14110D" text-anchor="middle">Godavari Grand Hyderabad · 55% · 2× Boost</text>
+            <rect x="794" y="20" width="298" height="28" rx="14" fill="#FFFFFF" stroke="#F5CBB0"/><text x="943" y="38" font-size="12" font-weight="600" fill="#14110D" text-anchor="middle">Himalayan Crest Manali · 78% · Low Rev</text>
+
+            <rect x="12" y="74" width="236" height="114" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.5"/>
+            <text x="28" y="100" font-size="13.5" font-weight="700" fill="#14110D">1. Live Wallet &amp; Rates</text>
+            <text x="28" y="120" font-size="11.5" fill="#57534E">12,400 pts (GOLD) · ₹5,000 cash</text>
+            <text x="28" y="138" font-size="11.5" fill="#57534E">Configurable Silver→Chairman ladder</text>
+            <text x="28" y="162" font-size="10.5" font-weight="600" fill="#D9480F">Shows live coins/₹1 per resort</text>
+
+            <rect x="292" y="74" width="236" height="114" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.5"/>
+            <text x="308" y="100" font-size="13.5" font-weight="700" fill="#14110D">2. Book or Redeem</text>
+            <text x="308" y="120" font-size="11.5" fill="#57534E">Itemized quote: Base + Tier + Boost</text>
+            <text x="308" y="138" font-size="11.5" fill="#57534E">Atomic stored-cash or point debit</text>
+            <text x="308" y="162" font-size="10.5" font-weight="600" fill="#D9480F">Cancel refunds original debit only</text>
+
+            <rect x="572" y="74" width="236" height="114" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.5"/>
+            <text x="588" y="100" font-size="13.5" font-weight="700" fill="#14110D">3. Signed QR Pass</text>
+            <text x="588" y="120" font-size="11.5" fill="#57534E">One-time hd1: (24h) &amp; hp1: (7d) QR</text>
+            <text x="588" y="138" font-size="11.5" fill="#57534E">Offline drawer + Camera/Upload Desk</text>
+            <text x="588" y="162" font-size="10.5" font-weight="600" fill="#D9480F">Credits quoted points once only</text>
+
+            <rect x="852" y="74" width="256" height="114" rx="12" fill="#FFF4EC" stroke="#D9480F" stroke-width="1.8"/>
+            <text x="868" y="100" font-size="13.5" font-weight="700" fill="#9A3412">4. Group-Wide Limits</text>
+            <text x="868" y="120" font-size="11.5" fill="#57534E">₹500 daily cap · 90 min timer</text>
+            <text x="868" y="138" font-size="11.5" fill="#57534E">Pace Forecast predicts cap clock</text>
+            <text x="868" y="162" font-size="10.5" font-weight="700" fill="#9A3412">Locks top-ups server-side at cap</text>
+
+            <path d="M 248 131 L 288 131" stroke="#D9480F" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+            <path d="M 528 131 L 568 131" stroke="#D9480F" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+            <path d="M 808 131 L 848 131" stroke="#D9480F" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Project Brief #06 of 30 · Play limits have no propertyId (group-wide) · Gaming spend is never occupancy-boosted</span><span>02 / 18</span></div>
+    </section>
+
+    <!-- 03 · LIVE DEMO -->
+    <section class="slide zone-1" aria-label="Live demo">
+      <h2>Live walkthrough — Guest, Staff, Admins &amp; Cage</h2>
+      <div class="cols grow" style="display:grid;align-items:start">
+        <div class="scene-list">
+          <div class="scene"><span class="scene-badge">1</span><div><b>Guest Home &amp; Perks</b><span>Check GOLD points, ₹5,000 cash, property earn rates, and redeem a signed perk voucher.</span></div></div>
+          <div class="scene"><span class="scene-badge">2</span><div><b>Book &amp; View Pass</b><span>Book Sunset Ragas with itemized points → open centered QR pass + offline cache.</span></div></div>
+          <div class="scene"><span class="scene-badge">3</span><div><b>Limits, Pace Forecast &amp; Lock</b><span>Top up ₹25 → floor spends update Pace Forecast live → crossing ₹500 locks top-ups.</span></div></div>
+          <div class="scene"><span class="scene-badge">4</span><div><b>Staff Desk &amp; Unlock</b><span>Scan or upload passes &amp; perk vouchers (replay blocked); unlock capped guests.</span></div></div>
+          <div class="scene"><span class="scene-badge">5</span><div><b>Admin Tiers &amp; Live Updates</b><span>Change occupancy (32% → 80%) and watch the Guest 3× badge vanish live with no refresh.</span></div></div>
+          <div class="scene"><span class="scene-badge">6</span><div><b>Legacy Cage &amp; Mobile App</b><span>Simulate a floor game play on the legacy terminal and show the Android app.</span></div></div>
+        </div>
+        <div class="card" style="padding:20px">
+          <h3>Four Isolated Role Workspaces</h3>
+          <div class="roles">
+            <div class="role-row"><b>Guest</b><span>Home, Wallet, Book/Passes, Limits (<span class="mono">guest@demo.resort</span>)</span></div>
+            <div class="role-row"><b>Staff</b><span>Front Desk QR scanner &amp; locked-member unlock (<span class="mono">staff@demo.resort</span>)</span></div>
+            <div class="role-row"><b>Property Admin</b><span>Property KPIs, occupancy override, team &amp; venues (<span class="mono">padmin@demo.resort</span>)</span></div>
+            <div class="role-row"><b>Group Admin</b><span>Low-revenue boost, property CRUD &amp; tier ladder (<span class="mono">admin@demo.resort</span>)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Demo password: demo1234 · Full step-by-step script in PRESENTATION-OUTLINE.md</span><span>03 / 18</span></div>
+    </section>
+
+    <!-- 04 · CLEAN COLORFUL ARCHITECTURE DIAGRAM (ZERO OVERLAPS) -->
+    <section class="slide zone-2" aria-label="Architecture diagram">
+      <h2>How the whole platform fits together</h2>
+      <div class="diag-box">
+        <svg viewBox="0 0 1140 460" width="100%" height="100%" role="img" aria-label="Heimdall 5-zone architecture diagram">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/></marker>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/></marker>
+            <marker id="arr-t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+            <marker id="arr-p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+          </defs>
+
+          <!-- ZONE 1: CLIENTS -->
+          <rect x="8" y="34" width="174" height="384" rx="14" fill="#FFF4EC" stroke="#D9480F" stroke-width="2"/>
+          <text x="22" y="56" font-size="11" font-weight="700" fill="#9A3412" letter-spacing="1">1. CLIENTS</text>
+          <rect x="20" y="72" width="150" height="88" rx="10" fill="#FFFFFF" stroke="#F5CBB0" stroke-width="1.5"/>
+          <text x="34" y="98" font-size="13.5" font-weight="700" fill="#14110D">Web &amp; PWA</text>
+          <text x="34" y="117" font-size="11" fill="#57534E">Role workspaces</text>
+          <text x="34" y="134" font-size="11" fill="#57534E">Offline passes · Live SSE</text>
+          <rect x="20" y="180" width="150" height="104" rx="10" fill="#FFFFFF" stroke="#F5CBB0" stroke-width="1.5"/>
+          <text x="34" y="206" font-size="13.5" font-weight="700" fill="#14110D">Android App</text>
+          <text x="34" y="225" font-size="11" fill="#57534E">Shared React UI</text>
+          <text x="34" y="242" font-size="11" fill="#57534E">Native camera scan</text>
+          <text x="34" y="259" font-size="11" fill="#57534E">Fingerprint prompt</text>
+          <rect x="20" y="304" width="150" height="96" rx="10" fill="#FFFFFF" stroke="#F5CBB0" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="34" y="330" font-size="13.5" font-weight="700" fill="#14110D">iOS Target</text>
+          <text x="34" y="349" font-size="11" fill="#57534E">Xcode project synced</text>
+          <text x="34" y="366" font-size="11" fill="#9A3412">Compiles on macOS</text>
+
+          <!-- ZONE 2: APPS & BFF EDGE -->
+          <rect x="218" y="34" width="218" height="384" rx="14" fill="#EFF4FF" stroke="#1D4ED8" stroke-width="2"/>
+          <text x="232" y="56" font-size="11" font-weight="700" fill="#1E40AF" letter-spacing="1">2. APPS &amp; BFF EDGE</text>
+          <rect x="230" y="70" width="194" height="68" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+          <text x="242" y="94" font-size="13" font-weight="700" fill="#14110D">3 Micro-Frontends</text>
+          <text x="242" y="112" font-size="10.5" fill="#57534E">Loyalty · Shows · Play Limits</text>
+          <text x="242" y="127" font-size="10.5" fill="#57534E">Loaded live at runtime</text>
+          <rect x="230" y="156" width="194" height="68" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+          <text x="242" y="180" font-size="13" font-weight="700" fill="#14110D">Web Shell Host</text>
+          <text x="242" y="198" font-size="10.5" fill="#57534E">Navigation · Auth · Error Guard</text>
+          <text x="242" y="213" font-size="10.5" fill="#57534E">Receives live SSE updates</text>
+          <rect x="230" y="242" width="194" height="72" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+          <text x="242" y="266" font-size="13" font-weight="700" fill="#14110D">Web BFF (GraphQL)</text>
+          <text x="242" y="284" font-size="10.5" fill="#57534E">Tailored for rich dashboards</text>
+          <text x="242" y="299" font-size="10.5" fill="#57534E">Cookies + DataLoader batching</text>
+          <rect x="230" y="330" width="194" height="72" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+          <text x="242" y="354" font-size="13" font-weight="700" fill="#14110D">Mobile BFF (REST)</text>
+          <text x="242" y="372" font-size="10.5" fill="#57534E">OpenAPI + Bearer + ETags</text>
+          <text x="242" y="387" font-size="10.5" fill="#57534E">+ Legacy Cage entry point</text>
+
+          <!-- ZONE 3: DATA, CACHE & CORE -->
+          <rect x="472" y="34" width="218" height="384" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="2"/>
+          <text x="486" y="56" font-size="11" font-weight="700" fill="#115E59" letter-spacing="1">3. DATA, CACHE &amp; CORE</text>
+          <rect x="484" y="70" width="194" height="68" rx="10" fill="#FFFFFF" stroke="#A9E2D4" stroke-width="1.5"/>
+          <text x="496" y="94" font-size="13" font-weight="700" fill="#14110D">Valkey Cache</text>
+          <text x="496" y="112" font-size="10.5" fill="#57534E">Fast read-through cache</text>
+          <text x="496" y="127" font-size="10.5" fill="#57534E">Catalog &amp; dashboard rollups</text>
+          <rect x="484" y="156" width="194" height="68" rx="10" fill="#FFFFFF" stroke="#A9E2D4" stroke-width="1.5"/>
+          <text x="496" y="180" font-size="13" font-weight="700" fill="#14110D">MongoDB Audit Logs</text>
+          <text x="496" y="198" font-size="10.5" fill="#57534E">Flexible event timeline</text>
+          <text x="496" y="213" font-size="10.5" fill="#57534E">Read by admin audit screens</text>
+          <rect x="484" y="242" width="194" height="72" rx="10" fill="#FFFFFF" stroke="#A9E2D4" stroke-width="1.5"/>
+          <text x="496" y="266" font-size="13" font-weight="700" fill="#14110D">Core Business Engine</text>
+          <text x="496" y="284" font-size="10.5" fill="#57534E">Points, Limits, Tiers, QR</text>
+          <text x="496" y="299" font-size="10.5" fill="#0F766E" font-weight="600">+ Predictive Pace Forecast</text>
+          <rect x="484" y="330" width="194" height="72" rx="10" fill="#FFFFFF" stroke="#A9E2D4" stroke-width="1.5"/>
+          <text x="496" y="354" font-size="13" font-weight="700" fill="#14110D">PostgreSQL (Primary)</text>
+          <text x="496" y="372" font-size="10.5" fill="#57534E">Money, bookings &amp; strict locks</text>
+          <text x="496" y="387" font-size="10.5" fill="#57534E">+ Atomic Outbox table</text>
+
+          <!-- ZONE 4: EVENT SPINE -->
+          <rect x="726" y="34" width="192" height="384" rx="14" fill="#F5F0FF" stroke="#7C3AED" stroke-width="2"/>
+          <text x="740" y="56" font-size="11" font-weight="700" fill="#5B21B6" letter-spacing="1">4. EVENT SPINE</text>
+          <rect x="738" y="70" width="168" height="148" rx="10" fill="#FFFFFF" stroke="#D8C6FC" stroke-width="1.5"/>
+          <text x="750" y="94" font-size="13" font-weight="700" fill="#14110D">5 Async Workers</text>
+          <text x="750" y="114" font-size="10.5" fill="#57534E">• Cache invalidator</text>
+          <text x="750" y="131" font-size="10.5" fill="#57534E">• Mongo log projector</text>
+          <text x="750" y="148" font-size="10.5" fill="#57534E">• Live SSE broadcaster</text>
+          <text x="750" y="165" font-size="10.5" fill="#57534E">• Legacy SOAP settler</text>
+          <text x="750" y="182" font-size="10.5" fill="#57534E">• Business metrics</text>
+          <text x="750" y="203" font-size="10" font-weight="600" fill="#5B21B6">3/3 CDC hops in ~0.5 s</text>
+          <rect x="738" y="242" width="168" height="70" rx="10" fill="#FFFFFF" stroke="#D8C6FC" stroke-width="1.5"/>
+          <text x="750" y="266" font-size="13" font-weight="700" fill="#14110D">Redpanda Broker</text>
+          <text x="750" y="284" font-size="10.5" fill="#57534E">Domain event streams</text>
+          <text x="750" y="299" font-size="10.5" fill="#57534E">+ Dead-Letter Queue</text>
+          <rect x="738" y="330" width="168" height="72" rx="10" fill="#FFFFFF" stroke="#D8C6FC" stroke-width="1.5"/>
+          <text x="750" y="354" font-size="13" font-weight="700" fill="#14110D">Debezium CDC</text>
+          <text x="750" y="372" font-size="10.5" fill="#57534E">Watches Postgres log</text>
+          <text x="750" y="387" font-size="10.5" fill="#57534E">Streams every commit</text>
+
+          <!-- ZONE 5: OPS & LEGACY -->
+          <rect x="954" y="34" width="178" height="384" rx="14" fill="#F4F5F7" stroke="#475569" stroke-width="2"/>
+          <text x="968" y="56" font-size="11" font-weight="700" fill="#334155" letter-spacing="1">5. OPS &amp; LEGACY</text>
+          <rect x="966" y="70" width="154" height="94" rx="10" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1.5"/>
+          <text x="978" y="94" font-size="13" font-weight="700" fill="#14110D">Grafana &amp; OTel</text>
+          <text x="978" y="113" font-size="10.5" fill="#57534E">End-to-end traces</text>
+          <text x="978" y="129" font-size="10.5" fill="#57534E">2 Live Dashboards</text>
+          <text x="978" y="145" font-size="10.5" fill="#57534E">2 Automated Alerts</text>
+          <rect x="966" y="182" width="154" height="90" rx="10" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1.5"/>
+          <text x="978" y="206" font-size="13" font-weight="700" fill="#14110D">Security Scans</text>
+          <text x="978" y="225" font-size="10.5" fill="#57534E">Semgrep · Gitleaks</text>
+          <text x="978" y="241" font-size="10.5" fill="#57534E">Trivy · zizmor · CodeQL</text>
+          <text x="978" y="257" font-size="10.5" fill="#57534E">10 custom repo rules</text>
+          <rect x="966" y="290" width="154" height="112" rx="10" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1.5"/>
+          <text x="978" y="314" font-size="13" font-weight="700" fill="#14110D">Legacy Systems</text>
+          <text x="978" y="333" font-size="10.5" fill="#57534E">Cage Simulator (:8095)</text>
+          <text x="978" y="349" font-size="10.5" fill="#57534E">SOAP Stub (:8090)</text>
+          <text x="978" y="365" font-size="10.5" fill="#57534E">30s Breaker + DLQ</text>
+          <text x="978" y="384" font-size="10" fill="#475569">PMS / Adapter = Target</text>
+
+          <!-- Clean Arrows -->
+          <path d="M 170 116 L 196 116 L 196 176 L 228 176" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+          <path d="M 170 218 L 204 218 L 204 190 L 228 190" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+          <path d="M 170 254 L 200 254 L 200 356 L 228 356" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+          <path d="M 170 342 L 210 342 L 210 204 L 228 204" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#arr)"/>
+          <path d="M 327 156 L 327 140" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#arr-b)"/>
+          <path d="M 327 224 L 327 240" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#arr-b)"/>
+          <path d="M 424 260 L 450 260 L 450 104 L 482 104" stroke="#0F766E" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-t)"/>
+          <path d="M 424 282 L 482 282" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+          <path d="M 424 366 L 458 366 L 458 296 L 482 296" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+          <path d="M 581 314 L 581 328" stroke="#0F766E" stroke-width="1.8" fill="none" marker-end="url(#arr-t)"/>
+          <path d="M 678 366 L 736 366" stroke="#7C3AED" stroke-width="2.1" fill="none" marker-end="url(#arr-p)"/>
+          <path d="M 822 330 L 822 314" stroke="#7C3AED" stroke-width="1.9" fill="none" marker-end="url(#arr-p)"/>
+          <path d="M 822 242 L 822 220" stroke="#7C3AED" stroke-width="1.9" fill="none" marker-end="url(#arr-p)"/>
+          <path d="M 738 104 L 680 104" stroke="#7C3AED" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-p)"/>
+          <path d="M 738 140 L 708 140 L 708 190 L 680 190" stroke="#7C3AED" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-p)"/>
+          <path d="M 906 112 L 964 112" stroke="#475569" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr)"/>
+          <path d="M 906 168 L 936 168 L 936 346 L 964 346" stroke="#475569" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr)"/>
+          <path d="M 822 70 L 822 14 L 204 14 L 204 166 L 228 166" stroke="#7C3AED" stroke-width="1.9" fill="none" marker-end="url(#arr-p)"/>
+          <rect x="430" y="3" width="218" height="22" rx="11" fill="#F5F0FF" stroke="#D8C6FC" stroke-width="1"/>
+          <text x="539" y="18" font-size="10.5" font-weight="700" fill="#5B21B6" text-anchor="middle">Live Browser Updates (SSE)</text>
+          <path d="M 1043 402 L 1043 442 L 446 442 L 446 382 L 426 382" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 3" fill="none" marker-end="url(#arr)"/>
+          <rect x="615" y="431" width="262" height="22" rx="11" fill="#F4F5F7" stroke="#D6DBE2" stroke-width="1"/>
+          <text x="746" y="446" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">Legacy Cage Game Plays (Idempotent)</text>
+        </svg>
+      </div>
+      <div class="footer"><span>Five clean layers — zero arrows crossing cards</span><span>04 / 18</span></div>
+    </section>
+
+    <!-- 05 · CROSS-PLATFORM & MICRO-FRONTENDS + SPECIFIC DIAGRAM -->
+    <section class="slide zone-1" aria-label="Cross-platform and MFE">
+      <h2>One shared codebase across web, Android &amp; MFEs</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card">
+            <h3>Cross-Platform Clients</h3>
+            <ul class="list">
+              <li><b>Shared UI &amp; Rules:</b> One React + TypeScript codebase powers Web/PWA, Android APK, and the generated iOS Xcode target.</li>
+              <li><b>Transport Parity:</b> Browser uses cookies; the bundled APK switches automatically to bearer tokens and bridges native camera + biometrics.</li>
+            </ul>
+          </div>
+          <div class="card z2">
+            <h3>Micro-Frontends at Runtime</h3>
+            <ul class="list">
+              <li><b>Independent Remotes:</b> Shell fetches <b>Loyalty</b>, <b>Shows &amp; Desk</b>, and <b>Play Limits</b> live at runtime.</li>
+              <li><b>Fault Containment:</b> Error boundaries isolate any failing module; static rules forbid cross-MFE imports.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 225" width="100%" height="100%" role="img" aria-label="Shared packages to clients and runtime MFE composition">
+            <defs>
+              <marker id="a5b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/></marker>
+              <marker id="a5o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D9480F"/></marker>
+            </defs>
+            <!-- Left: Shared Packages -> 3 Platforms -->
+            <rect x="14" y="16" width="176" height="192" rx="12" fill="#FFF4EC" stroke="#D9480F" stroke-width="1.6"/>
+            <text x="30" y="42" font-size="13" font-weight="700" fill="#9A3412">Shared Core UI</text>
+            <rect x="26" y="60" width="152" height="58" rx="8" fill="#FFFFFF" stroke="#F5CBB0"/>
+            <text x="38" y="84" font-size="12" font-weight="700" fill="#14110D">packages/ui</text>
+            <text x="38" y="102" font-size="10.5" fill="#57534E">Tokens &amp; primitives</text>
+            <rect x="26" y="132" width="152" height="58" rx="8" fill="#FFFFFF" stroke="#F5CBB0"/>
+            <text x="38" y="156" font-size="12" font-weight="700" fill="#14110D">packages/domain</text>
+            <text x="38" y="174" font-size="10.5" fill="#57534E">Earn &amp; limit rules</text>
+
+            <!-- Middle-left: 3 Platform Boxes -->
+            <rect x="230" y="16" width="222" height="54" rx="10" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.5"/>
+            <text x="244" y="39" font-size="12.5" font-weight="700" fill="#14110D">Web / PWA (sw.js)</text>
+            <text x="244" y="56" font-size="10.2" fill="#57534E">/graphql Cookie · Offline passes</text>
+
+            <rect x="230" y="85" width="222" height="54" rx="10" fill="#FFFFFF" stroke="#D9480F" stroke-width="1.5"/>
+            <text x="244" y="108" font-size="12.5" font-weight="700" fill="#14110D">Android APK (13.6 MB v1.3)</text>
+            <text x="244" y="125" font-size="10.2" fill="#57534E">10.0.2.2:4001 · Bearer · Camera/Bio</text>
+
+            <rect x="230" y="154" width="222" height="54" rx="10" fill="#FFFFFF" stroke="#E4DDD2" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="244" y="177" font-size="12.5" font-weight="700" fill="#14110D">iOS Xcode Target</text>
+            <text x="244" y="194" font-size="10.2" fill="#9A3412">cap:sync:ios · macOS compile</text>
+
+            <path d="M 190 82 L 226 43" stroke="#D9480F" stroke-width="1.7" fill="none" marker-end="url(#a5o)"/>
+            <path d="M 190 112 L 226 112" stroke="#D9480F" stroke-width="1.7" fill="none" marker-end="url(#a5o)"/>
+            <path d="M 190 144 L 226 181" stroke="#D9480F" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#a5o)"/>
+
+            <!-- Right: Runtime MFE Shell & 3 Remotes -->
+            <rect x="500" y="16" width="606" height="192" rx="14" fill="#EFF4FF" stroke="#1D4ED8" stroke-width="1.6"/>
+            <text x="520" y="42" font-size="12.5" font-weight="700" fill="#1E40AF">Module Federation 2.0 — Rspack 2 Runtime Composition</text>
+
+            <rect x="520" y="64" width="194" height="124" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+            <text x="536" y="90" font-size="13" font-weight="700" fill="#14110D">web-shell (:3000)</text>
+            <text x="536" y="110" font-size="10.8" fill="#57534E">• 4 Role-scoped workspaces</text>
+            <text x="536" y="128" font-size="10.8" fill="#57534E">• Auth, SSE &amp; Property bar</text>
+            <text x="536" y="146" font-size="10.8" fill="#57534E">• Dead-remote ErrorBoundary</text>
+            <text x="536" y="168" font-size="10.5" fill="#1D4ED8" font-weight="600">Loads remoteEntry.js live</text>
+
+            <rect x="768" y="56" width="320" height="40" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+            <text x="782" y="81" font-size="12" font-weight="700" fill="#14110D">mfe-loyalty (:3001)</text>
+            <text x="920" y="81" font-size="10.8" fill="#57534E">Wallet · Perks · Occupancy</text>
+
+            <rect x="768" y="106" width="320" height="40" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+            <text x="782" y="131" font-size="12" font-weight="700" fill="#14110D">mfe-shows (:3002)</text>
+            <text x="920" y="131" font-size="10.8" fill="#57534E">Book · Passes · Staff Desk</text>
+
+            <rect x="768" y="156" width="320" height="40" rx="10" fill="#FFFFFF" stroke="#C3D8FD" stroke-width="1.5"/>
+            <text x="782" y="181" font-size="12" font-weight="700" fill="#14110D">mfe-limits (:3003)</text>
+            <text x="920" y="181" font-size="10.8" fill="#57534E">Caps · Top-up · Forecast</text>
+
+            <path d="M 452 112 L 516 112" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#a5b)"/>
+            <path d="M 714 102 L 740 102 L 740 76 L 764 76" stroke="#1D4ED8" stroke-width="1.7" fill="none" marker-end="url(#a5b)"/>
+            <path d="M 714 126 L 764 126" stroke="#1D4ED8" stroke-width="1.7" fill="none" marker-end="url(#a5b)"/>
+            <path d="M 714 150 L 740 150 L 740 176 L 764 176" stroke="#1D4ED8" stroke-width="1.7" fill="none" marker-end="url(#a5b)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #1 &amp; #2 · Shared packages across clients + runtime MFE isolation</span><span>05 / 18</span></div>
+    </section>
+
+    <!-- 06 · DUAL BFFs + SPECIFIC DIAGRAM -->
+    <section class="slide zone-2" aria-label="Dual BFFs">
+      <h2>Two tailored BFFs instead of one generic API</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card z2">
+            <h3>Web BFF — GraphQL</h3>
+            <ul class="list">
+              <li><b>Rich Dashboard Shapes:</b> Fetches nested wallet, tier, forecast &amp; analytics in 1 trip.</li>
+              <li><b>DataLoader + Typed Errors:</b> Prevents N+1 queries; returns structured error codes.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Mobile &amp; Terminal BFF — REST</h3>
+            <ul class="list">
+              <li><b>Lean Mobile Contracts:</b> OpenAPI 3.1 + Scalar docs + HTTP ETags (<span class="mono">304</span>) save bandwidth.</li>
+              <li><b>Floor Ingress:</b> Hosts authenticated, idempotent game-play endpoint for legacy terminals.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 225" width="100%" height="100%" role="img" aria-label="Dual BFF request routing diagram">
+            <defs>
+              <marker id="a6b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/></marker>
+              <marker id="a6t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+            </defs>
+            <!-- Clients -->
+            <rect x="20" y="22" width="210" height="76" rx="12" fill="#FFF4EC" stroke="#F5CBB0" stroke-width="1.5"/>
+            <text x="38" y="52" font-size="13" font-weight="700" fill="#14110D">Web &amp; Admin Consoles</text>
+            <text x="38" y="72" font-size="11" fill="#57534E">Needs nested dashboards</text>
+
+            <rect x="20" y="128" width="210" height="76" rx="12" fill="#FFF4EC" stroke="#F5CBB0" stroke-width="1.5"/>
+            <text x="38" y="158" font-size="13" font-weight="700" fill="#14110D">Android App &amp; Cage</text>
+            <text x="38" y="178" font-size="11" fill="#57534E">Needs lean REST + Bearer</text>
+
+            <!-- BFFs -->
+            <rect x="330" y="18" width="388" height="84" rx="12" fill="#EFF4FF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="348" y="42" font-size="13.5" font-weight="700" fill="#1E40AF">bff-web (:4001) — GraphQL Yoga 6 + Pothos 4</text>
+            <text x="348" y="62" font-size="10.8" fill="#57534E">• Queries: wallet, playForecast, properties, groupDashboard</text>
+            <text x="348" y="79" font-size="10.8" fill="#57534E">• Mutations: bookShow, topUp, redeemPerk, unlockMember</text>
+            <text x="348" y="94" font-size="10.2" font-weight="600" fill="#1E40AF">DataLoader + HttpOnly Cookie / Bearer + Typed Errors</text>
+
+            <rect x="330" y="124" width="388" height="84" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6"/>
+            <text x="348" y="148" font-size="13.5" font-weight="700" fill="#14110D">bff-mobile (:4002) — Hono REST + OpenAPI 3.1</text>
+            <text x="348" y="168" font-size="10.8" fill="#57534E">• GET /properties, /shows, /limits (ETag / 304) · Scalar /docs</text>
+            <text x="348" y="185" font-size="10.8" fill="#57534E">• POST /api/v1/legacy/game-play (x-legacy-key + idempotent)</text>
+            <text x="348" y="200" font-size="10.2" font-weight="600" fill="#334155">Strict Zod parsing at boundary · Zero raw SQL in BFF</text>
+
+            <!-- Shared Core + DB -->
+            <rect x="810" y="34" width="290" height="158" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="1.8"/>
+            <text x="830" y="64" font-size="14" font-weight="700" fill="#115E59">packages/core (Domain Truth)</text>
+            <text x="830" y="88" font-size="11.2" fill="#57534E">Re-checks role &amp; property scope</text>
+            <text x="830" y="108" font-size="11.2" fill="#57534E">• Wallet, Tiers &amp; Cash Entries</text>
+            <text x="830" y="126" font-size="11.2" fill="#57534E">• Play Limits &amp; Pace Forecast</text>
+            <text x="830" y="144" font-size="11.2" fill="#57534E">• Bookings, Vouchers &amp; Outbox</text>
+            <text x="830" y="168" font-size="10.5" font-weight="600" fill="#0F766E">Only core talks to DB / Cache</text>
+
+            <path d="M 230 60 L 326 60" stroke="#1D4ED8" stroke-width="1.9" fill="none" marker-end="url(#a6b)"/>
+            <rect x="242" y="42" width="70" height="18" rx="9" fill="#EFF4FF"/>
+            <text x="277" y="54" font-size="10" font-weight="700" fill="#1E40AF" text-anchor="middle">GraphQL</text>
+
+            <path d="M 230 166 L 326 166" stroke="#1D4ED8" stroke-width="1.9" fill="none" marker-end="url(#a6b)"/>
+            <rect x="242" y="148" width="70" height="18" rx="9" fill="#F4F5F7"/>
+            <text x="277" y="160" font-size="10" font-weight="700" fill="#334155" text-anchor="middle">REST</text>
+
+            <path d="M 718 60 L 764 60 L 764 98 L 806 98" stroke="#0F766E" stroke-width="1.9" fill="none" marker-end="url(#a6t)"/>
+            <path d="M 718 166 L 764 166 L 764 128 L 806 128" stroke="#0F766E" stroke-width="1.9" fill="none" marker-end="url(#a6t)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #2 &amp; #3 · Client-specific contracts sharing one domain engine</span><span>06 / 18</span></div>
+    </section>
+
+    <!-- 07 · POLYGLOT PERSISTENCE + NO-DUAL-WRITE DIAGRAM -->
+    <section class="slide zone-3" aria-label="Polyglot persistence">
+      <h2>Postgres owns money &amp; rules. Mongo owns audit logs.</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card z3">
+            <h3>PostgreSQL — Strict System of Record</h3>
+            <ul class="list">
+              <li><b>Financial Safety:</b> Owns wallets, cash debits, append-only ledgers &amp; non-negative balance checks.</li>
+              <li><b>Group-Wide Limits:</b> Stores caps without a property ID—enforced across all resorts in 21 tables.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>MongoDB — Flexible Audit Store</h3>
+            <ul class="list">
+              <li><b>Variable-Shape Timeline:</b> Captures bookings, unlocks, tier edits &amp; cage plays in <span class="mono">resort_event_logs</span>.</li>
+              <li><b>Zero Dual-Writes:</b> Never written directly by APIs—projected safely from the Postgres outbox.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 220" width="100%" height="100%" role="img" aria-label="Polyglot persistence and no-dual-write outbox flow">
+            <defs>
+              <marker id="a7t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+              <marker id="a7p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+            </defs>
+            <rect x="16" y="42" width="170" height="128" rx="12" fill="#EFF4FF" stroke="#C3D8FD" stroke-width="1.5"/>
+            <text x="34" y="76" font-size="13" font-weight="700" fill="#1E40AF">BFF Write</text>
+            <text x="34" y="98" font-size="11" fill="#57534E">Book show, top up,</text>
+            <text x="34" y="115" font-size="11" fill="#57534E">spend, or unlock</text>
+            <text x="34" y="142" font-size="10.5" font-weight="700" fill="#991B1B">✗ Never writes Mongo</text>
+
+            <rect x="236" y="16" width="278" height="180" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="2"/>
+            <text x="256" y="42" font-size="13.5" font-weight="700" fill="#115E59">PostgreSQL 18 (1 ACID Tx)</text>
+            <rect x="254" y="56" width="242" height="58" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="268" y="77" font-size="11.8" font-weight="700" fill="#14110D">21 Relational Tables</text>
+            <text x="268" y="94" font-size="10.2" fill="#57534E">loyalty_wallets (&gt;=0), wallet_cash_entries,</text>
+            <text x="268" y="108" font-size="10.2" fill="#57534E">play_limits (no propertyId), perk_redemptions</text>
+            <rect x="254" y="124" width="242" height="58" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="268" y="145" font-size="11.8" font-weight="700" fill="#14110D">Outbox + Idempotency Keys</text>
+            <text x="268" y="162" font-size="10.2" fill="#57534E">Commits state + event row together</text>
+            <text x="268" y="176" font-size="10.2" fill="#0F766E">All-or-nothing rollback safety</text>
+
+            <rect x="562" y="48" width="228" height="116" rx="12" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.6"/>
+            <text x="580" y="76" font-size="13" font-weight="700" fill="#5B21B6">CDC + Mongo Projector</text>
+            <text x="580" y="98" font-size="11" fill="#57534E">Debezium WAL → Redpanda</text>
+            <text x="580" y="116" font-size="11" fill="#57534E">Upserts by _id = eventId</text>
+            <text x="580" y="138" font-size="10.5" font-weight="600" fill="#5B21B6">Idempotent on replay/retries</text>
+
+            <rect x="838" y="28" width="266" height="156" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+            <text x="858" y="58" font-size="13.5" font-weight="700" fill="#14110D">MongoDB 8 (rs0)</text>
+            <text x="858" y="79" font-size="11.2" fill="#57534E">Collection: resort_event_logs</text>
+            <text x="858" y="97" font-size="10.5" fill="#57534E">Heterogeneous JSON payloads</text>
+            <rect x="856" y="112" width="230" height="56" rx="8" fill="#FAF8F5" stroke="#E4DDD2"/>
+            <text x="870" y="134" font-size="11.5" font-weight="600" fill="#14110D">Admin Audit Logs Screen</text>
+            <text x="870" y="152" font-size="10.2" fill="#57534E">Scoped by propertyId / groupId</text>
+
+            <path d="M 186 106 L 232 106" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a7t)"/>
+            <path d="M 514 152 L 538 152 L 538 106 L 558 106" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a7p)"/>
+            <path d="M 790 106 L 834 106" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a7p)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #5 · Right database per workload with guaranteed outbox consistency</span><span>07 / 18</span></div>
+    </section>
+
+    <!-- 08 · READ-THROUGH CACHING + CACHE/INVALIDATION DIAGRAM -->
+    <section class="slide zone-3" aria-label="Caching">
+      <h2>Read-through Valkey caching with instant CDC eviction</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card">
+            <h3>Fast Reads with Built-In Safety</h3>
+            <ul class="list">
+              <li><b>6 Hot Surfaces (20–30s TTL):</b> Resorts, shows, perks, earn previews, property &amp; group dashboards.</li>
+              <li><b>Singleflight &amp; Fail-Open:</b> Burst requests share 1 DB load; Valkey outage falls back cleanly to Postgres.</li>
+              <li><b>Never Cached:</b> Wallets, cash, limits, bookings, and QR passes always read Postgres live.</li>
+            </ul>
+          </div>
+          <div class="card z3">
+            <h3>Event-Driven Eviction (No Stale Data)</h3>
+            <ul class="list">
+              <li><b>CDC Clears Stale Keys:</b> Updating a property or booking triggers our invalidator worker in <b>~358 ms</b>.</li>
+              <li><b>Measured Speedup:</b> Cold Postgres reads (~11–23 ms) drop to <b>4.6–6.8 ms</b> on cache hits (1 miss → 9 hits).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 225" width="100%" height="100%" role="img" aria-label="Valkey read-through cache and CDC invalidation flow">
+            <defs>
+              <marker id="a8t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+              <marker id="a8p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+            </defs>
+            <!-- Top Row: Read Path -->
+            <rect x="14" y="14" width="184" height="92" rx="12" fill="#EFF4FF" stroke="#C3D8FD" stroke-width="1.5"/>
+            <text x="28" y="40" font-size="12.5" font-weight="700" fill="#1E40AF">BFF Read Request</text>
+            <text x="28" y="59" font-size="10.5" fill="#57534E">v1:properties:* (30s)</text>
+            <text x="28" y="75" font-size="10.5" fill="#57534E">v1:shows / perks / earn (30s)</text>
+            <text x="28" y="91" font-size="10.5" fill="#57534E">v1:analytics:* (20s)</text>
+
+            <rect x="248" y="14" width="254" height="92" rx="12" fill="#ECF8F4" stroke="#0F766E" stroke-width="2"/>
+            <text x="266" y="40" font-size="13.5" font-weight="700" fill="#115E59">Valkey 9 Cache</text>
+            <text x="266" y="60" font-size="10.8" fill="#57534E">HIT → 4.6–6.8 ms (90% hit rate)</text>
+            <text x="266" y="77" font-size="10.8" fill="#57534E">MISS → Singleflight coalescing</text>
+            <text x="266" y="94" font-size="10.2" font-weight="600" fill="#115E59">Money &amp; limits bypass cache</text>
+
+            <rect x="564" y="14" width="246" height="92" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.5"/>
+            <text x="582" y="40" font-size="13" font-weight="700" fill="#14110D">PostgreSQL Loader</text>
+            <text x="582" y="60" font-size="10.8" fill="#57534E">Runs 1 query per burst (11–23 ms)</text>
+            <text x="582" y="77" font-size="10.8" fill="#57534E">Writes JSON back to Valkey</text>
+            <text x="582" y="94" font-size="10.2" fill="#57534E">Emits cache_hit / cache_miss</text>
+
+            <rect x="868" y="14" width="236" height="92" rx="12" fill="#FAF8F5" stroke="#E4DDD2" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="886" y="40" font-size="12.5" font-weight="700" fill="#14110D">Fail-Open Safety</text>
+            <text x="886" y="60" font-size="10.8" fill="#57534E">1s connect timeout, no queue</text>
+            <text x="886" y="77" font-size="10.8" fill="#57534E">If Valkey fails → treats as miss</text>
+            <text x="886" y="94" font-size="10.2" font-weight="600" fill="#0F766E">Never returns a 5xx error</text>
+
+            <path d="M 198 60 L 244 60" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a8t)"/>
+            <path d="M 502 60 L 560 60" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a8t)"/>
+            <text x="531" y="51" font-size="10" font-weight="700" fill="#115E59" text-anchor="middle">MISS</text>
+            <path d="M 810 60 L 864 60" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#a8t)"/>
+
+            <!-- Bottom Row: CDC Invalidation Path -->
+            <rect x="14" y="130" width="1090" height="78" rx="14" fill="#F5F0FF" stroke="#D8C6FC" stroke-width="1.6"/>
+            <text x="32" y="156" font-size="11.5" font-weight="700" fill="#5B21B6">CDC Cache Eviction (~358 ms):</text>
+
+            <rect x="260" y="144" width="234" height="50" rx="10" fill="#FFFFFF" stroke="#D8C6FC"/>
+            <text x="377" y="166" font-size="11.5" font-weight="700" fill="#14110D" text-anchor="middle">Property / Booking Mutation</text>
+            <text x="377" y="183" font-size="10.5" fill="#57534E" text-anchor="middle">Commits outbox row in Postgres</text>
+
+            <rect x="540" y="144" width="220" height="50" rx="10" fill="#FFFFFF" stroke="#D8C6FC"/>
+            <text x="650" y="166" font-size="11.5" font-weight="700" fill="#14110D" text-anchor="middle">Debezium → Redpanda</text>
+            <text x="650" y="183" font-size="10.5" fill="#57534E" text-anchor="middle">domain.property / show / res.v1</text>
+
+            <rect x="806" y="144" width="280" height="50" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6"/>
+            <text x="946" y="166" font-size="11.5" font-weight="700" fill="#5B21B6" text-anchor="middle">valkey-invalidator → SCAN/UNLINK</text>
+            <text x="946" y="183" font-size="10.5" fill="#57534E" text-anchor="middle">Deletes v1:* keys → Next read reloads</text>
+
+            <path d="M 494 169 L 536 169" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a8p)"/>
+            <path d="M 760 169 L 802 169" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a8p)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #4 · Valkey 9 server cache + TanStack Query &amp; HTTP ETags at the edge</span><span>08 / 18</span></div>
+    </section>
+
+    <!-- 09 · EVENT STREAMING & CDC + FAN-OUT DIAGRAM -->
+    <section class="slide zone-4" aria-label="Event streaming and CDC">
+      <h2>One database commit triggers five live reactions</h2>
+      <div class="grow">
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 390" width="100%" height="100%" role="img" aria-label="Transactional Outbox to Debezium to Redpanda to 5 workers diagram">
+            <defs>
+              <marker id="a9p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+            </defs>
+
+            <!-- Stage 1 -->
+            <rect x="16" y="96" width="212" height="196" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="2"/>
+            <text x="34" y="128" font-size="13.5" font-weight="700" fill="#115E59">1. Atomic Outbox</text>
+            <rect x="32" y="148" width="180" height="54" rx="10" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="44" y="172" font-size="12" font-weight="700" fill="#14110D">Business Update</text>
+            <text x="44" y="189" font-size="10.5" fill="#57534E">Wallet, Booking, Limit</text>
+            <rect x="32" y="216" width="180" height="58" rx="10" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="44" y="240" font-size="12" font-weight="700" fill="#14110D">Outbox Row</text>
+            <text x="44" y="257" font-size="10.5" fill="#57534E">Same SQL tx + traceparent</text>
+
+            <!-- Stage 2 -->
+            <rect x="274" y="114" width="188" height="160" rx="14" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.8"/>
+            <text x="292" y="146" font-size="13.5" font-weight="700" fill="#5B21B6">2. Debezium 3</text>
+            <text x="292" y="168" font-size="11" fill="#57534E">Connector: resort-outbox</text>
+            <text x="292" y="186" font-size="11" fill="#57534E">Plugin: pgoutput WAL</text>
+            <text x="292" y="204" font-size="11" fill="#57534E">Transform: EventRouter</text>
+            <text x="292" y="232" font-size="10.5" font-weight="600" fill="#5B21B6">Zero application polling</text>
+            <text x="292" y="250" font-size="10.5" fill="#57534E">Preserves exact tx order</text>
+
+            <!-- Stage 3 -->
+            <rect x="504" y="96" width="210" height="196" rx="14" fill="#F5F0FF" stroke="#7C3AED" stroke-width="2"/>
+            <text x="522" y="128" font-size="13.5" font-weight="700" fill="#5B21B6">3. Redpanda Broker</text>
+            <text x="522" y="150" font-size="11" fill="#57534E">8 domain.*.v1 topics:</text>
+            <text x="522" y="170" font-size="10.3" fill="#14110D">domain.wallet.v1 · reservation.v1</text>
+            <text x="522" y="187" font-size="10.3" fill="#14110D">domain.limit.v1 · tier.v1 · show.v1</text>
+            <text x="522" y="204" font-size="10.3" fill="#14110D">domain.property.v1 · account.v1</text>
+            <text x="522" y="221" font-size="10.3" fill="#14110D">domain.cage.v1</text>
+            <rect x="520" y="242" width="178" height="32" rx="8" fill="#FFFFFF" stroke="#D8C6FC"/>
+            <text x="609" y="262" font-size="10.8" font-weight="600" fill="#5B21B6" text-anchor="middle">+ domain.dlq.v1 (Poison msgs)</text>
+
+            <!-- Stage 4: 5 Workers -->
+            <rect x="780" y="16" width="324" height="62" rx="12" fill="#FFFFFF" stroke="#A9E2D4" stroke-width="1.6"/>
+            <text x="798" y="43" font-size="13" font-weight="700" fill="#115E59">1. valkey-invalidator</text>
+            <text x="798" y="62" font-size="10.8" fill="#57534E">SCAN + UNLINK v1:* keys (~358 ms)</text>
+
+            <rect x="780" y="90" width="324" height="62" rx="12" fill="#FFFFFF" stroke="#A9E2D4" stroke-width="1.6"/>
+            <text x="798" y="117" font-size="13" font-weight="700" fill="#115E59">2. mongo-projector</text>
+            <text x="798" y="136" font-size="10.8" fill="#57534E">Upserts resort_event_logs (_id = eventId)</text>
+
+            <rect x="780" y="164" width="324" height="62" rx="12" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.8"/>
+            <text x="798" y="191" font-size="13" font-weight="700" fill="#5B21B6">3. sse-fanout (:4010)</text>
+            <text x="798" y="210" font-size="10.8" fill="#57534E">Live push (25s heartbeat) for UI updates</text>
+
+            <rect x="780" y="238" width="324" height="62" rx="12" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1.6"/>
+            <text x="798" y="265" font-size="13" font-weight="700" fill="#334155">4. legacy-settler</text>
+            <text x="798" y="284" font-size="10.8" fill="#57534E">Async SOAP comp settlement + 30s breaker</text>
+
+            <rect x="780" y="312" width="324" height="62" rx="12" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1.6"/>
+            <text x="798" y="339" font-size="13" font-weight="700" fill="#334155">5. metrics (OTel)</text>
+            <text x="798" y="358" font-size="10.8" fill="#57534E">Counts points, bookings, locks &amp; event age</text>
+
+            <!-- Connectors -->
+            <path d="M 228 194 L 270 194" stroke="#7C3AED" stroke-width="2.1" fill="none" marker-end="url(#a9p)"/>
+            <path d="M 462 194 L 500 194" stroke="#7C3AED" stroke-width="2.1" fill="none" marker-end="url(#a9p)"/>
+
+            <!-- Fan-out bus x=744 -->
+            <path d="M 714 194 L 744 194" stroke="#7C3AED" stroke-width="2.1" fill="none"/>
+            <path d="M 744 47 L 744 343" stroke="#7C3AED" stroke-width="1.8" fill="none"/>
+            <path d="M 744 47 L 776 47" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a9p)"/>
+            <path d="M 744 121 L 776 121" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a9p)"/>
+            <path d="M 744 195 L 776 195" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a9p)"/>
+            <path d="M 744 269 L 776 269" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a9p)"/>
+            <path d="M 744 343 L 776 343" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#a9p)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #6 · End-to-end 3-hop CDC latency measured at 527 ms</span><span>09 / 18</span></div>
+    </section>
+
+    <!-- 10 · PREDICTIVE PACE FORECAST -->
+    <section class="slide zone-4" aria-label="Predictive Pace Forecast">
+      <h2>Predictive Pace Forecast for responsible play</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card z4">
+            <h3>Signal Isolation &amp; Guardrails</h3>
+            <ul class="list">
+              <li><b>Floor-Only Burn Rate:</b> Tracks only <span class="mono">simulate_spend</span> debits in the last <b>60 min</b>—hotel bookings and top-ups never distort pace.</li>
+              <li><b>Strict Zero &amp; Null Guards:</b> Returns <span class="mono">null</span> when idle, uncapped, locked, or at the top tier—never fabricates projections.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Cap-Day Forecast &amp; Tier Runway</h3>
+            <ul class="list">
+              <li><b>Cap Clock &amp; Projected Tier:</b> Computes burn rate (₹/hr), wall-clock cap time (<span class="mono">HH:MM</span>), and points/tier at cap (<span class="mono">1 pt / ₹1</span>).</li>
+              <li><b>Visits to Next Tier:</b> Divides points remaining to the next tier by the guest's <b>180-day UTC</b> gaming visit average.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 225" width="100%" height="100%" role="img" aria-label="Predictive Pace Forecast pipeline">
+            <defs>
+              <marker id="a10p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+            </defs>
+
+            <rect x="16" y="18" width="246" height="188" rx="14" fill="#F5F0FF" stroke="#D8C6FC" stroke-width="1.6"/>
+            <text x="34" y="46" font-size="12.5" font-weight="700" fill="#5B21B6">1. Filtered Inputs (Postgres)</text>
+            <text x="34" y="72" font-size="11" fill="#14110D">• <tspan font-weight="600">wallet_cash_entries</tspan></text>
+            <text x="44" y="88" font-size="10.2" fill="#57534E">ref_type='simulate_spend' (60m)</text>
+            <text x="34" y="110" font-size="11" fill="#14110D">• <tspan font-weight="600">play_limits</tspan> (group-wide)</text>
+            <text x="44" y="126" font-size="10.2" fill="#57534E">Daily cap − spent today</text>
+            <text x="34" y="148" font-size="11" fill="#14110D">• <tspan font-weight="600">loyalty_ledger</tspan> + <tspan font-weight="600">tiers</tspan></text>
+            <text x="44" y="164" font-size="10.2" fill="#57534E">180d UTC GAMING visit avg</text>
+            <text x="34" y="190" font-size="10.2" font-weight="600" fill="#5B21B6">Bookings &amp; top-ups excluded</text>
+
+            <rect x="294" y="18" width="268" height="188" rx="14" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.8"/>
+            <text x="312" y="46" font-size="12.5" font-weight="700" fill="#5B21B6">2. getPlayForecast Engine</text>
+            <text x="312" y="72" font-size="11" fill="#14110D">• burnRate = spend60m (₹/hr)</text>
+            <text x="312" y="94" font-size="11" fill="#14110D">• minsToCap = (rem / rate) × 60</text>
+            <text x="312" y="116" font-size="11" fill="#14110D">• capPts = pts + rem (1 pt / ₹1)</text>
+            <text x="312" y="138" font-size="11" fill="#14110D">• capTier = ladder(capPts)</text>
+            <text x="312" y="160" font-size="11" fill="#14110D">• visitsLeft = ceil(gap / avgVisit)</text>
+            <text x="312" y="190" font-size="10.2" font-weight="600" fill="#0F766E">Zero external ML runtime required</text>
+
+            <rect x="594" y="18" width="250" height="188" rx="14" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.6"/>
+            <text x="612" y="46" font-size="12.5" font-weight="700" fill="#14110D">3. Pace Card (mfe-limits)</text>
+            <text x="612" y="72" font-size="11" fill="#57534E">• Live Pace: <tspan font-weight="600" fill="#14110D">₹180 / hr</tspan></text>
+            <text x="612" y="94" font-size="11" fill="#57534E">• Cap Clock: <tspan font-weight="600" fill="#14110D">~1h 45m (21:15)</tspan></text>
+            <text x="612" y="116" font-size="11" fill="#57534E">• Cap-Day Tier: <tspan font-weight="600" fill="#14110D">GOLD (+315 pts)</tspan></text>
+            <text x="612" y="138" font-size="11" fill="#57534E">• Next Tier: <tspan font-weight="600" fill="#14110D">~4 visits to Platinum</tspan></text>
+            <rect x="612" y="156" width="214" height="34" rx="8" fill="#FEF2F2" stroke="#FECACA"/>
+            <text x="719" y="177" font-size="10.5" font-weight="600" fill="#991B1B" text-anchor="middle">At cap → Locked + Staff Unlock</text>
+
+            <rect x="876" y="18" width="228" height="188" rx="14" fill="#EFF4FF" stroke="#C3D8FD" stroke-width="1.6"/>
+            <text x="894" y="46" font-size="12.5" font-weight="700" fill="#1E40AF">4. Live Refresh Loop</text>
+            <text x="894" y="74" font-size="11" fill="#57534E">• Triggered by:</text>
+            <text x="904" y="94" font-size="10.5" fill="#14110D">simulateSpend</text>
+            <text x="904" y="112" font-size="10.5" fill="#14110D">setPlayLimits / topUp</text>
+            <text x="904" y="130" font-size="10.5" fill="#14110D">legacy game-play</text>
+            <text x="894" y="156" font-size="11" fill="#57534E">• Updates via GraphQL +</text>
+            <text x="904" y="172" font-size="10.5" fill="#1E40AF" font-weight="600">SSE limit.updated push</text>
+
+            <path d="M 262 112 L 290 112" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a10p)"/>
+            <path d="M 562 112 L 590 112" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a10p)"/>
+            <path d="M 844 112 L 872 112" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a10p)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Forecast refreshes live on spend &amp; cap updates · Gaming spend is never occupancy-boosted</span><span>10 / 18</span></div>
+    </section>
+
+    <!-- 11 · SIGNED ONE-TIME QR PASSES & PERK VOUCHERS -->
+    <section class="slide zone-3" aria-label="Signed QR passes and perk vouchers">
+      <h2>Signed one-time QR passes &amp; perk vouchers</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card z3">
+            <h3>Cryptographic Pass &amp; Voucher Tokens</h3>
+            <ul class="list">
+              <li><b>Two Token Families:</b> Show &amp; dining passes (<span class="mono">hd1:</span>, <b>24h</b> TTL) and perk vouchers (<span class="mono">hp1:</span>, <b>7d</b> TTL).</li>
+              <li><b>HMAC-SHA256 Binding:</b> Signatures bind <span class="mono">id</span>, <span class="mono">memberId</span>, <span class="mono">propertyId</span>, and expiry—stopping forgery or cross-resort reuse.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Offline Drawer &amp; Staff Desk Verification</h3>
+            <ul class="list">
+              <li><b>Centered Pass Modal:</b> Lists stay clean; <b>View pass</b> renders a real Model-2 QR, copyable token, expiry preview &amp; offline cache.</li>
+              <li><b>Atomic Check-In:</b> Staff scan via camera, image upload, or paste; server transitions <span class="mono">CHECKED_IN</span> / <span class="mono">REDEEMED</span> once only.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 225" width="100%" height="100%" role="img" aria-label="Signed QR pass and perk voucher lifecycle">
+            <defs>
+              <marker id="a11qr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+            </defs>
+
+            <rect x="16" y="18" width="248" height="188" rx="14" fill="#ECF8F4" stroke="#A9E2D4" stroke-width="1.6"/>
+            <text x="34" y="46" font-size="12.5" font-weight="700" fill="#115E59">1. Mint Token (bff-web)</text>
+            <text x="34" y="72" font-size="11" fill="#14110D">• <tspan font-weight="600">hd1:&lt;resId&gt;:&lt;exp&gt;:&lt;mac&gt;</tspan></text>
+            <text x="44" y="88" font-size="10.2" fill="#57534E">Show/dining booking · 24h TTL</text>
+            <text x="34" y="112" font-size="11" fill="#14110D">• <tspan font-weight="600">hp1:&lt;rdmId&gt;:&lt;exp&gt;:&lt;mac&gt;</tspan></text>
+            <text x="44" y="128" font-size="10.2" fill="#57534E">Perk voucher · 7d TTL</text>
+            <text x="34" y="154" font-size="10.5" fill="#57534E">• HMAC-SHA256 binds member</text>
+            <text x="44" y="170" font-size="10.5" fill="#57534E">&amp; resort propertyId</text>
+            <text x="34" y="192" font-size="10.2" font-weight="600" fill="#115E59">Frozen earn quote saved in DB</text>
+
+            <rect x="296" y="18" width="248" height="188" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.7"/>
+            <text x="314" y="46" font-size="12.5" font-weight="700" fill="#115E59">2. Pass Modal &amp; Offline</text>
+            <text x="314" y="74" font-size="11" fill="#14110D">• Model-2 QR matrix render</text>
+            <text x="314" y="96" font-size="11" fill="#14110D">• One-tap Copy token fallback</text>
+            <text x="314" y="118" font-size="11" fill="#14110D">• Preview expired state toggle</text>
+            <text x="314" y="140" font-size="11" fill="#14110D">• Saved locally in Offline Drawer</text>
+            <rect x="314" y="158" width="212" height="32" rx="8" fill="#ECF8F4" stroke="#A9E2D4"/>
+            <text x="420" y="178" font-size="10.5" font-weight="600" fill="#115E59" text-anchor="middle">Works with zero network</text>
+
+            <rect x="576" y="18" width="248" height="188" rx="14" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.6"/>
+            <text x="594" y="46" font-size="12.5" font-weight="700" fill="#14110D">3. Staff Desk Capture</text>
+            <text x="594" y="74" font-size="11" fill="#57534E">• Live Camera (<tspan font-weight="600" fill="#14110D">BarcodeDetector</tspan>)</text>
+            <text x="594" y="96" font-size="11" fill="#57534E">• Image Upload (<tspan font-weight="600" fill="#14110D">jsQR</tspan> decode)</text>
+            <text x="594" y="118" font-size="11" fill="#57534E">• Android Native Camera Bridge</text>
+            <text x="594" y="140" font-size="11" fill="#57534E">• Manual Token / ID Paste</text>
+            <text x="594" y="176" font-size="10.5" font-weight="600" fill="#0F766E">Auto-routes hd1: vs hp1: prefix</text>
+
+            <rect x="856" y="18" width="248" height="188" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.7"/>
+            <text x="874" y="46" font-size="12.5" font-weight="700" fill="#115E59">4. Atomic Server Verify</text>
+            <text x="874" y="72" font-size="11" fill="#14110D">• Checks HMAC, expiry &amp; resort</text>
+            <text x="874" y="94" font-size="11" fill="#14110D">• <tspan font-weight="600">hd1:</tspan> CONFIRMED → CHECKED_IN</text>
+            <text x="884" y="110" font-size="10.2" fill="#0F766E">Credits frozen points once only</text>
+            <text x="874" y="132" font-size="11" fill="#14110D">• <tspan font-weight="600">hp1:</tspan> ISSUED → REDEEMED</text>
+            <rect x="874" y="156" width="212" height="34" rx="8" fill="#FEF2F2" stroke="#FECACA"/>
+            <text x="980" y="177" font-size="10.5" font-weight="700" fill="#991B1B" text-anchor="middle">Blocks replay, tamper &amp; expiry</text>
+
+            <path d="M 264 112 L 292 112" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a11qr)"/>
+            <path d="M 544 112 L 572 112" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a11qr)"/>
+            <path d="M 824 112 L 852 112" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a11qr)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Verified 18/18 QR unit tests &amp; 16/16 pass E2E checks (pixel decode, replay, tamper &amp; expiry)</span><span>11 / 18</span></div>
+    </section>
+
+    <!-- 11 · AUTOMATED SECURITY SCANS & CODERABBIT -->
+    <section class="slide zone-5" aria-label="Security scans and CodeRabbit">
+      <h2>Automated security scans &amp; AI code review gates</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card">
+            <h3>5 Automated Security Scanners</h3>
+            <ul class="list">
+              <li><b>Semgrep + 10 Custom Rules:</b> Blocks SQL string interpolation, <span class="mono">any</span>, leaked client secrets, cross-MFE imports &amp; <span class="mono">eval</span>.</li>
+              <li><b>Gitleaks, Trivy &amp; zizmor:</b> Full 220-commit secret history check, lockfile CVEs, and SHA-pinned GitHub Actions audit.</li>
+              <li><b>CodeQL:</b> Configured in <span class="mono">.github/workflows/security.yml</span> for cross-file JS/TS taint tracking.</li>
+            </ul>
+          </div>
+          <div class="card z5">
+            <h3>CodeRabbit Review &amp; Blocked Proof</h3>
+            <ul class="list">
+              <li><b>CodeRabbit (<span class="mono">.coderabbit.yaml</span>):</b> Assertive auto-review rules enforce lane ownership, Zod boundary parsing, no dual-writes, and doc updates in every PR.</li>
+              <li><b>Local Blocked Proof:</b> <span class="mono">pnpm security:scan</span> exits 0 locally; branch <span class="mono">security-demo/sql-injection</span> proves Semgrep catches SQLi before merge.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 215" width="100%" height="100%" role="img" aria-label="Automated security scanning and CodeRabbit review pipeline">
+            <defs>
+              <marker id="a11sec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/></marker>
+              <marker id="a11red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#991B1B"/></marker>
+              <marker id="a11grn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+            </defs>
+
+            <!-- Input -->
+            <rect x="16" y="48" width="154" height="118" rx="12" fill="#F4F5F7" stroke="#D6DBE2" stroke-width="1.6"/>
+            <text x="93" y="88" font-size="13" font-weight="700" fill="#14110D" text-anchor="middle">Commit / PR</text>
+            <text x="93" y="110" font-size="11" fill="#57534E" text-anchor="middle">Source, lockfiles,</text>
+            <text x="93" y="127" font-size="11" fill="#57534E" text-anchor="middle">workflows &amp; git history</text>
+
+            <!-- Static Scanners -->
+            <rect x="220" y="16" width="320" height="182" rx="14" fill="#FFFFFF" stroke="#475569" stroke-width="1.7"/>
+            <text x="240" y="42" font-size="12.5" font-weight="700" fill="#14110D">Static &amp; Supply-Chain Gate (5 Jobs)</text>
+            <rect x="236" y="54" width="138" height="36" rx="8" fill="#F4F5F7" stroke="#D6DBE2"/>
+            <text x="305" y="71" font-size="10.5" font-weight="700" fill="#14110D" text-anchor="middle">Semgrep (42 rules)</text>
+            <text x="305" y="84" font-size="9.5" fill="#57534E" text-anchor="middle">no SQLi, any, cross-MFE</text>
+            <rect x="386" y="54" width="138" height="36" rx="8" fill="#F4F5F7" stroke="#D6DBE2"/>
+            <text x="455" y="71" font-size="10.5" font-weight="700" fill="#14110D" text-anchor="middle">Gitleaks</text>
+            <text x="455" y="84" font-size="9.5" fill="#57534E" text-anchor="middle">220 commits scanned</text>
+            <rect x="236" y="100" width="138" height="36" rx="8" fill="#F4F5F7" stroke="#D6DBE2"/>
+            <text x="305" y="117" font-size="10.5" font-weight="700" fill="#14110D" text-anchor="middle">Trivy (fs + config)</text>
+            <text x="305" y="130" font-size="9.5" fill="#57534E" text-anchor="middle">0 HIGH/CRITICAL CVEs</text>
+            <rect x="386" y="100" width="138" height="36" rx="8" fill="#F4F5F7" stroke="#D6DBE2"/>
+            <text x="455" y="117" font-size="10.5" font-weight="700" fill="#14110D" text-anchor="middle">zizmor</text>
+            <text x="455" y="130" font-size="9.5" fill="#57534E" text-anchor="middle">SHA-pinned Actions</text>
+            <rect x="236" y="146" width="288" height="36" rx="8" fill="#FAF8F5" stroke="#E4DDD2" stroke-dasharray="4 3"/>
+            <text x="380" y="168" font-size="10.8" font-weight="600" fill="#57534E" text-anchor="middle">CodeQL JS/TS Data-Flow (GitHub CI config)</text>
+
+            <!-- CodeRabbit AI Reviewer -->
+            <rect x="588" y="16" width="268" height="182" rx="14" fill="#EFF4FF" stroke="#1D4ED8" stroke-width="1.7"/>
+            <text x="608" y="42" font-size="12.5" font-weight="700" fill="#1E40AF">CodeRabbit AI Reviewer</text>
+            <text x="608" y="66" font-size="11" fill="#57534E">• Enforces lane file boundaries</text>
+            <text x="608" y="86" font-size="11" fill="#57534E">• Verifies Outbox + Zod contracts</text>
+            <text x="608" y="106" font-size="11" fill="#57534E">• Blocks auth/CORS weakening</text>
+            <text x="608" y="126" font-size="11" fill="#57534E">• Requires tests + doc sync</text>
+            <rect x="608" y="146" width="228" height="36" rx="8" fill="#FFFFFF" stroke="#C3D8FD"/>
+            <text x="722" y="168" font-size="11" font-weight="600" fill="#1E40AF" text-anchor="middle">Assertive profile (.coderabbit.yaml)</text>
+
+            <!-- Outcomes -->
+            <rect x="906" y="20" width="198" height="78" rx="12" fill="#ECF8F4" stroke="#0F766E" stroke-width="1.6"/>
+            <text x="1005" y="50" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">0 Findings (Pass)</text>
+            <text x="1005" y="72" font-size="11" fill="#57534E" text-anchor="middle">Local scan clean · Exit 0</text>
+
+            <rect x="906" y="114" width="198" height="84" rx="12" fill="#FEF2F2" stroke="#991B1B" stroke-width="1.6"/>
+            <text x="1005" y="144" font-size="13" font-weight="700" fill="#991B1B" text-anchor="middle">Violation Blocked</text>
+            <text x="1005" y="166" font-size="11" fill="#991B1B" text-anchor="middle">Demo: SQLi branch caught</text>
+            <text x="1005" y="182" font-size="10.5" fill="#57534E" text-anchor="middle">Blocked by Semgrep</text>
+
+            <path d="M 170 107 L 216 107" stroke="#475569" stroke-width="1.9" fill="none" marker-end="url(#a11sec)"/>
+            <path d="M 540 107 L 584 107" stroke="#475569" stroke-width="1.9" fill="none" marker-end="url(#a11sec)"/>
+            <path d="M 856 80 L 882 80 L 882 59 L 902 59" stroke="#0F766E" stroke-width="1.8" fill="none" marker-end="url(#a11grn)"/>
+            <path d="M 856 134 L 882 134 L 882 156 L 902 156" stroke="#991B1B" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#a11red)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #7 · Pinned SHA workflows + 10 custom Semgrep rules + assertive CodeRabbit config</span><span>12 / 18</span></div>
+    </section>
+
+    <!-- 12 · OPENTELEMETRY, GRAFANA DASHBOARDS & ALERTING -->
+    <section class="slide zone-2" aria-label="OpenTelemetry, Grafana dashboards and alerting">
+      <h2>OpenTelemetry traces, Grafana dashboards &amp; live alerts</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card z2">
+            <h3>2 Provisioned Grafana Dashboards (<span class="mono">:3005</span>)</h3>
+            <ul class="list">
+              <li><b>RED Health (<span class="mono">heimdall-red</span>):</b> Tracks requests/min, p95 latency, 5xx ratio, route rate, Kafka consume rate &amp; event age.</li>
+              <li><b>Business Metrics (<span class="mono">heimdall-business</span>):</b> Tracks points credited, bookings, limit locks, cache hit/miss &amp; SSE clients.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>End-to-End Traces &amp; 2 Firing Alert Rules</h3>
+            <ul class="list">
+              <li><b>Async Correlation:</b> BFF emits <span class="mono">x-trace-id</span>; Postgres outbox injects <span class="mono">traceparent</span> so Tempo links workers back.</li>
+              <li><b>2 Alert Rules (30s eval / 2m hold):</b> <span class="mono">HTTP p95 &gt; 800 ms</span> &amp; <span class="mono">Zero SSE listeners or Kafka lag &gt; 60s</span>—both verified firing.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 225" width="100%" height="100%" role="img" aria-label="OpenTelemetry pipeline to Tempo, Prometheus, Grafana dashboards and alert rules">
+            <defs>
+              <marker id="a12b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/></marker>
+              <marker id="a12r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#991B1B"/></marker>
+            </defs>
+
+            <!-- Telemetry Producers -->
+            <rect x="14" y="16" width="212" height="90" rx="12" fill="#EFF4FF" stroke="#C3D8FD" stroke-width="1.6"/>
+            <text x="30" y="44" font-size="12.5" font-weight="700" fill="#1E40AF">Web &amp; Mobile BFFs</text>
+            <text x="30" y="64" font-size="11" fill="#57534E">HTTP + domain spans</text>
+            <text x="30" y="81" font-size="10.5" fill="#14110D">Stamps traceparent in outbox</text>
+
+            <rect x="14" y="120" width="212" height="90" rx="12" fill="#F5F0FF" stroke="#D8C6FC" stroke-width="1.6"/>
+            <text x="30" y="148" font-size="12.5" font-weight="700" fill="#5B21B6">5 Workers + Metrics</text>
+            <text x="30" y="168" font-size="11" fill="#57534E">Kafka spans + producer links</text>
+            <text x="30" y="185" font-size="10.5" fill="#14110D">Emits business KPI counters</text>
+
+            <!-- OTLP Collector -->
+            <rect x="276" y="48" width="154" height="128" rx="14" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="353" y="88" font-size="13" font-weight="700" fill="#14110D" text-anchor="middle">OTel Collector</text>
+            <text x="353" y="110" font-size="11" fill="#57534E" text-anchor="middle">OTLP/HTTP :4318</text>
+            <text x="353" y="130" font-size="10.5" fill="#57534E" text-anchor="middle">15s metric push</text>
+            <text x="353" y="152" font-size="10.5" font-weight="600" fill="#0F766E" text-anchor="middle">Zero-cost if unset</text>
+
+            <!-- Tempo & Prometheus -->
+            <rect x="480" y="16" width="194" height="90" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.6"/>
+            <text x="496" y="42" font-size="12.5" font-weight="700" fill="#14110D">Tempo (Traces)</text>
+            <text x="496" y="61" font-size="10.5" fill="#57534E">POST /graphql, wallet.credit</text>
+            <text x="496" y="77" font-size="10.5" fill="#57534E">booking.create → kafka.consume</text>
+            <text x="496" y="94" font-size="10.2" font-weight="600" fill="#1D4ED8">Producer links join async hops</text>
+
+            <rect x="480" y="120" width="194" height="90" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.6"/>
+            <text x="496" y="146" font-size="12.5" font-weight="700" fill="#14110D">Prometheus (Metrics)</text>
+            <text x="496" y="165" font-size="10.2" fill="#57534E">http_server_duration, cache_hit</text>
+            <text x="496" y="181" font-size="10.2" fill="#57534E">wallet_points, booking_reservations</text>
+            <text x="496" y="197" font-size="10.2" fill="#57534E">sse_clients, kafka_event_age</text>
+
+            <!-- Dashboards & Alerting -->
+            <rect x="724" y="16" width="184" height="90" rx="12" fill="#ECF8F4" stroke="#0F766E" stroke-width="1.6"/>
+            <text x="740" y="42" font-size="12.5" font-weight="700" fill="#115E59">2 Dashboards</text>
+            <text x="740" y="62" font-size="10.8" fill="#14110D">• heimdall-red (9 panels)</text>
+            <text x="740" y="79" font-size="10.8" fill="#14110D">• heimdall-business (10)</text>
+            <text x="740" y="96" font-size="10" fill="#0F766E">Live at Grafana :3005</text>
+
+            <rect x="724" y="120" width="184" height="90" rx="12" fill="#FEF2F2" stroke="#991B1B" stroke-width="1.6"/>
+            <text x="740" y="146" font-size="12.5" font-weight="700" fill="#991B1B">2 Alert Rules (30s)</text>
+            <text x="740" y="165" font-size="10.3" fill="#14110D">1. p95 &gt; 800ms (2m · OK idle)</text>
+            <text x="740" y="181" font-size="10.3" fill="#14110D">2. SSE=0 or lag&gt;60s (2m)</text>
+            <text x="740" y="198" font-size="10" font-weight="600" fill="#991B1B">Both firing on demand</text>
+
+            <!-- Webhook Policy -->
+            <rect x="954" y="120" width="152" height="90" rx="12" fill="#F4F5F7" stroke="#475569" stroke-width="1.6"/>
+            <text x="1030" y="150" font-size="12" font-weight="700" fill="#14110D" text-anchor="middle">Alert Policy</text>
+            <text x="1030" y="170" font-size="10.5" fill="#57534E" text-anchor="middle">heimdall-demo</text>
+            <text x="1030" y="188" font-size="10.5" fill="#991B1B" text-anchor="middle">Webhook (Demo Sink)</text>
+
+            <rect x="954" y="16" width="152" height="90" rx="12" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="1.5"/>
+            <text x="1030" y="48" font-size="12.5" font-weight="700" fill="#0F766E" text-anchor="middle">34 PASS</text>
+            <text x="1030" y="68" font-size="10.5" fill="#57534E" text-anchor="middle">observe-check.mjs</text>
+            <text x="1030" y="86" font-size="10.5" fill="#57534E" text-anchor="middle">+ observe-drill.mjs</text>
+
+            <path d="M 226 61 L 252 61 L 252 96 L 272 96" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#a12b)"/>
+            <path d="M 226 165 L 252 165 L 252 128 L 272 128" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#a12b)"/>
+            <path d="M 430 96 L 456 96 L 456 61 L 476 61" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#a12b)"/>
+            <path d="M 430 128 L 456 128 L 456 165 L 476 165" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#a12b)"/>
+            <path d="M 674 165 L 700 165 L 700 61 L 720 61" stroke="#1D4ED8" stroke-width="1.8" fill="none" marker-end="url(#a12b)"/>
+            <path d="M 674 165 L 720 165" stroke="#991B1B" stroke-width="1.8" fill="none" marker-end="url(#a12r)"/>
+            <path d="M 908 165 L 950 165" stroke="#991B1B" stroke-width="1.8" fill="none" marker-end="url(#a12r)"/>
+            <path d="M 908 61 L 950 61" stroke="#1D4ED8" stroke-width="1.6" fill="none" marker-end="url(#a12b)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #8 · grafana/otel-lgtm (:3005) — Sentry not installed; logs stay stdout JSON</span><span>13 / 18</span></div>
+    </section>
+
+    <!-- 12 · LEGACY SYSTEM INTEGRATION + ANTI-CORRUPTION BRIDGE DIAGRAM -->
+    <section class="slide zone-5" aria-label="Legacy integration">
+      <h2>Connecting to legacy mainframes &amp; future resort systems</h2>
+      <div class="grow">
+        <div class="cols-3">
+          <div class="card z5">
+            <h3>1. Inbound: Cage Simulator</h3>
+            <p>Floor terminal (<span class="mono">:8095</span>) sends game plays into Mobile BFF using an API key + idempotency key so retries never double-credit.</p>
+          </div>
+          <div class="card">
+            <h3>2. Outbound: Async SOAP</h3>
+            <p>Perk checkouts never wait on XML. <span class="mono">legacy-settler</span> calls the Java SOAP stub asynchronously behind a 30s breaker + DLQ.</p>
+          </div>
+          <div class="card">
+            <h3>3. Adding PMS &amp; Dining POS</h3>
+            <p>Reservation/PMS/Spa engines connect via the exact same anti-corruption bridge without touching our core apps.</p>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 230" width="100%" height="100%" role="img" aria-label="Two-way legacy integration and extensible PMS bridge diagram">
+            <defs>
+              <marker id="a12s" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/></marker>
+              <marker id="a12p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+            </defs>
+
+            <!-- Left: External Legacy & Future Systems -->
+            <rect x="14" y="16" width="224" height="92" rx="12" fill="#F4F5F7" stroke="#475569" stroke-width="1.7"/>
+            <text x="30" y="44" font-size="12.5" font-weight="700" fill="#14110D">Cage Simulator (:8095)</text>
+            <text x="30" y="64" font-size="11" fill="#57534E">Live today: Floor game plays</text>
+            <text x="30" y="81" font-size="10.5" fill="#475569">x-legacy-key + idempotency</text>
+
+            <rect x="14" y="124" width="224" height="92" rx="12" fill="#FFFFFF" stroke="#475569" stroke-dasharray="5 3" stroke-width="1.5"/>
+            <text x="30" y="152" font-size="12.5" font-weight="700" fill="#14110D">Hotel PMS / Reservation Sys</text>
+            <text x="30" y="172" font-size="11" fill="#57534E">Extensible: Room, Dining POS,</text>
+            <text x="30" y="189" font-size="10.5" fill="#475569">Spa booking webhooks</text>
+
+            <!-- Center: Heimdall Anti-Corruption Core -->
+            <rect x="304" y="20" width="254" height="190" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="1.8"/>
+            <text x="322" y="48" font-size="13.5" font-weight="700" fill="#115E59">Heimdall Ingress + Core</text>
+            <rect x="320" y="64" width="222" height="58" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="334" y="86" font-size="11.5" font-weight="700" fill="#14110D">POST /api/v1/legacy/game-play</text>
+            <text x="334" y="104" font-size="10.2" fill="#57534E">SHA-256 key check + Zod parse</text>
+            <rect x="320" y="134" width="222" height="60" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="334" y="156" font-size="11.5" font-weight="700" fill="#14110D">Postgres + Outbox (1 Tx)</text>
+            <text x="334" y="174" font-size="10.2" fill="#57534E">1:1 GAMING pts + cap + game.play</text>
+
+            <!-- Right-Center: Async Outbound Worker + Breaker -->
+            <rect x="616" y="34" width="220" height="162" rx="14" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.7"/>
+            <text x="634" y="64" font-size="13" font-weight="700" fill="#5B21B6">legacy-settler Worker</text>
+            <text x="634" y="86" font-size="10.8" fill="#57534E">Consumes wallet.debited /</text>
+            <text x="634" y="103" font-size="10.8" fill="#57534E">perk comps asynchronously</text>
+            <rect x="632" y="122" width="188" height="54" rx="8" fill="#FFFFFF" stroke="#D8C6FC"/>
+            <text x="726" y="144" font-size="11.2" font-weight="700" fill="#5B21B6" text-anchor="middle">30s Circuit Breaker</text>
+            <text x="726" y="162" font-size="10" fill="#57534E" text-anchor="middle">Opens after 3 consecutive fails</text>
+
+            <!-- Far Right: Legacy SOAP + DLQ -->
+            <rect x="894" y="20" width="212" height="86" rx="12" fill="#F4F5F7" stroke="#475569" stroke-width="1.6"/>
+            <text x="912" y="48" font-size="12.5" font-weight="700" fill="#14110D">SOAP Stub (:8090)</text>
+            <text x="912" y="68" font-size="10.8" fill="#57534E">postCompSettlement XML</text>
+            <text x="912" y="86" font-size="10.2" fill="#475569">Adapter &amp; MCP = Target</text>
+
+            <rect x="894" y="124" width="212" height="86" rx="12" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+            <text x="912" y="152" font-size="12.5" font-weight="700" fill="#991B1B">Dead-Letter Queue</text>
+            <text x="912" y="172" font-size="10.8" fill="#57534E">Parks failed settlements in</text>
+            <text x="912" y="189" font-size="10.2" fill="#991B1B">domain.dlq.v1 for safe replay</text>
+
+            <path d="M 238 62 L 272 62 L 272 93 L 300 93" stroke="#475569" stroke-width="1.9" fill="none" marker-end="url(#a12s)"/>
+            <path d="M 238 170 L 272 170 L 272 111 L 300 111" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#a12s)"/>
+            <path d="M 558 115 L 612 115" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a12p)"/>
+            <path d="M 836 96 L 866 96 L 866 63 L 890 63" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a12s)"/>
+            <path d="M 836 142 L 866 142 L 866 167 L 890 167" stroke="#991B1B" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#a12s)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #10 · Isolates legacy systems behind idempotent ingress and async circuit-broken settlement</span><span>14 / 18</span></div>
+    </section>
+
+    <!-- 14 · DEPLOYMENT & SCALING (PER-COMPONENT SCALING DIAGRAM) -->
+    <section class="slide zone-5" aria-label="Deployment and scaling">
+      <h2>How each component scales independently</h2>
+      <div class="grow">
+        <div class="cols">
+          <div class="card">
+            <h3>Right Metric Per Workload (Not One CPU Rule)</h3>
+            <ul class="list">
+              <li><b>Request-Bound (BFFs):</b> Stateless pods scale on <b>RPS + p95 latency</b> behind a Load Balancer.</li>
+              <li><b>Queue &amp; Connection Bound:</b> Workers scale on <b>Kafka consumer lag</b> (KEDA); SSE scales on <b>active connections</b>.</li>
+            </ul>
+          </div>
+          <div class="card z5">
+            <h3>Local Boot &amp; Measured Baseline</h3>
+            <ul class="list">
+              <li><b>Local 1-Command Stack (<span class="mono">pnpm stack:up</span>):</b> Docker runs stateful infra; 7 host apps hot-reload cleanly.</li>
+              <li><b>k6 Read Smoke:</b> Measured <b>272 ms p95</b> across 390 requests (10 VUs) with <b>0% failed</b>; cloud sizing is target design.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 265" width="100%" height="100%" role="img" aria-label="Per-component horizontal and vertical scaling architecture">
+            <defs>
+              <marker id="a14b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/></marker>
+              <marker id="a14t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/></marker>
+              <marker id="a14p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/></marker>
+            </defs>
+
+            <!-- Col 1: Edge -->
+            <rect x="12" y="20" width="170" height="225" rx="14" fill="#FFF4EC" stroke="#D9480F" stroke-width="1.7"/>
+            <text x="97" y="46" font-size="11.5" font-weight="700" fill="#9A3412" text-anchor="middle">EDGE LAYER</text>
+            <rect x="24" y="62" width="146" height="82" rx="10" fill="#FFFFFF" stroke="#F5CBB0"/>
+            <text x="97" y="88" font-size="12" font-weight="700" fill="#14110D" text-anchor="middle">CDN + WAF</text>
+            <text x="97" y="107" font-size="10.2" fill="#57534E" text-anchor="middle">Static Shell &amp; 3 MFEs</text>
+            <text x="97" y="124" font-size="10.2" font-weight="600" fill="#9A3412" text-anchor="middle">Edge-cached (0 pods)</text>
+            <rect x="24" y="156" width="146" height="74" rx="10" fill="#FFFFFF" stroke="#F5CBB0"/>
+            <text x="97" y="182" font-size="12" font-weight="700" fill="#14110D" text-anchor="middle">Regional LB</text>
+            <text x="97" y="200" font-size="10.2" fill="#57534E" text-anchor="middle">Routes /graphql, /api</text>
+            <text x="97" y="216" font-size="10.2" fill="#57534E" text-anchor="middle">&amp; sticky /events SSE</text>
+
+            <!-- Col 2: Stateless Compute (HPA) -->
+            <rect x="220" y="20" width="278" height="225" rx="14" fill="#EFF4FF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="238" y="46" font-size="11.5" font-weight="700" fill="#1E40AF">COMPUTE SCALING (HPA)</text>
+            <rect x="234" y="60" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#C3D8FD"/>
+            <text x="248" y="81" font-size="12" font-weight="700" fill="#14110D">bff-web (HPA: 3 → 20 pods)</text>
+            <text x="248" y="99" font-size="10.2" fill="#1D4ED8">Trigger: RPS + p95 latency (30s up)</text>
+
+            <rect x="234" y="120" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#C3D8FD"/>
+            <text x="248" y="141" font-size="12" font-weight="700" fill="#14110D">bff-mobile (HPA: 2 → 12 pods)</text>
+            <text x="248" y="159" font-size="10.2" fill="#1D4ED8">Trigger: Mobile + Cage RPS (30s up)</text>
+
+            <rect x="234" y="180" width="250" height="52" rx="9" fill="#FFFFFF" stroke="#C3D8FD"/>
+            <text x="248" y="201" font-size="12" font-weight="700" fill="#14110D">sse-fanout (HPA: 2 → 10 pods)</text>
+            <text x="248" y="219" font-size="10.2" fill="#1D4ED8">Trigger: Active SSE connections</text>
+
+            <!-- Col 3: Data Tier -->
+            <rect x="536" y="20" width="270" height="225" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="1.8"/>
+            <text x="554" y="46" font-size="11.5" font-weight="700" fill="#115E59">DATA &amp; CACHE TIER</text>
+            <rect x="550" y="60" width="242" height="52" rx="9" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="564" y="81" font-size="12" font-weight="700" fill="#14110D">Valkey Cluster + Replicas</text>
+            <text x="564" y="99" font-size="10.2" fill="#0F766E">Sharded keys absorb catalog spikes</text>
+
+            <rect x="550" y="120" width="242" height="52" rx="9" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="564" y="141" font-size="12" font-weight="700" fill="#14110D">Aurora PG: Primary + Replicas</text>
+            <text x="564" y="159" font-size="10.2" fill="#0F766E">1 writer (ACID) · N read replicas</text>
+
+            <rect x="550" y="180" width="242" height="52" rx="9" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="564" y="201" font-size="12" font-weight="700" fill="#14110D">MongoDB Atlas Replica Set</text>
+            <text x="564" y="219" font-size="10.2" fill="#0F766E">Audit reads routed to secondaries</text>
+
+            <!-- Col 4: Event & Worker Scaling (KEDA) -->
+            <rect x="844" y="20" width="264" height="225" rx="14" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.8"/>
+            <text x="862" y="46" font-size="11.5" font-weight="700" fill="#5B21B6">STREAM &amp; KEDA WORKERS</text>
+            <rect x="858" y="60" width="236" height="68" rx="9" fill="#FFFFFF" stroke="#D8C6FC"/>
+            <text x="872" y="82" font-size="12" font-weight="700" fill="#14110D">Redpanda (RF=3 · Partitioned)</text>
+            <text x="872" y="100" font-size="10.2" fill="#57534E">Buffers spikes; partitions unlock</text>
+            <text x="872" y="115" font-size="10.2" fill="#57534E">parallel consumer groups</text>
+
+            <rect x="858" y="140" width="236" height="92" rx="9" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+            <text x="872" y="162" font-size="12" font-weight="700" fill="#5B21B6">Workers (KEDA: 0 → 30 pods)</text>
+            <text x="872" y="181" font-size="10.2" fill="#57534E">• Trigger: Kafka consumer lag (15s)</text>
+            <text x="872" y="198" font-size="10.2" fill="#57534E">• Projector, Invalidator, Settler</text>
+            <text x="872" y="215" font-size="10.2" fill="#5B21B6">• Scales to zero when idle</text>
+
+            <!-- Arrows -->
+            <path d="M 182 145 L 216 145" stroke="#1D4ED8" stroke-width="2" fill="none" marker-end="url(#a14b)"/>
+            <path d="M 498 126 L 532 126" stroke="#0F766E" stroke-width="2" fill="none" marker-end="url(#a14t)"/>
+            <path d="M 806 126 L 840 126" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#a14p)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>Rubric #9 · Measured local baseline (272 ms p95) paired with per-workload cloud autoscaling</span><span>15 / 18</span></div>
+    </section>
+
+    <!-- 14 · TESTING & VERIFIED RESULTS -->
+    <section class="slide zone-3" aria-label="Testing and verified results">
+      <h2>Comprehensive testing &amp; measured results</h2>
+      <div class="grow" style="justify-content:center">
+        <div class="cols-4">
+          <div class="stat"><div class="v">438+</div><div class="l"><b>Unit &amp; Integration Tests</b><br/>Across 12 packages (earn, limits, forecast, BFFs, workers, UI)</div></div>
+          <div class="stat"><div class="v">52 / 40</div><div class="l"><b>End-to-End Suites</b><br/>52 HTTP feature checks + 40 Chrome UI flows across 4 roles</div></div>
+          <div class="stat"><div class="v">19 / 64</div><div class="l"><b>Transport &amp; Mobile Layout</b><br/>19 cookie/bearer checks + 64 mobile checks at 390px &amp; 360px</div></div>
+          <div class="stat"><div class="v">18 / 16</div><div class="l"><b>QR Crypto &amp; Pass E2E</b><br/>Pixel round-trip decode, replay block, tamper &amp; expiry checks</div></div>
+        </div>
+        <div class="cols">
+          <div class="card z3">
+            <h3>Infrastructure &amp; Real-Time Proofs</h3>
+            <ul class="list">
+              <li><b>Valkey Cache Proof:</b> Verified 2 misses + 18 hits and automatic key eviction in <b>358 ms</b> after a property edit.</li>
+              <li><b>CDC Event Spine:</b> 3-hop propagation (Postgres → Redpanda → Mongo + Valkey) measured at <b>527 ms</b>.</li>
+              <li><b>Load Smoke:</b> <span class="mono">k6</span> verified 390 read requests at <b>272 ms p95</b> with zero failures.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Security, Observability &amp; Device Verification</h3>
+            <ul class="list">
+              <li><b>Observability Check:</b> <b>34 PASS / 0 WARN</b> — BFF &amp; worker traces, producer links, and 2 firing alerts.</li>
+              <li><b>Security Scan:</b> <b>0 blocking findings</b> locally across Semgrep, Gitleaks, Trivy, and zizmor.</li>
+              <li><b>Android Emulator:</b> Verified 13.6 MB APK (v1.3) for login, Pace Forecast, Pass Viewer, biometrics, camera &amp; SSE.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Every claim in this presentation is backed by a runnable verification script</span><span>16 / 18</span></div>
+    </section>
+
+    <!-- 15 · HOW IT WAS BUILT (LOW-COST AI AGENTS) + WORKFLOW DIAGRAM -->
+    <section class="slide zone-2" aria-label="How it was built">
+      <h2>Built with low-cost AI agents orchestrated in T3 Code</h2>
+      <div class="grow">
+        <div class="cols-3">
+          <div class="card z2">
+            <h3>1. T3 Code (Orchestrator)</h3>
+            <p>Managed parallel threads, worktrees, and one-writer-per-lane handoffs without file collisions.</p>
+          </div>
+          <div class="card z1">
+            <h3>2. Antigravity (Plan &amp; QA)</h3>
+            <p>Decomposed features into strict 5-line packets and ran visual UI &amp; rubric verification.</p>
+          </div>
+          <div class="card z3">
+            <h3>3. OpenCode + DeepSeek</h3>
+            <p>Executed parallel coding lanes using cost-efficient DeepSeek models gated by automated tests.</p>
+          </div>
+        </div>
+        <div class="diag-box">
+          <svg viewBox="0 0 1120 230" width="100%" height="100%" role="img" aria-label="Low-cost multi-agent engineering orchestration loop">
+            <defs>
+              <marker id="a15b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/></marker>
+            </defs>
+            <rect x="16" y="42" width="200" height="142" rx="14" fill="#EFF4FF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="116" y="78" font-size="13.5" font-weight="700" fill="#1E40AF" text-anchor="middle">You + T3 Code</text>
+            <text x="116" y="102" font-size="11" fill="#57534E" text-anchor="middle">Holds full spec, assigns</text>
+            <text x="116" y="120" font-size="11" fill="#57534E" text-anchor="middle">lanes via AGENTS.md,</text>
+            <text x="116" y="138" font-size="11" fill="#57534E" text-anchor="middle">syncs STATUS &amp; LOGBOOK</text>
+            <text x="116" y="164" font-size="10.2" font-weight="600" fill="#1E40AF" text-anchor="middle">1 writer per lane rule</text>
+
+            <rect x="262" y="42" width="214" height="142" rx="14" fill="#FFF4EC" stroke="#D9480F" stroke-width="1.7"/>
+            <text x="369" y="78" font-size="13.5" font-weight="700" fill="#9A3412" text-anchor="middle">Antigravity Planner</text>
+            <text x="369" y="102" font-size="11" fill="#57534E" text-anchor="middle">Writes .swarm/plans/*.md:</text>
+            <text x="369" y="120" font-size="10.5" fill="#14110D" text-anchor="middle">TOUCH · CONSTRAINTS</text>
+            <text x="369" y="138" font-size="10.5" fill="#14110D" text-anchor="middle">DONE WHEN · DO NOT</text>
+            <text x="369" y="164" font-size="10.2" font-weight="600" fill="#9A3412" text-anchor="middle">Visual UI &amp; rubric check</text>
+
+            <rect x="522" y="16" width="278" height="196" rx="14" fill="#ECF8F4" stroke="#0F766E" stroke-width="1.8"/>
+            <text x="661" y="44" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">Parallel OpenCode + DeepSeek</text>
+            <rect x="540" y="58" width="242" height="38" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="661" y="82" font-size="11.2" font-weight="600" fill="#14110D" text-anchor="middle">Core DB, Migrations &amp; Forecast</text>
+            <rect x="540" y="106" width="242" height="38" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="661" y="130" font-size="11.2" font-weight="600" fill="#14110D" text-anchor="middle">BFF GraphQL / REST + Workers</text>
+            <rect x="540" y="154" width="242" height="38" rx="8" fill="#FFFFFF" stroke="#A9E2D4"/>
+            <text x="661" y="178" font-size="11.2" font-weight="600" fill="#14110D" text-anchor="middle">3 MFEs + Capacitor Mobile UI</text>
+
+            <rect x="848" y="42" width="256" height="142" rx="14" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="976" y="76" font-size="13.5" font-weight="700" fill="#14110D" text-anchor="middle">Automated Quality Gate</text>
+            <text x="976" y="100" font-size="11" fill="#57534E" text-anchor="middle">• Typecheck &amp; Lint (13/13 pkgs)</text>
+            <text x="976" y="118" font-size="11" fill="#57534E" text-anchor="middle">• 438+ Unit Tests &amp; Semgrep</text>
+            <text x="976" y="136" font-size="11" fill="#57534E" text-anchor="middle">• Chrome E2E &amp; Mobile 390/360</text>
+            <text x="976" y="164" font-size="10.8" font-weight="700" fill="#0F766E" text-anchor="middle">Only green gates merge</text>
+
+            <path d="M 216 113 L 258 113" stroke="#1D4ED8" stroke-width="2" fill="none" marker-end="url(#a15b)"/>
+            <path d="M 476 113 L 518 113" stroke="#1D4ED8" stroke-width="2" fill="none" marker-end="url(#a15b)"/>
+            <path d="M 800 113 L 844 113" stroke="#1D4ED8" stroke-width="2" fill="none" marker-end="url(#a15b)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="footer"><span>AGENTS.md contracts + automated gates kept low-cost AI reliable across 13 packages</span><span>17 / 18</span></div>
+    </section>
+
+    <!-- 17 · SIMPLE CONCLUSION -->
+    <section class="slide zone-1" aria-label="Conclusion">
+      <h2>Heimdall — unified resort loyalty &amp; real-time play limits</h2>
+      <div class="grow" style="justify-content:center;gap:24px">
+        <div class="cols-3">
+          <div class="card z1" style="padding:26px 24px">
+            <h3>For Guests</h3>
+            <p>Live points, configurable tiers, itemized reward previews, predictive Pace Forecast, and one-tap signed QR passes across web and Android.</p>
+          </div>
+          <div class="card z2" style="padding:26px 24px">
+            <h3>For Resort Teams</h3>
+            <p>Role-isolated workspaces for Front Desk check-in &amp; member unlocks, Property KPIs &amp; occupancy overrides, and Group-wide boost offers.</p>
+          </div>
+          <div class="card z3" style="padding:26px 24px">
+            <h3>Built to Scale</h3>
+            <p>3 runtime micro-frontends, dual GraphQL &amp; REST BFFs, Postgres + Mongo + Valkey caching, Debezium/Redpanda CDC, Grafana alerts &amp; security scans.</p>
+          </div>
+        </div>
+        <div class="card" style="padding:28px 32px;display:flex;justify-content:space-between;align-items:center;gap:24px">
+          <div>
+            <h3 style="font-size:22px;margin-bottom:6px">Thank you — Questions?</h3>
+            <p style="font-size:15px">One codebase · Event-driven core · Orchestrated in T3 Code with low-cost AI agents.</p>
+          </div>
+          <div class="pills" style="margin-top:0">
+            <span class="pill hot">Brief #06 · Heimdall</span>
+            <span class="pill">Live Demo Ready</span>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Aurelia Resorts Platform</span><span>18 / 18</span></div>
+    </section>
+
+  </div>
+</div>
+
+<nav id="controls" aria-label="Deck controls">
+  <button type="button" id="prev" aria-label="Previous slide">←</button>
+  <span id="count">01 / 18</span>
+  <button type="button" id="next" aria-label="Next slide">→</button>
+  <span style="margin-left:6px;color:var(--faint)">F fullscreen · P print</span>
+</nav>
+<div id="bar"></div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+    var deck = document.getElementById("deck");
+    var count = document.getElementById("count");
+    var bar = document.getElementById("bar");
+    var index = 0;
+
+    function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+    function show(next) {
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach(function (slide, i) {
+        slide.classList.toggle("active", i === index);
+        slide.setAttribute("aria-hidden", i === index ? "false" : "true");
+      });
+      count.textContent = pad(index + 1) + " / " + pad(slides.length);
+      bar.style.width = ((index + 1) / slides.length * 100) + "%";
+      if (history.replaceState) history.replaceState(null, "", "#slide-" + (index + 1));
+    }
+
+    function fit() {
+      var scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.95;
+      deck.style.transform = "scale(" + scale + ")";
+    }
+
+    document.getElementById("prev").addEventListener("click", function () { show(index - 1); });
+    document.getElementById("next").addEventListener("click", function () { show(index + 1); });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+        event.preventDefault(); show(index + 1);
+      } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault(); show(index - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault(); show(0);
+      } else if (event.key === "End") {
+        event.preventDefault(); show(slides.length - 1);
+      } else if (event.key === "p" || event.key === "P") {
+        event.preventDefault(); window.print();
+      } else if (event.key === "f" || event.key === "F") {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      }
+    });
+
+    window.addEventListener("resize", fit);
+
+    var hash = /#slide-(\d+)/.exec(window.location.hash || "");
+    var start = hash ? parseInt(hash[1], 10) - 1 : 0;
+    show(start);
+    fit();
+  })();
+</script>
+</body>
+</html>

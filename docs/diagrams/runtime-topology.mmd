@@ -1,0 +1,63 @@
+%% Heimdall - local runtime topology
+%% One command: pnpm stack:up
+%% Docker runs the stateful infrastructure; the seven app processes run on the host.
+flowchart TB
+
+  subgraph Clients["Clients"]
+    BROWSER["Browser / PWA"]
+    APK["Android APK"]
+    IPHONE["iOS target"]
+  end
+
+  subgraph Host["Host processes - started by pnpm stack:up"]
+    WEB["web-shell :3000"]
+    MFE["mfe-loyalty :3001<br/>mfe-shows :3002<br/>mfe-limits :3003"]
+    BFFWEB["bff-web :4001<br/>GraphQL"]
+    BFFMOBILE["bff-mobile :4002<br/>REST / staff / cage"]
+    WORKERS["workers :4010<br/>cache · Mongo · SSE · legacy · metrics"]
+    CAGE["legacy-cage :8095<br/>optional"]
+  end
+
+  subgraph Docker["Docker Compose - infrastructure only"]
+    PG["postgres :5432<br/>pgdata"]
+    MONGO["mongo :27017<br/>mongodata · rs0"]
+    VALKEY["valkey :6379<br/>valkeydata"]
+    RP["redpanda :9092"]
+    CONSOLE["redpanda-console :8080"]
+    DBZ["debezium :8083"]
+    OTEL["otel-lgtm :3005 / :4318<br/>profile observe"]
+  end
+
+  BROWSER --> WEB
+  APK --> WEB
+  IPHONE --> WEB
+  WEB --> MFE
+  WEB --> BFFWEB
+  APK --> BFFMOBILE
+
+  BFFWEB --> PG
+  BFFMOBILE --> MONGO
+  BFFWEB -.-> VALKEY
+  BFFMOBILE -.-> CAGE
+
+  PG --> DBZ
+  DBZ --> RP
+  RP --> WORKERS
+  WORKERS -.-> VALKEY
+  WORKERS -.-> MONGO
+  WORKERS --> WEB
+
+  BOOTSTRAP["bootstrap<br/>db:reset + db:seed"] -.-> PG
+  CDC["cdc:register"] -.-> DBZ
+  WORKERS -.-> OTEL
+  CONSOLE -.-> RP
+
+  classDef client fill:#FFF3EA,stroke:#D9480F,color:#14110D
+  classDef host fill:#EEF3FF,stroke:#1D4ED8,color:#14110D
+  classDef docker fill:#EAF6F2,stroke:#0F766E,color:#14110D
+  classDef ops fill:#FFFFFF,stroke:#DCD5C8,color:#14110D
+
+  class BROWSER,APK,IPHONE client
+  class WEB,MFE,BFFWEB,BFFMOBILE,WORKERS host
+  class PG,MONGO,VALKEY,RP,CONSOLE,DBZ docker
+  class CAGE,OTEL,BOOTSTRAP,CDC ops

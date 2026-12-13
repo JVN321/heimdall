@@ -43,6 +43,14 @@ async function patternsFor(event: DomainEvent): Promise<string[]> {
   if (event.type.startsWith("limit.")) {
     patterns.push(accountId ? `limits:${accountId}:*` : "limits:*");
   }
+  if (event.type.startsWith("tier.")) {
+    // A ladder edit reclassifies wallets and changes analytics tier counts.
+    patterns.push("v1:analytics:*", "analytics:*");
+  }
+  if (event.type.startsWith("perk.")) {
+    // Vouchers move the redeemed-points analytics; the perk catalogue is static.
+    patterns.push("v1:analytics:*", "analytics:*");
+  }
   if (event.type.startsWith("show.")) {
     patterns.push(
       "v1:shows:*",
@@ -98,6 +106,8 @@ export async function startValkeyInvalidator(): Promise<ConsumerHandle> {
       "domain.limit.v1",
       "domain.show.v1",
       "domain.property.v1",
+      "domain.tier.v1",
+      "domain.perk.v1",
     ],
     handler: async (event) => {
       const patterns = await patternsFor(event);

@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Alert,
   AlertDescription,
   Badge,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   ShadcnButton,
-  ShadcnCard,
   Skeleton,
   color,
   font,
@@ -19,7 +24,9 @@ import {
   formatPoints,
   formatSeats,
 } from "../lib/format.js";
+import type { PassViewData } from "../lib/passView.js";
 import { eyebrowStyle, mutedTextStyle, sectionHeadingStyle, srOnlyStyle } from "../lib/theme.js";
+import { PassDetails } from "./PassDetails.js";
 
 type ReservationsPanelProps = {
   reservations: readonly Reservation[];
@@ -39,6 +46,21 @@ const STATUS_META: Record<ReservationStatus, { label: string; tone: BadgeProps["
   CANCELLED: { label: "Cancelled", tone: "quiet" },
 };
 
+/** The pass the door scans: the live signed token, or the id for used passes. */
+function passViewFor(reservation: Reservation, title: string): PassViewData {
+  return {
+    reservationId: reservation.id,
+    title,
+    createdAt: reservation.createdAt,
+    token: reservation.passToken,
+    expiresAt: reservation.passExpiresAt,
+    usedAt:
+      reservation.status === "CHECKED_IN"
+        ? (reservation.checkedInAt ?? reservation.createdAt)
+        : null,
+  };
+}
+
 function ReservationRow({
   reservation,
   title,
@@ -51,6 +73,9 @@ function ReservationRow({
   onCancel: (id: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [viewingPass, setViewingPass] = useState(false);
+  const passTitleId = useId();
+  const passDescriptionId = useId();
   const status = STATUS_META[reservation.status];
   const cancelled = reservation.status === "CANCELLED";
   const cancellable = reservation.status === "HELD" || reservation.status === "CONFIRMED";
@@ -89,7 +114,15 @@ function ReservationRow({
         {title}
       </p>
 
-      <p style={{ ...mutedTextStyle, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+      <p
+        style={{
+          ...mutedTextStyle,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 6,
+        }}
+      >
         <span className="hd-tabular">
           {formatSeats(reservation.seats)} · {formatMoney(reservation.amountCents)}
         </span>
@@ -114,42 +147,98 @@ function ReservationRow({
         </p>
       ) : null}
 
-      {cancellable ? (
-        confirming ? (
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingTop: 4 }}>
-            <span style={{ fontSize: 12, color: color.red }}>Cancel this booking?</span>
-            <ShadcnButton
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => onCancel(reservation.id)}
-              disabled={cancelling}
-            >
-              {cancelling ? "Cancelling…" : "Confirm cancel"}
-            </ShadcnButton>
-            <ShadcnButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setConfirming(false)}
-            >
-              Keep booking
-            </ShadcnButton>
-          </div>
-        ) : (
-          <div style={{ display: "flex", paddingTop: 2 }}>
+      {cancelled ? null : confirming ? (
+        <div
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingTop: 4 }}
+        >
+          <ShadcnButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setViewingPass(true)}
+            style={{ minHeight: 44 }}
+          >
+            View pass
+          </ShadcnButton>
+          <span style={{ fontSize: 12, color: color.red }}>Cancel this booking?</span>
+          <ShadcnButton
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => onCancel(reservation.id)}
+            disabled={cancelling}
+            style={{ minHeight: 44 }}
+          >
+            {cancelling ? "Cancelling…" : "Confirm cancel"}
+          </ShadcnButton>
+          <ShadcnButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setConfirming(false)}
+            style={{ minHeight: 44 }}
+          >
+            Keep booking
+          </ShadcnButton>
+        </div>
+      ) : (
+        <div
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, paddingTop: 2 }}
+        >
+          <ShadcnButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setViewingPass(true)}
+            style={{ minHeight: 44 }}
+          >
+            View pass
+          </ShadcnButton>
+          {cancellable ? (
             <ShadcnButton
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => setConfirming(true)}
-              style={{ marginLeft: "auto" }}
+              style={{ marginLeft: "auto", minHeight: 44 }}
             >
               Cancel booking
             </ShadcnButton>
-          </div>
-        )
-      ) : null}
+          ) : null}
+        </div>
+      )}
+
+      <Dialog open={viewingPass} onOpenChange={setViewingPass}>
+        <DialogContent
+          aria-labelledby={passTitleId}
+          aria-describedby={passDescriptionId}
+          style={{ maxWidth: 420 }}
+        >
+          <DialogHeader>
+            <DialogTitle id={passTitleId}>{title}</DialogTitle>
+            <DialogDescription id={passDescriptionId}>
+              {formatSeats(reservation.seats)} · {formatMoney(reservation.amountCents)} · booked{" "}
+              {formatDateTime(reservation.createdAt)}
+            </DialogDescription>
+          </DialogHeader>
+
+          <PassDetails
+            key={reservation.passToken ?? "unsigned"}
+            view={passViewFor(reservation, title)}
+          />
+
+          <DialogFooter>
+            <ShadcnButton
+              type="button"
+              variant="ghost"
+              onClick={() => setViewingPass(false)}
+              style={{ width: "100%", minHeight: 44 }}
+            >
+              Close
+            </ShadcnButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </li>
   );
 }
@@ -170,7 +259,14 @@ export function ReservationsPanel({
 
   return (
     <section aria-labelledby="my-reservations" style={{ display: "grid", gap: 4 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
         <div>
           <p style={eyebrowStyle}>Member</p>
           <h2 id="my-reservations" style={sectionHeadingStyle}>
@@ -232,11 +328,9 @@ export function ReservationsPanel({
           ))}
         </div>
       ) : reservations.length === 0 ? (
-        <ShadcnCard style={{ marginTop: 8, padding: 16 }}>
-          <p style={{ ...mutedTextStyle, margin: 0 }}>
-            No bookings yet. Book a seat above and the pass lands here.
-          </p>
-        </ShadcnCard>
+        <p style={{ ...mutedTextStyle, margin: "12px 0 0" }}>
+          No bookings yet. Book a seat above and the pass lands here.
+        </p>
       ) : (
         <ul style={{ margin: "6px 0 0", padding: 0 }}>
           {reservations.map((reservation) => (

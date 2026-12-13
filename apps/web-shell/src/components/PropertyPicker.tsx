@@ -39,7 +39,7 @@ export function PropertyPicker({
           : "Your role is scoped to this property."}
       </p>
 
-      <div style={{ display: "grid", gap: 8 }}>
+      <div style={{ display: "grid" }}>
         {properties.map((property) => {
           const active = property.id === selectedPropertyId;
           const offer = offerBadgeLabel(property);
@@ -55,12 +55,14 @@ export function PropertyPicker({
                 gap: 6,
                 width: "100%",
                 minHeight: 56,
-                padding: "12px 14px",
-                border: active
-                  ? "1px solid var(--hd-accent)"
-                  : "1px solid var(--hd-hairline)",
-                borderRadius: 14,
-                background: active ? "var(--hd-surface-2)" : "var(--hd-surface)",
+                padding: "12px 14px 12px 16px",
+                border: "none",
+                borderBottom: "1px solid var(--hd-hairline)",
+                borderLeft: active
+                  ? "3px solid var(--hd-accent)"
+                  : "3px solid transparent",
+                borderRadius: 0,
+                background: "transparent",
                 color: color.ink900,
                 fontFamily: font.body,
                 textAlign: "left",
@@ -82,6 +84,7 @@ export function PropertyPicker({
                     style={{
                       fontSize: 14.5,
                       fontWeight: active ? 700 : 600,
+                      color: active ? "var(--hd-accent)" : color.ink900,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",

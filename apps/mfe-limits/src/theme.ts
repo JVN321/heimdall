@@ -49,6 +49,27 @@ export const titleStyle: CSSProperties = {
   fontVariantNumeric: "tabular-nums",
 };
 
+/**
+ * Flat section separation: a single hairline above the content, no enclosing
+ * surface or elevation. Components spread this first, then add their layout.
+ */
+export const sectionStyle: CSSProperties = {
+  borderTop: `1px solid ${palette.lineSoft}`,
+  paddingTop: 20,
+  minWidth: 0,
+};
+
+export const sectionHeadingStyle: CSSProperties = {
+  margin: "4px 0 0",
+  fontFamily: font.display,
+  fontSize: 18,
+  lineHeight: 1.18,
+  fontWeight: 600,
+  letterSpacing: "-0.02em",
+  fontStyle: "normal",
+  color: palette.ink,
+};
+
 export const subtitleStyle: CSSProperties = {
   margin: 0,
   fontFamily: font.body,

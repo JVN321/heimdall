@@ -22,6 +22,20 @@
       "when": 1797090544798,
       "tag": "0002_slow_post",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797141922452,
+      "tag": "0003_freezing_the_professor",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797147532290,
+      "tag": "0004_perk-vouchers",
+      "breakpoints": true
     }
   ]
 }

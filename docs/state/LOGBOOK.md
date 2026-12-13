@@ -835,3 +835,427 @@ K1 scored the wave 80/100 and listed 8 gaps. Fixed in-place:
 Gates: forced typecheck/lint/test 13/13, `smoke:ui` 38/38, wiring 19/19, mobile 60/60 ×2,
 pass 18/18 + 16/16, cache proof PASS, k6 0 failed; APK + iOS sync rebuilt. Commits `600e1fd`,
 `de2f6df`, `3ed92f1`, `5a8dc96`.
+
+## 2026-12-13 08:29 IST — Architecture docs aligned to the platform-score wave
+
+The code and evidence moved ahead of the docs: read-through cache, security workflows, Grafana
+dashboards/alerts, legacy cage ingress, iOS target and k6 smoke are implemented. Updated:
+
+- `ARCHITECTURE.md` §4/§8: real cache keys/TTLs and invalidation (no invented session/prefs keys),
+  Mongo event-log scope, 5 scan jobs + local blocked branch, OTel stack with 2 alerts (no Sentry),
+  k6 smoke p95 272 ms (no fake 3,900 RPS/HPA numbers), legacy cage ingress vs target adapter,
+  5 consumers, ports 8095/3005/4318, 304 tests/38 UI/19 wiring/60 mobile.
+- `README.md`: stack table matches the build, test commands include cache/security/observe/k6/
+  legacy, INR property labels, ports, 5 consumers, 304 tests.
+- `RUNBOOK.md`: 5 consumers, INR demo flow with the correct property/venue names, current test
+  counts, new commands and observe-check.
+- `docs/05-DEMO-SCRIPT.md`: rewritten for this build; the old Expo/SigNoz/Valkey-9x/security-PR/
+  k6-HPA/legacy-adapter claims are removed. Honest boundaries: iOS generated only, local security
+  branch only, 2 alerts, k6 smoke not capacity, legacy adapter/MCP target.
+- `docs/06`, `docs/07`, `docs/18`, `docs/19`, `docs/OBSERVABILITY.md`, `docs/RUBRIC-COVERAGE.md`,
+  `docs/state/STATUS.md`: as-built addenda, measured k6 numbers, resolved plan status, current
+  rubric 80/100 and remaining gaps.
+
+Verified while updating: `verify:wiring` 19/19, `verify:mobile` 60/60, `test:cache` PASS
+(2 miss + 18 hit, 756 ms invalidation), `k6:smoke` p95 272 ms/0 failed, legacy cage `:8095` 200 and
+ingress rejects a missing key. No source code changed in this doc pass.
+
+## 2026-12-13 08:45 IST — Light 12-slide deck
+
+Added `docs/deck/heimdall-deck.html` (self-contained, light paper theme, keyboard navigation,
+print CSS) and `docs/deck/heimdall-deck.pdf` (12 pages, 13.333×7.5 in). Content: one slide per
+rubric row plus product/role/close, current measured numbers (304 tests, 38 UI, 19 wiring,
+60 mobile, cache 1+9/756 ms, CDC 527 ms, k6 p95 272 ms), and the honest boundaries (iOS generated,
+local security branch, legacy adapter/MCP target, k6 smoke not capacity). `docs/deck/README.md`
+has the open/regenerate commands. No source code changed.
+
+## 2026-12-13 IST — Web step-up is native-only (no passkey prompt)
+
+Perk **Redeem** on the web build was opening the browser's "create a passkey" dialog. Root cause:
+`stepUp()` fell back to `navigator.credentials.create()` when no native bridge existed. That call
+was a UX gesture only — the challenge was client-generated and never verified — and with
+`residentKey: "required"` plus a random `user.id` it registered a new discoverable credential on
+every click.
+
+- `packages/domain/src/step-up.ts`: removed `supportsWebAuthn` / `randomBytes` / `webauthnStepUp`.
+  `stepUp()` now prompts only through the APK's `window.HeimdallNative.authenticate`; a browser gets
+  `{ ok: false, method: "unsupported" }`, which `PerksPanel` and the limits `Widget` already treat
+  as "proceed". `isStepUpAvailable()` is `false` on web.
+- `packages/domain/src/step-up.test.ts` (new): 7 cases — web returns `unsupported`, WebAuthn
+  `create` is never called even in a secure context, the native bridge is used in the APK, cancel
+  stays a failure, a throwing bridge degrades to `failed`, `isStepUpAvailable` is web-`false`.
+- No server change: the BFF never verified a WebAuthn assertion, so redemption semantics are
+  unchanged (one ledger row + one outbox event in one transaction, idempotency key replayed).
+- Docs: `ARCHITECTURE.md` §2 capabilities + §security claim + test count, `docs/DEMO-CHECKLIST.md`
+  (0.2 gap row, B3.5, B7.19, G12a), `docs/deck/heimdall-deck.html` footers, `PROGRESS.md`,
+  `README.md`, `RUNBOOK.md`, `docs/RUBRIC-COVERAGE.md`, `docs/state/STATUS.md` (304 → 311 tests).
+
+Verified: `pnpm typecheck` 13/13, `pnpm lint` 13/13, `pnpm test` 30 files / 311 tests. Web: Redeem
+debits in one click. APK: biometric prompt still gates the write (`native-bridge.js` early-returns
+unless `Capacitor.isNativePlatform()`, so the browser never sees `HeimdallNative`). Next: re-run
+`pnpm verify:mobile` before the demo.
+
+## 2026-12-13 IST — Limits page shows both balances
+
+The play-limits screen enforced a cap without ever printing what the guest holds: no points, and
+cash only appeared inside the top-up panel after a top-up in that same session.
+
+- `apps/mfe-limits/src/lib/balances.ts` (new): one `wallet { points cashBalanceCents tier
+  tierCredits }` read, parsed at the boundary, keyed `["wallet", "balances"]` so the shell's SSE
+  sweep (and every `wallet.*` event) refreshes it without colliding with the loyalty remote's
+  `["wallet"]` entry.
+- `apps/mfe-limits/src/components/BalancesCard.tsx` (new): flat card under the header — tier badge,
+  **Points**, **Cash balance**, skeleton while loading, honest "—" plus "Balances unavailable
+  right now." on error. No second counter: every figure comes from the wallet row.
+- `apps/mfe-limits/src/Widget.tsx`: the query plus the card, rendered above the cap bar; the pending
+  frame got a matching skeleton.
+- `apps/mfe-limits/src/components/TopUpPanel.tsx`: a successful top-up invalidates the balances key
+  so the card takes the server's figure instead of the local echo.
+- `apps/mfe-limits/src/lib/format.ts`: local `formatPoints` / `formatTier` (en-IN grouping, parity
+  with the wallet hero).
+- `apps/mfe-limits/src/lib/balances.test.ts` (new): 4 cases — full read, zero cash is not
+  "missing", malformed payloads throw, key stays under the `wallet` root.
+
+Verified: `pnpm typecheck` 13/13, `pnpm lint` 13/13, `pnpm test` 31 files / 315 tests,
+`pnpm verify:mobile` 60/60 (one flake on the first run: "timed out waiting for document ready"
+during logout-reload; passed on retry). Headless 390×844 proof: card reads "YOUR BALANCES · Gold ·
+Points 7,400 · Cash balance ₹1,175.00", matching `query { wallet }`. Docs: `ARCHITECTURE.md` §8.3,
+`docs/DEMO-CHECKLIST.md` (B7.1, B7.6, 0.2 gap row), test counts 311 → 315.
+
+## 2026-12-13 11:02 IST — One-command boot, Mermaid canonical, light deck
+
+Docker runs the stateful infrastructure; the seven app processes run on the host. No app image is
+built (a custom `Dockerfile.node`/`Dockerfile.web` path could not `pnpm install` inside Docker —
+the pnpm binary fetch failed — so it was removed rather than shipped unverified).
+
+- `scripts/stack.sh`: now the single entry point. `up` refreshes containers (`docker compose up -d
+  --wait`, or `--profile observe` when asked), resets/seeds, registers the Debezium connector and
+  starts/monitors all seven host processes. Added `logs [name]` and `restart`, and the
+  `--observe` / `--no-reset` / `--only=name,...` selectors alongside the existing env vars.
+  `down --all` still stops the observe profile too.
+- `package.json`: added `stack:logs`, `stack:restart`, `stack:up:observe`; removed the unverified
+  `docker:apps*` scripts.
+- Removed: `docker-compose.apps.yml`, `.dockerignore`, `infra/docker/*`, `scripts/db/seed-if-empty.mjs`.
+- Diagrams: Mermaid is canonical — `docs/diagrams/heimdall-architecture.mmd` (logical) and
+  `docs/diagrams/runtime-topology.mmd` (the actual `pnpm stack:up` runtime: Docker infra + host
+  processes, ports, observe profile, bootstrap/CDC jobs). `heimdall-architecture.svg` /
+  `.excalidraw` stay as historical renders.
+- Deck: `docs/deck/heimdall-deck.html`, `.pdf` (12 pages), `cover.png`, `README.md` — light paper
+  theme, orange accent.
+- Docs updated in the same change: `README.md` quick start, `RUNBOOK.md` §2 (one command, variants,
+  local scaling), `ARCHITECTURE.md` §8.7 + diagram pointer, `PROGRESS.md` §1/§3, `STATUS.md`,
+  `docs/diagrams/README.md`.
+
+Verified: `NO_RESET=1 pnpm stack:up` → containers healthy, connector `resort-outbox` RUNNING, all
+seven apps ready; `ONLY=mfe-limits bash scripts/stack.sh up --no-reset` starts only that app (and
+`pnpm stack:status` proves the rest are intentionally down); `pnpm stack:status` shows 7/7 PIDs and
+7 containers; `pnpm stack:logs` tails the app logs; shell + remotes answer 200 and
+`{ properties }` returns the three seeded properties; `pnpm verify:wiring` passes 19/19 against the
+booted stack. `pnpm typecheck` 13/13, `pnpm lint` 13/13. Next: record the demo video and rehearse.
+
+## 2026-12-13 11:07 IST — Android build refreshed to v1.1
+
+The checked-in APK predated the balances card and the native-only step-up change; `www/` and the
+Gradle output were both stale. Rebuilt from the current working tree instead of shipping an APK two
+commits behind the web bundle.
+
+- `apps/mobile-capacitor/android/app/build.gradle`: `versionCode 1 → 2`, `versionName "1.0" → "1.1"`.
+- Rebuilt `@resort/web-shell`, `@resort/mfe-loyalty`, `@resort/mfe-shows`, `@resort/mfe-limits`
+  (`tsc --noEmit` + rspack), then `prepare:www` + `cap sync android` + `gradlew assembleDebug`.
+- New `mfe-limits` widget chunk (`__federation_expose_Widget.725079ea.js`, 123,569 B) contains
+  "Your balances" and "Cash balance"; the APK carries the new `index.html` and all three remotes.
+- `app-debug.apk`: **13,642,908 B**, `versionCode=2`, `versionName=1.1`, minSdk 26 / targetSdk 37,
+  debug-signed, `application-label=Heimdall`; sha256
+  `a247db4481ba0b303cbc808d19faff6e2d208b675e43868a92fa703f2792904a`.
+- Installed on `emulator-5554` (`adb install -r` → Success; `dumpsys package` reports versionCode 2 /
+  versionName 1.1). UI launch/screenshot was skipped because the device is held by another T3
+  session (`DEVICE_IN_USE`); install proof only, no emulator UI claim for this build.
+- Docs: APK size/version in `README.md`, `PROGRESS.md` ×2, `ARCHITECTURE.md` §8.7, `STATUS.md`.
+- Next: when the emulator is free, launch `com.resort.rewards`, confirm the Limits tab shows
+  "Your balances", and sign in against the running stack.
+
+## 2026-12-13 11:36 IST — Public landing page on :3004
+
+The app had no public face; everything started at the login screen. Added a standalone marketing
+page served beside the stack, built as one build-free HTML file so it cannot disturb the app
+toolchain another lane is editing.
+
+- `tools/landing/index.html` (new) — hero with a wallet/limit composition, product columns
+  (loyalty, bookings, limits), the quote → pass → gate → ledger flow, the CDC/platform ladder,
+  the four role scopes and the demo-account panel. Obsidian `#08080A` + ember `#F97316` tokens
+  mirrored from `packages/ui`; Sora/Manrope/JetBrains Mono; CSS-only ambient wash and ≤0.02 grain;
+  no canvas. CTAs are rewritten to the visitor's host, so localhost, LAN and tunnels all work.
+- `scripts/landing-server.mjs` (new) — byte server on `:3004` with `/healthz`, `no-store`,
+  path-traversal guard; same shape as `scripts/legacy-cage-server.mjs`.
+- `package.json`: added `pnpm landing`.
+- Docs: `ARCHITECTURE.md` §8 port table (`3004`), `RUNBOOK.md` port row + §3.1 + command list.
+
+Verified: `curl :3004/` 200 (49 KB), `/healthz` → `{"ok":true,"service":"landing"}`,
+`/../package.json` → 404. Headless Chrome 1440×1000 and 390×844: no horizontal overflow, primary
+CTA above the fold on mobile, no console errors. Links resolve: `:3000` 200, `:4002/docs` 200,
+`:3005` 200.
+
+Next: keep the page in sync with the demo accounts; add it to `stack:up` only if the landing should
+be always-on during judging.
+
+## 2026-12-13 12:00 IST — Configurable tiers, cash debits, staff support
+
+The tier ladder was a hardcoded enum, the spend simulator recorded cap usage without touching
+stored value, and staff had one ambiguous scan action and no way to clear a lock. All three are now
+first-class writes with an audit trail.
+
+**Tier program (F9).** `loyalty_wallets.tier` is `text`; the enum is dropped. New `loyalty_tiers`
+is group-scoped (`name`, `min_tier_credits`, unique name + threshold). Classification is the highest
+threshold at or below the member's tier credits; every tier write reclassifies all group wallets in
+one SQL statement and writes `tier.config_updated` (new `domain.tier.v1` topic). Admin mutations
+`createLoyaltyTier` / `updateLoyaltyTier` / `deleteLoyaltyTier` require `PROPERTY_ADMIN` or
+`GROUP_ADMIN`; the ladder keeps a 0-credit base and refuses deleting the last rung. Both admin roles
+get a **Tiers** tab with add/edit/delete and the live member count; the loyalty wallet and shell
+home compute progress from `loyaltyTiers` instead of static thresholds.
+
+**Cash debits (F10).** New `wallet_cash_entries` is the append-only stored-value ledger. `topUp`
+writes a CREDIT; `simulateSpend` and `bookShow` write a DEBIT in the same transaction as the
+cap/reservation write; `cancelReservation` writes a CREDIT only when the matching
+`booking:<id>:cash` DEBIT exists, so seeded/legacy reservations cannot mint cash. A debit over the
+balance throws `InsufficientFundsError` → GraphQL `insufficient_funds` with `{ balance, requested }`.
+The limits simulator shows the cash balance, disables unaffordable quick amounts, invalidates the
+balances card after a spend, and the booking sheet explains a short wallet. Seed gives the two guest
+wallets ₹5,000 / ₹2,500 with matching CREDIT rows.
+
+**Staff support (F11).** Desk now offers two explicit actions — **Scan with camera** (native
+`HeimdallNative.scanQr`, else live `BarcodeDetector`) and **Upload image** (gallery/file picker, no
+forced `capture`). A **Member locks** card lists locked guests group-wide with spent/cap and unlock
+time; `unlockMember` clears the lock + today's spend, writes `limit.unlocked` with the actor, and the
+SSE feed labels it. Guests cannot list or unlock; staff/admin only.
+
+**Schema/API.** Migration `0003_freezing_the_professor.sql` creates `loyalty_tiers` +
+`wallet_cash_entries`, casts `loyalty_wallets.tier` with `USING "tier"::text`, drops the enum and
+backfills Silver/Gold/Platinum/Chairman for every existing group. GraphQL adds `loyaltyTiers`,
+`memberLocks`, the three tier mutations and `unlockMember`; `Wallet.tier` is `String`. Workers now
+subscribe to `domain.tier.v1`; `scripts/verify-mobile.mjs` expects the Tiers tab and the docs/scripts
+spend fixtures set a small cap instead of assuming a fresh ₹5,000 wallet.
+
+**Verified (clean `db:reset` + `db:seed` + `stack:restart`).** typecheck 13/13, lint 13/13,
+test 13/13 (**396 tests**: core 145 · bff-web 89 · bff-mobile 18 · observability 20 · ui 27 ·
+mfe-loyalty 19 · workers 9 · mfe-shows 19 · mfe-limits 24 · web-shell 16 · domain 7 · mobile 3),
+build 13/13. `smoke:features` **50/50** (tier CRUD, reclassification guard, spend cash + replay,
+insufficient funds, staff unlock, booking debit + cancel refund), `smoke:ui` 38/38, `smoke:admin`
+14/14, `smoke:api --cdc` 12/12, `smoke:pass` 16/16, wiring 19/19, `verify:mobile` **64/64** at
+390×844 and 360×800, `test:cache` 2 miss + 18 hit / 358 ms, build 13/13.
+
+**APK.** Rebuilt v1.2 (`versionCode 3`) at
+`apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`, **14,349,161 B**,
+sha256 `06fc1a932d88af3c7cfb1920ce4d1530a8902d0e76768cc726294da9e7ca27b5`. The bundle contains
+“Scan with camera”, “Upload image”, “Member locks”, “Loyalty tiers” and “Top up to spend”. Installed
+on `emulator-5554` (`dumpsys` → versionCode 3 / versionName 1.2); UI launch was blocked by another
+T3 session holding the device, so no new emulator screenshot is claimed for v1.2.
+
+Docs updated in the same change: `ARCHITECTURE.md` §2/§5/§8, `PROGRESS.md`, `README.md`,
+`RUNBOOK.md` §3/§4/§8, `STATUS.md`, this entry. Next: launch v1.2 when the emulator is free, capture
+the Desk **Member locks** / **Scan** options, and reset+seed before the judged demo.
+
+## 2026-12-13 12:30 IST — Pace forecast + on-demand pass viewer
+
+The Limits screen could stop a guest at the cap but never told them what "at this rate" meant; the
+passes screen printed every QR and never exposed the signed token, while Bookings had no way to open
+the pass at all.
+
+**Pace forecast (F12).** New read-only `playForecast` on the web BFF, backed by
+`packages/core/src/limits/forecast.ts`. The rate is the sum of `wallet_cash_entries` DEBIT rows with
+`ref_type = 'simulate_spend'` in the last 60 minutes, so bookings/top-ups/cage spend never inflate it.
+The projection uses the remaining cap:
+`minutesToCap = ceil(remaining * 60 / rate)`, a local `projectedCapAt`, and points at the cap at the
+GAMING rate (one point per whole ₹1; restated locally to avoid a games → limits import cycle).
+Current tier is re-derived from tier credits + the group ladder; projected tier adds those points;
+next rung is the first threshold above the member's credits; visits are `ceil(gap / average points
+per UTC day)` over 180 days of GAMING ledger credits (all credits as fallback). No cap/no rate/lock
+returns null/0, never NaN. The MFE renders a flat **Pace forecast** card with a loading skeleton,
+the four states (pace / no cap / no rate / reached), the points-and-tier line, the next-tier line,
+and an honest hint; a failed read degrades inside the card only. Cap saves and spends invalidate
+the `["limits", accountId, "forecast"]` key.
+
+**Pass viewer (F13).** `PassViewData` normalises a signed pass, legacy cached pass and checked-in
+pass; status is used → expired → unsigned → valid. `PassDetails` renders `PassMatrix`, the full
+token in a wrapped mono block, **Copy token** (clipboard, hidden-textarea fallback, "Copied"
+feedback) and the expiry/used copy. `ReservationsPanel` gives every non-cancelled booking a
+**View pass** button that opens a centered `Dialog`; `OfflinePasses` no longer mounts any QR in the
+list or compact mode — the card shows title/property/status/saved, **View pass**, **Remove**, and the
+QR + token exist only inside the dialog. The expired-preview toggle moved into the dialog. Cancelled
+bookings have no pass action; checked-in bookings show **Used** instead of pretending a refresh can
+mint a token.
+
+**Verified.** typecheck 13/13, lint 13/13, test 13/13 (**437 tests**: core 151 · bff-web 90 ·
+bff-mobile 18 · observability 20 · ui 27 · mfe-loyalty 19 · workers 9 · mfe-shows 35 · mfe-limits 42 ·
+web-shell 16 · domain 7 · mobile 3), build 13/13. `smoke:features` **52/52** (new: last-hour rate
+1000¢/h → 2940m → +490 pts; reached cap → 0 minutes/0 points), `smoke:ui` **40/40** (new: Pace
+forecast renders + reached-cap copy), wiring 19/19, `verify:mobile` 64/64 at 390×844 and 360×800
+(the forecast card adds no overflow), `smoke:api --cdc` 12/12, pass 16/16.
+
+**APK.** Rebuilt v1.3 (`versionCode 4`) at
+`apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`, **13,564,530 B**,
+sha256 `2abe5e7788f1efefe989b8aae2b543a0e10e997c5d0fef88a597d745979133df`. The bundle contains
+“Pace forecast”, “Copy token” and “View pass”; installed on `emulator-5554`
+(`dumpsys` → versionCode 4 / versionName 1.3). Emulator UI launch was not repeated because another
+T3 session holds the device; the pass dialog itself was proven at 390×844 and 1280×900 with a
+throwaway CDP run (366px/420px, centered, no overflow; real-gesture copy → “Copied”).
+
+Docs updated: `ARCHITECTURE.md` §8 API + forecast paragraph + gates, `PROGRESS.md`, `README.md`,
+`RUNBOOK.md` §3/§4/§8, `STATUS.md`, `docs/DEMO-CHECKLIST.md`, this entry. Next: reset+seed before
+judging and capture the forecast/pass dialog in the demo video.
+
+## 2026-12-13 13:10 IST — Group-wide tier ladder is group-admin only
+
+Tier editing was gated by `requireAdmin`, so a property admin could add, rename or delete rungs on
+the **group-wide** ladder and reclassify every wallet across every property. That is not a property
+decision. `createLoyaltyTier`, `updateLoyaltyTier` and `deleteLoyaltyTier` now use
+`requireGroupAdmin`; the property admin workspace loses the **Tiers** tab (`nav.ts`, `Shell.tsx`)
+and `TiersPanel` no longer takes a role. The ladder copy now states the model plainly: tier credits
+are lifetime qualifying credits, separate from the spendable balance; the highest threshold at or
+below those credits wins; higher tiers earn bonus points on eligible spend (seeded
+Gold/Platinum/Chairman add 25/50/100 bps to the 100 bps base), and tiers do not discount
+redemptions. Labels switch from "points" to "tier credits".
+
+**Verified.** `pnpm --filter @resort/web-shell test` **17/17** (new `nav.test.ts`: property admin has
+no `tiers` tab, group admin does); `pnpm --filter @resort/bff-web exec vitest run src/app.test.ts -t
+"lets only group admins edit the ladder"` **1/1** (property admin create/update/delete → `forbidden`;
+group admin create/delete still works). Typecheck green for `bff-web` and `web-shell`, eslint clean on
+the touched files. Seeded-data tests unrelated to this change (`returns the seeded wallet`, persisted
+query) still fail on the current mutated demo wallet (4,400 vs 12,400 points) until reseed.
+
+**Docs.** `ARCHITECTURE.md` §5/§8, `PROGRESS.md` (438 tests, property-admin tabs), `DEMO-CHECKLIST.md`
+B8, deck outline. Smoke scripts updated: `smoke-features` asserts the property admin is rejected;
+`verify-mobile` role-nav expectations drop Tiers for property admins. Next: reseed before judging.
+
+## 2026-12-13 13:20 IST — Theme: Vice Noir (GTA VI-derived palette), tokens only
+
+Researched the GTA VI identity from measured sources (`gtavi-designs.com`, `findfont.co`,
+Fonts In Use) and translated it into a re-skin rather than a redesign. New doc
+`docs/20-VICE-NOIR-THEME.md` (normative) + `docs/adr/0003-vice-noir-palette.md`; `17` now
+carries a palette/type supersede note.
+
+**What the research found.** The `VI` numeral is a six-stop ramp (`#4C5FCA` dusk, `#813DBB`
+orchid, `#CC46A0` flamingo, `#F76685` coral, `#FF885F` tangerine, `#FFA948` amber) over a
+four-stop 189° night gradient (`#1F1F38 → #18182D → #111222 → #0C0D1B`); type is cream
+`#FFF1DC`; the site's own display face is `GTAArtDeco` (Colophon Foundry, Rockstar-owned,
+not licensed) and the wordmark is Pricedown (`not licensed for web`) — so we ship neither.
+
+**Applied (design-system lane only, one writer).** `packages/ui/src/tokens.ts` is now
+"Vice Noir": page `#0C0D1B`, surface `#171830`, surface2 `#1F1F38`, text `#FFF1DC`, muted
+`#A9A3C2`, accent coral `#F76685`, mint/aqua/red signals, warm cream hairlines; light theme is
+"Vice Daylight" (cream `#FFF7EE`, night-purple ink `#1D002E`, magenta `#A81E72`). New gradient
+tokens (`--hd-sunset`, `--hd-sunset-rule`, `--hd-night`, `--hd-panel`, `--hd-haze`,
+`--hd-peach-pink`) plus `gradient` export, `--hd-cream/dusk/orchid/amber`, `.hd-gold-text` →
+sunset, ambient layer → violet/coral haze on abyss, display face Sora → **Archivo**
+(`font-stretch` 106–108% on headings). Legacy names (`yellow`, `gold`, `paper*`, `ink*`)
+remapped, so no screen needed editing: every MFE facade already reads `color.*`.
+
+Also updated: `packages/ui/src/ui.test.ts` (palette/gradient/font assertions),
+`AmbientBackground.tsx` (night base + sunset `GRAINIENT_PALETTE`), the four
+`apps/*/index.html` first-paint mirrors (values, `theme-color`, Archivo `<link>`), and the two
+`LoginScreen.tsx` glow gradients (colour only).
+
+**Verified.** `pnpm --filter @resort/ui exec vitest run src/ui.test.ts` **29/29**;
+`tsc --noEmit` clean for `@resort/ui`. Contrast measured: cream on abyss **17.3:1**, muted
+**8.0:1**, coral text **6.6:1**, night ink on coral button **6.6:1**; cream on coral is
+**3.8:1** and is documented as large-text/decor only.
+
+**Not touched on purpose** (other agents hold those lanes): component layouts, copy, nav,
+`apps/mfe-*/src/**`, generated `dist/**` and Capacitor `www/**`. Follow-ups live in doc 20 §7:
+brand icon/manifest tint, `tools/landing`, `tools/legacy-cage`, deck slides, `prepare:www`
+rebuild.
+
+## 2026-12-13 13:40 IST — Perk vouchers (Dining Credit) are real signed QRs
+
+Redeeming “Dining Credit” only burned points and wrote a `COMP` ledger row: no credit balance, no
+voucher, no staff fulfilment. The name promised something the system did not issue. Perks now issue
+a one-time, seven-day signed voucher that staff validate at the venue.
+
+**Data + redemption (F14).** `perk_redemptions` stores one row per `(account, perk)` with
+`point_cost`, `status ISSUED/REDEEMED`, `token_expires_at`, `redeemed_at/by`; migration
+`0004_perk-vouchers.sql`. `packages/core/src/perks/service.ts` issues the voucher, debits points
+(`debitWalletTx`, source `COMP`, refType `perk`), and writes `perk.voucher_issued` in the same
+transaction. `hp1:<redemptionId>:<exp>:<hexMac>` is HMAC-bound to redemption/account/perk and signed
+from the **stored** expiry, never persisted; `PERK_TOKEN_SECRET` falls back to pass/QR secrets.
+Staff `redeemPerkVoucher` verifies the MAC/expiry, enforces property scope, and atomically flips
+`ISSUED → REDEEMED` with `redeemed_by` + `perk.voucher_redeemed`; a replay returns
+`alreadyRedeemed=true` with no second write. Tampered/expired tokens return `perk_invalid` /
+`perk_expired`.
+
+**Guest UI.** Wallet redemption now says “<Perk> redeemed · voucher added to Passes.” and invalidates
+`["perkvouchers"]`. Passes gains a **Perk vouchers** section: name, description, cost, property,
+Valid/Used/Expired, expiry; the QR and `hp1:` token exist only inside **View pass** (centered dialog,
+`PassDetails kind="perk"`, **Copy token**). Empty: “No perk vouchers yet. Redeem a perk in Wallet.”
+
+**Staff UI.** `parsePerkPayload` recognizes `hp1:` before `parsePassPayload`; camera/upload/manual
+paths route vouchers to `redeemPerkVoucher` and never to reservation check-in. Verdicts:
+**Voucher redeemed** / **Voucher already used**, with perk + member; property mismatch is
+`forbidden`; the reservation flow is unchanged. `domain.perk.v1` now reaches the workers, SSE labels
+and Mongo projector.
+
+**Regression caught + fixed.** During integration the property-admin **Tiers** tab had drifted out
+of `nav.ts`/`Shell.tsx`, `verify-mobile` expected it gone, and a test asserted group-only management.
+The requested model is both admin roles; `requireAdmin` now guards the three tier mutations, the
+Tiers tab is back for property admins, and the nav/BFF tests and 64-check viewport suite agree.
+
+**Verified.** typecheck 13/13, lint 13/13, test 13/13 (**505 tests**: core 156 · bff-web 96 ·
+bff-mobile 18 · observability 20 · ui 29 · mfe-loyalty 19 · workers 10 · mfe-shows 88 · mfe-limits 42 ·
+web-shell 17 · domain 7 · mobile 3), build 13/13. `smoke:features` **60/60** (Dining Credit → `hp1:`
+→ staff validates → replay already-used → guest sees Used → tampered rejected),
+`smoke:ui` **44/44** (guest redeems, voucher section + QR/token dialog, staff validates in the Desk),
+wiring 19/19, `verify:mobile` 64/64 at 390×844 and 360×800, `smoke:api --cdc` 12/12, pass 16/16.
+Mongo shows both `perk.voucher_issued` and `perk.voucher_redeemed`.
+
+**APK.** v1.4 (`versionCode 5`) at
+`apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`, **13,591,714 B**,
+sha256 `e8e5278920c8a170c14970c5e3fc75c5af0d120d3cef4cae94a209d83686690d`; installed on
+`emulator-5554` (versionCode 5 / versionName 1.4). `.env.example` now documents
+`PERK_TOKEN_SECRET`. Docs updated in the same change: `ARCHITECTURE.md` §8, `PROGRESS.md`,
+`README.md`, `RUNBOOK.md` §3/§4/§8, `STATUS.md`, `DEMO-CHECKLIST.md`, this entry.
+
+Next: reset+seed before judging; capture the redeem → Passes → Desk validation sequence in the video.
+
+## 2026-12-13 14:15 IST — Vice Noir reinstated, data de-corrupted, phone fit
+
+Two directions collided and are now reconciled.
+
+**Theme.** The flat obsidian revert (previous entry) read as unfinished, so the GTA VI "Vice Noir"
+palette is back as the shipped theme — night abyss `#0C0D1B`/`#171830`/`#1F1F38`, cream ink
+`#FFF1DC`, one coral accent `#F76685`, mint/aqua/red signals, the six-stop sunset ramp
+(`#4C5FCA → #FFA948`) reserved for brand moments, Archivo display face, and the night ambient haze
+with its 28s drift. The earlier bounding-box complaint is kept fixed: cards are transparent and
+border/shadow-free, separation is hairlines, and only dialogs/sheets/dropdowns raise with one subtle
+shadow. `gradient` export + `--hd-sunset*`/`--hd-night`/`--hd-panel`/`--hd-haze` vars restored in
+`packages/ui/src/tokens.ts`; `index.html` mirrors, `AmbientBackground`, `theme.tsx` meta, and
+`tools/landing/index.html` re-skinned to Vice (wordmark on the sunset ramp). `docs/adr/0003` and
+`docs/20-VICE-NOIR-THEME.md` are normative again.
+
+**Data.** The demo DB had drifted from repeated test/smoke runs (extra `broke-*`/`forecast-*` GUEST
+accounts, an extra ledger row, reservations and a perk redemption). `db:reset` + `db:seed` restored
+the canonical set — 9 accounts (2 guests), 3 properties, 7 venues, 4 tiers, 7 ledger rows,
+6 reservations, 0 perk redemptions — and wallet points/tier credits match the ledger exactly
+(guest 12,400/62,000 · ₹5,000; vip 4,145/20,725 · ₹2,500). Note the DB-backed suites still target
+the live `resort` database, so `pnpm test`/smoke re-pollute it; reset afterwards (RUNBOOK §tests).
+
+**Phone fit.** Filter chips wrap (no offscreen "Tables" at 360px), the Desk reservation form keeps
+its label/full placeholder with a fixed-width Validate button, "Upload image" is a solid secondary
+button, perk Redeem buttons are secondary (calmer), and Passes/Perk-voucher sections are
+transparent (no leftover filled panel). `verify:mobile` 64/64 at 390×844, 360×800 and 411×914.
+
+**Verified.** typecheck 13/13, lint 13/13, test 13/13 (505 tests), build 13/13, `smoke:ui` 44/44,
+`verify:mobile` 64/64 ×3. APK v1.5 (`versionCode 6`) rebuilt and installed on `emulator-5554`
+(14,367,880 B, sha256 `5acc8cdeee599e2e810dacea64db3d66cdb3ad23e36f80e58c8d8146c80b7df0`).
+Next: walk the emulator now that the Vice APK is installed, then reset+seed before judging.
+
+## 2026-12-13 14:48 IST — Flat Vice Noir background + Grafana live data + single-writer metrics
+
+**Flat background.** Removed ambient gradient washes and drift across `packages/ui/src/` (`tokens.ts`, `AmbientBackground.tsx`), the shell/MFE HTML first-paint mirrors, and `tools/landing/index.html` (keeping only the functional QR checkerboard). Solid Vice Noir page `#0C0D1B` / `#FFF7EE` and coral `#F76685` accents stay intact. Cleaned stale "gradient stops" comment in `packages/ui/src/tokens.ts`.
+
+**Grafana dashboards + single-writer metrics.**
+- Root cause of empty dashboards: host apps had been restarted without `OTEL_EXPORTER_OTLP_ENDPOINT`; `scripts/stack.sh` now auto-detects `resort-otel-lgtm` on `up`/`restart` and exports `:4318`.
+- Fixed business counter double-counting: removed direct `recordWalletCredit` and `recordReservation` calls from `packages/core/src/wallet/service.ts` and `packages/core/src/booking/service.ts`. Added `seats` to the `reservation.checked_in` outbox payload so `apps/workers/src/consumers/metrics.ts` (`recordDomainEvent`) is the single counter for `wallet_points_credited_total`, `booking_reservations_total`, and `limit_lock_events_total`. Updated `docs/OBSERVABILITY.md` §8.
+- Verified live data across both Grafana dashboards (`heimdall-red` and `heimdall-business`): `node scripts/observe-check.mjs` passed **34 PASS / 0 WARN / 0 FAIL**, and every RED/business panel query returned live series with `service_name="workers"` as the sole writer for business counters.
+
+**Gates & APK.**
+- `pnpm typecheck && pnpm lint && pnpm build` 13/13 PASS; `pnpm test` 13/13 PASS (505 tests); `pnpm verify:wiring` 19/19 PASS; `pnpm smoke:api` 11/11 PASS; `pnpm smoke:features` 60/60 PASS; `pnpm test:cache` PASS; `pnpm smoke:ui` 44/44 PASS; `pnpm verify:mobile` 64/64 PASS.
+- APK **v1.6** (`versionCode 7`, 13,565,290 B, sha256 `1c0250c3341d52307ff25a15130105dcdb88df3bfdde70b20fe072c449c1ed0b`) built with JDK 21 and installed on `emulator-5554`.
+- Final `pnpm db:reset && pnpm db:seed` executed so the live demo DB is pristine.

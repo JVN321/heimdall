@@ -5,8 +5,7 @@ import { cn } from "../../lib/utils.js";
 
 /**
  * Loading placeholders. Purely decorative (every node is `aria-hidden`); put
- * `aria-busy` on the region that is loading. The shimmer is a CSS pseudo-element
- * animation and is disabled under `prefers-reduced-motion`.
+ * `aria-busy` on the region that is loading. Static flat fills, no animation.
  */
 export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   width?: CSSProperties["width"];

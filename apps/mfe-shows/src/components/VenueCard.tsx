@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Icon, ShadcnCard, color, font } from "@resort/ui";
+import { Badge, Icon, color, font } from "@resort/ui";
 
 import {
   earnCategoryForKind,
@@ -100,7 +100,14 @@ export function VenueCard({
     .join(", ");
 
   return (
-    <ShadcnCard style={{ padding: 0, position: "relative", minHeight: 108 }}>
+    <div
+      style={{
+        position: "relative",
+        minHeight: 108,
+        padding: "14px 0",
+        borderBottom: `1px solid ${color.lineSoft}`,
+      }}
+    >
       <button
         type="button"
         onClick={() => onOpen(show)}
@@ -112,7 +119,6 @@ export function VenueCard({
           width: "100%",
           padding: 0,
           border: "none",
-          borderRadius: "inherit",
           background: "transparent",
           cursor: "pointer",
         }}
@@ -122,7 +128,6 @@ export function VenueCard({
           display: "grid",
           alignContent: "start",
           gap: 8,
-          padding: 14,
           pointerEvents: "none",
         }}
       >
@@ -202,6 +207,6 @@ export function VenueCard({
 
         {rates ? <RateBadges property={rates} dense /> : null}
       </div>
-    </ShadcnCard>
+    </div>
   );
 }

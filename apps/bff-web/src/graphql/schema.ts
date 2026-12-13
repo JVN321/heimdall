@@ -12,24 +12,31 @@ import {
   createProperty,
   createReservation,
   createTeamMember,
+  createTier,
   createVenue,
-  debitWallet,
   deleteProperty,
   deleteTeamMember,
+  deleteTier,
   deleteVenue,
   getGroupDashboard,
   getLimits,
+  getPlayForecast,
+  getPerkVoucher,
   getPropertyEarnings,
   getWallet,
+  InvalidStateError,
   listAuditLogs,
   listLedger,
+  listPerkVouchers,
   listPropertiesWithRates,
   listPropertyReservations,
   listReservations,
   listTeam,
+  listTiersWithCounts,
+  markPerkVoucherRedeemed,
   quoteForPurchase,
   readPropertyWithRates,
-  recordSpend,
+  redeemPerk as redeemPerkTx,
   registerGuest,
   schema as tables,
   sessionCookie,
@@ -37,16 +44,23 @@ import {
   setPropertyCoinsOffer,
   setTeamMemberActive,
   signSession,
+  simulateSpend,
+  toPerkVoucherView,
   topUpWallet,
+  unlockMember,
   updateProfile,
   updateProperty,
   updateTeamMember,
+  updateTier,
   updateVenue,
   writeOutbox,
 } from "@resort/core";
 import type {
   AuditLogEntry,
   GroupDashboard,
+  LoyaltyTierWithCount,
+  PerkVoucherView,
+  PlayForecast,
   PropertyDashboard,
   PropertyEarnings,
   PropertyReservation,
@@ -54,12 +68,13 @@ import type {
   RevenueByKind,
   TeamMember,
 } from "@resort/core";
-import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { ANALYTICS_TTL_SECONDS, CATALOG_TTL_SECONDS, cacheKeys, getWebCache } from "./cache.js";
 import type { GraphQLContext } from "./context.js";
 import { apiError, isUniqueViolation, mapDomainError } from "./errors.js";
 import { issuePassToken, verifyPassToken } from "./pass-token.js";
+import { issuePerkToken, parsePerkToken, verifyPerkToken } from "./perk-token.js";
 
 type WalletRow = typeof tables.loyaltyWallets.$inferSelect;
 type LedgerEntryRow = typeof tables.loyaltyLedger.$inferSelect;
@@ -74,6 +89,45 @@ type PlayLimitsView = {
   sessionLimitMinutes: number | null;
   locked: boolean;
 };
+
+type MemberLockView = {
+  accountId: string;
+  displayName: string;
+  email: string;
+  propertyId: string | null;
+  propertyName: string;
+  locked: boolean;
+  lockedAt: Date | null;
+  spentTodayCents: number;
+  dailyCapCents: number | null;
+};
+
+const memberLockSelection = {
+  accountId: tables.accounts.id,
+  displayName: tables.accounts.displayName,
+  email: tables.accounts.email,
+  propertyId: tables.accounts.propertyId,
+  propertyName: tables.properties.name,
+  locked: tables.playLimits.locked,
+  lockedAt: tables.playLimits.lockedAt,
+  spentTodayCents: tables.playLimits.spentTodayCents,
+  dailyCapCents: tables.playLimits.dailyCapCents,
+};
+
+function toMemberLock(row: {
+  accountId: string;
+  displayName: string;
+  email: string;
+  propertyId: string | null;
+  propertyName: string | null;
+  locked: boolean;
+  lockedAt: Date | null;
+  spentTodayCents: number;
+  dailyCapCents: number | null;
+}): MemberLockView {
+  // Guests have no pinned property; the lock is group-wide by design.
+  return { ...row, propertyName: row.propertyName ?? "Group-wide" };
+}
 
 type EarnQuoteView = EarnQuote & { occupancyPct: number | null };
 
@@ -92,6 +146,12 @@ type RedeemResultView = {
   perk: PerkRow;
   wallet: WalletRow;
   pointsSpent: number;
+  voucher: PerkVoucherView;
+};
+
+type RedeemPerkVoucherResultView = {
+  voucher: PerkVoucherView;
+  alreadyRedeemed: boolean;
 };
 
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -115,9 +175,6 @@ const DateTimeScalar = builder.scalarType("DateTime", {
   },
 });
 
-const TierEnum = builder.enumType("Tier", {
-  values: ["SILVER", "GOLD", "PLATINUM", "CHAIRMAN"] as const,
-});
 const AccountRoleEnum = builder.enumType("AccountRole", {
   values: ["GUEST", "STAFF", "PROPERTY_ADMIN", "GROUP_ADMIN"] as const,
 });
@@ -140,6 +197,9 @@ const LedgerSourceEnum = builder.enumType("LedgerSource", {
   values: ["GAMING", "ROOM", "DINING", "SHOW", "TABLE", "SPA", "PROMO", "COMP", "REFUND"] as const,
 });
 const EntryTypeEnum = builder.enumType("EntryType", { values: ["CREDIT", "DEBIT"] as const });
+const PerkVoucherStatusEnum = builder.enumType("PerkVoucherStatus", {
+  values: ["ISSUED", "REDEEMED"] as const,
+});
 
 const AccountType = builder.objectRef<AuthenticatedAccount>("Account").implement({
   fields: (t) => ({
@@ -189,9 +249,36 @@ const WalletType = builder.objectRef<WalletRow>("Wallet").implement({
   fields: (t) => ({
     points: t.exposeInt("points"),
     cashBalanceCents: t.exposeInt("cashBalanceCents"),
-    tier: t.field({ type: TierEnum, resolve: (wallet) => wallet.tier }),
+    tier: t.exposeString("tier"),
     tierCredits: t.exposeInt("tierCredits"),
     version: t.exposeInt("version"),
+  }),
+});
+
+const LoyaltyTierType = builder.objectRef<LoyaltyTierWithCount>("LoyaltyTier").implement({
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    name: t.exposeString("name"),
+    minTierCredits: t.exposeInt("minTierCredits"),
+    memberCount: t.exposeInt("memberCount"),
+  }),
+});
+
+const MemberLockType = builder.objectRef<MemberLockView>("MemberLock").implement({
+  fields: (t) => ({
+    accountId: t.exposeID("accountId"),
+    displayName: t.exposeString("displayName"),
+    email: t.exposeString("email"),
+    propertyId: t.exposeID("propertyId", { nullable: true }),
+    propertyName: t.exposeString("propertyName"),
+    locked: t.exposeBoolean("locked"),
+    lockedAt: t.field({
+      type: DateTimeScalar,
+      nullable: true,
+      resolve: (row) => row.lockedAt,
+    }),
+    spentTodayCents: t.exposeInt("spentTodayCents"),
+    dailyCapCents: t.exposeInt("dailyCapCents", { nullable: true }),
   }),
 });
 
@@ -254,6 +341,44 @@ const PerkType = builder.objectRef<PerkRow>("Perk").implement({
     category: t.field({ type: EarnCategoryEnum, resolve: (perk) => perk.category }),
     pointCost: t.exposeInt("pointCost"),
     active: t.exposeBoolean("active"),
+  }),
+});
+
+const PerkVoucherType = builder.objectRef<PerkVoucherView>("PerkVoucher").implement({
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    perkId: t.exposeID("perkId"),
+    perkName: t.exposeString("perkName"),
+    description: t.exposeString("description"),
+    category: t.field({ type: EarnCategoryEnum, resolve: (voucher) => voucher.category }),
+    pointCost: t.exposeInt("pointCost"),
+    propertyId: t.exposeID("propertyId", { nullable: true }),
+    propertyName: t.exposeString("propertyName", { nullable: true }),
+    memberName: t.exposeString("memberName"),
+    token: t.field({
+      type: "String",
+      description:
+        "Signed `hp1:` QR payload, derived from the stored expiry so it is never persisted.",
+      resolve: (voucher) =>
+        issuePerkToken(
+          {
+            redemptionId: voucher.id,
+            accountId: voucher.accountId,
+            perkId: voucher.perkId,
+          },
+          voucher.expiresAt,
+        ),
+    }),
+    expiresAt: t.field({ type: DateTimeScalar, resolve: (voucher) => voucher.expiresAt }),
+    status: t.field({
+      type: PerkVoucherStatusEnum,
+      resolve: (voucher) => voucher.status,
+    }),
+    redeemedAt: t.field({
+      type: DateTimeScalar,
+      nullable: true,
+      resolve: (voucher) => voucher.redeemedAt,
+    }),
   }),
 });
 
@@ -343,6 +468,30 @@ const PlayLimitsType = builder.objectRef<PlayLimitsView>("PlayLimits").implement
   }),
 });
 
+const PlayForecastType = builder.objectRef<PlayForecast>("PlayForecast").implement({
+  fields: (t) => ({
+    spendRateCentsPerHour: t.exposeInt("spendRateCentsPerHour", { nullable: false }),
+    rateWindowMinutes: t.exposeInt("rateWindowMinutes", { nullable: false }),
+    spentTodayCents: t.exposeInt("spentTodayCents", { nullable: false }),
+    dailyCapCents: t.exposeInt("dailyCapCents", { nullable: true }),
+    remainingCents: t.exposeInt("remainingCents", { nullable: true }),
+    minutesToCap: t.exposeInt("minutesToCap", { nullable: true }),
+    projectedCapAt: t.field({
+      type: DateTimeScalar,
+      nullable: true,
+      resolve: (forecast) => forecast.projectedCapAt,
+    }),
+    additionalPointsAtCap: t.exposeInt("additionalPointsAtCap", { nullable: true }),
+    projectedPoints: t.exposeInt("projectedPoints", { nullable: true }),
+    projectedTier: t.exposeString("projectedTier", { nullable: true }),
+    currentTier: t.exposeString("currentTier", { nullable: false }),
+    nextTier: t.exposeString("nextTier", { nullable: true }),
+    pointsToNextTier: t.exposeInt("pointsToNextTier", { nullable: false }),
+    averageVisitPoints: t.exposeInt("averageVisitPoints", { nullable: false }),
+    estimatedVisitsToNextTier: t.exposeInt("estimatedVisitsToNextTier", { nullable: true }),
+  }),
+});
+
 const BookingResultType = builder.objectRef<BookingResultView>("BookingResult").implement({
   fields: (t) => ({
     reservation: t.field({ type: ReservationType, resolve: (result) => result.reservation }),
@@ -363,8 +512,18 @@ const RedeemResultType = builder.objectRef<RedeemResultView>("RedeemResult").imp
     perk: t.field({ type: PerkType, resolve: (result) => result.perk }),
     wallet: t.field({ type: WalletType, resolve: (result) => result.wallet }),
     pointsSpent: t.exposeInt("pointsSpent"),
+    voucher: t.field({ type: PerkVoucherType, resolve: (result) => result.voucher }),
   }),
 });
+
+const RedeemPerkVoucherResultType = builder
+  .objectRef<RedeemPerkVoucherResultView>("RedeemPerkVoucherResult")
+  .implement({
+    fields: (t) => ({
+      voucher: t.field({ type: PerkVoucherType, resolve: (result) => result.voucher }),
+      alreadyRedeemed: t.exposeBoolean("alreadyRedeemed"),
+    }),
+  });
 
 const JsonScalar = builder.scalarType("Json", {
   serialize: (value: unknown) => value,
@@ -760,6 +919,53 @@ builder.queryType({
         }),
     }),
 
+    loyaltyTiers: t.field({
+      type: [LoyaltyTierType],
+      description:
+        "The signed-in member's group loyalty ladder (ascending) with the live member count per rung.",
+      resolve: (_parent, _args, context) =>
+        run(async () => {
+          const account = requireAccount(context);
+          return listTiersWithCounts(context.db, account.groupId);
+        }),
+    }),
+
+    memberLocks: t.field({
+      type: [MemberLockType],
+      description:
+        "Locked guest members in the group (staff/admin). `search` matches email or display name, case-insensitively.",
+      args: { search: t.arg.string({ required: false }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireStaff(context);
+          const search = args.search?.trim() ?? "";
+          const pattern =
+            search.length > 0 ? `%${search.replace(/[\\%_]/g, "\\$&")}%` : null;
+
+          const rows = await context.db
+            .select(memberLockSelection)
+            .from(tables.playLimits)
+            .innerJoin(tables.accounts, eq(tables.accounts.id, tables.playLimits.accountId))
+            .leftJoin(tables.properties, eq(tables.properties.id, tables.accounts.propertyId))
+            .where(
+              and(
+                eq(tables.accounts.groupId, account.groupId),
+                eq(tables.accounts.role, "GUEST"),
+                eq(tables.playLimits.locked, true),
+                pattern === null
+                  ? undefined
+                  : or(
+                      ilike(tables.accounts.email, pattern),
+                      ilike(tables.accounts.displayName, pattern),
+                    ),
+              ),
+            )
+            .orderBy(desc(tables.playLimits.lockedAt));
+
+          return rows.map(toMemberLock);
+        }),
+    }),
+
     properties: t.field({
       type: [PropertyType],
       args: { includeArchived: t.arg.boolean({ required: false }) },
@@ -953,6 +1159,17 @@ builder.queryType({
         }),
     }),
 
+    perkVouchers: t.field({
+      type: [PerkVoucherType],
+      description:
+        "The signed-in member's perk vouchers, newest first. Tokens are signed from each stored expiry, never stored.",
+      resolve: (_parent, _args, context) =>
+        run(async () => {
+          const account = requireAccount(context);
+          return listPerkVouchers(context.db, account.id);
+        }),
+    }),
+
     earnPreview: t.field({
       type: EarnQuoteType,
       description:
@@ -997,6 +1214,18 @@ builder.queryType({
         run(async () => {
           const account = requireAccount(context);
           return toPlayLimits(await getLimits(context.db, account.id));
+        }),
+    }),
+
+    playForecast: t.field({
+      type: PlayForecastType,
+      nullable: false,
+      description:
+        "Pace forecast for the signed-in member: recorded spend rate, projected cap arrival, the points it adds, the tier that lands on and the visits left to the next rung.",
+      resolve: (_parent, _args, context) =>
+        run(async () => {
+          const account = requireAccount(context);
+          return getPlayForecast(context.db, account.id);
         }),
     }),
   }),
@@ -1631,6 +1860,8 @@ builder.mutationType({
 
     redeemPerk: t.field({
       type: RedeemResultType,
+      description:
+        "Redeem a perk for a signed voucher: the redemption row, the point debit and `perk.voucher_issued` are one transaction.",
       args: { perkId: t.arg.id({ required: true }) },
       resolve: (_parent, args, context) =>
         run(async () => {
@@ -1640,16 +1871,6 @@ builder.mutationType({
             .from(tables.perks)
             .where(eq(tables.perks.id, args.perkId));
           if (!perk) throw apiError("not_found", "Perk not found");
-          if (!perk.active) throw apiError("invalid_state", "This perk is not available");
-
-          const idempotencyKey = `perk:${perk.id}:${account.id}`;
-          const [alreadyRedeemed] = await context.db
-            .select({ id: tables.loyaltyLedger.id })
-            .from(tables.loyaltyLedger)
-            .where(eq(tables.loyaltyLedger.idempotencyKey, idempotencyKey));
-          if (alreadyRedeemed) {
-            throw apiError("invalid_state", "This perk has already been redeemed");
-          }
 
           // Group-wide perks have no property of their own; tag the ledger with
           // the member's property or the group's first property for reporting.
@@ -1665,18 +1886,81 @@ builder.mutationType({
             propertyId = first.id;
           }
 
-          const mutation = await debitWallet(context.db, {
+          const result = await redeemPerkTx(context.db, {
             accountId: account.id,
+            perkId: args.perkId,
             propertyId,
-            points: perk.pointCost,
-            source: "COMP",
-            refType: "perk",
-            refId: perk.id,
-            idempotencyKey,
-            reason: `perk redemption: ${perk.name}`,
+            idempotencyKey: `perk:${perk.id}:${account.id}`,
           });
 
-          return { perk, wallet: mutation.wallet, pointsSpent: perk.pointCost };
+          const propertyName =
+            result.redemption.propertyId === null
+              ? null
+              : ((await context.propertyLoader.load(result.redemption.propertyId))?.name ?? null);
+
+          return {
+            perk: result.perk,
+            wallet: result.wallet,
+            pointsSpent: result.perk.pointCost,
+            voucher: toPerkVoucherView(
+              result.redemption,
+              result.perk,
+              account.displayName,
+              propertyName,
+            ),
+          };
+        }),
+    }),
+
+    redeemPerkVoucher: t.field({
+      type: RedeemPerkVoucherResultType,
+      description:
+        "STAFF, PROPERTY_ADMIN or GROUP_ADMIN validates a scanned `hp1:` voucher. Property perks only validate at their property; group-wide perks validate anywhere. A replay returns `alreadyRedeemed: true` and writes no second event.",
+      args: {
+        token: t.arg.string({
+          required: true,
+          description: "`hp1:` payload from the guest's perk voucher QR.",
+        }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const actor = requireStaff(context);
+          const parsed = parsePerkToken(args.token);
+          if (!parsed) throw apiError("perk_invalid", "This perk voucher is not valid.");
+
+          const voucher = await getPerkVoucher(context.db, parsed.redemptionId);
+          if (!voucher) throw apiError("perk_invalid", "This perk voucher is not valid.");
+
+          const verdict = verifyPerkToken(
+            args.token,
+            {
+              redemptionId: voucher.id,
+              accountId: voucher.accountId,
+              perkId: voucher.perkId,
+            },
+            voucher.expiresAt,
+          );
+          if (!verdict.ok) {
+            if (verdict.reason === "expired") {
+              throw apiError("perk_expired", "This perk voucher has expired.");
+            }
+            throw apiError("perk_invalid", "This perk voucher is not valid.");
+          }
+
+          // A null property id means the perk is group-wide: valid anywhere.
+          if (voucher.propertyId !== null) assertPropertyScope(actor, voucher.propertyId);
+
+          const result = await markPerkVoucherRedeemed(context.db, {
+            redemptionId: voucher.id,
+            actorId: actor.id,
+          }).catch((error: unknown) => {
+            if (error instanceof InvalidStateError && /expired/i.test(error.message)) {
+              throw apiError("perk_expired", "This perk voucher has expired.");
+            }
+            return mapDomainError(error);
+          });
+
+          return { voucher: result.voucher, alreadyRedeemed: result.alreadyRedeemed };
         }),
     }),
 
@@ -1727,16 +2011,104 @@ builder.mutationType({
     simulateSpend: t.field({
       type: PlayLimitsType,
       description:
-        "Demo only. Any signed-in member may simulate spend, but only against their own group-wide limit row.",
+        "Demo only. Any signed-in member may simulate spend, but only against their own group-wide limit row. Debits stored value and is idempotent on Idempotency-Key.",
       args: { amountCents: t.arg.int({ required: true }) },
       resolve: (_parent, args, context) =>
         run(async () => {
           const account = requireAccount(context);
-          if (!(await getLimits(context.db, account.id))) {
-            await setLimits(context.db, account.id, {});
-          }
-          const result = await recordSpend(context.db, account.id, args.amountCents);
+          const key = context.idempotencyKey?.trim() || `spend:${account.id}:${randomUUID()}`;
+          const result = await simulateSpend(context.db, {
+            accountId: account.id,
+            amountCents: args.amountCents,
+            idempotencyKey: key,
+          });
           return toPlayLimits(result.limits);
+        }),
+    }),
+
+    unlockMember: t.field({
+      type: MemberLockType,
+      nullable: false,
+      description:
+        "Clear a locked guest's play limit and today's spend (STAFF, PROPERTY_ADMIN or GROUP_ADMIN in the same group). Writes `limit.unlocked`.",
+      args: { accountId: t.arg.id({ required: true }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireStaff(context);
+          const [target] = await context.db
+            .select()
+            .from(tables.accounts)
+            .where(eq(tables.accounts.id, args.accountId));
+          if (!target || target.groupId !== account.groupId) {
+            throw apiError("not_found", "Member not found");
+          }
+          if (target.role !== "GUEST") {
+            throw apiError("forbidden", "Only guest members can be unlocked");
+          }
+
+          await unlockMember(context.db, { accountId: target.id, actorId: account.id });
+
+          const [row] = await context.db
+            .select(memberLockSelection)
+            .from(tables.playLimits)
+            .innerJoin(tables.accounts, eq(tables.accounts.id, tables.playLimits.accountId))
+            .leftJoin(tables.properties, eq(tables.properties.id, tables.accounts.propertyId))
+            .where(eq(tables.accounts.id, target.id));
+          if (!row) throw apiError("not_found", "Member lock not found");
+          return toMemberLock(row);
+        }),
+    }),
+
+    createLoyaltyTier: t.field({
+      type: LoyaltyTierType,
+      description:
+        "Add a rung to the group's loyalty ladder and reclassify every wallet. Property or group admin role required.",
+      args: {
+        name: t.arg.string({ required: true }),
+        minTierCredits: t.arg.int({ required: true }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireAdmin(context);
+          return createTier(context.db, {
+            groupId: account.groupId,
+            name: args.name,
+            minTierCredits: args.minTierCredits,
+          });
+        }),
+    }),
+
+    updateLoyaltyTier: t.field({
+      type: LoyaltyTierType,
+      description:
+        "Rename a rung or move its threshold, then reclassify every wallet in the group. Property or group admin role required.",
+      args: {
+        tierId: t.arg.id({ required: true }),
+        name: t.arg.string({ required: false }),
+        minTierCredits: t.arg.int({ required: false }),
+      },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireAdmin(context);
+          return updateTier(context.db, {
+            groupId: account.groupId,
+            tierId: args.tierId,
+            name: args.name ?? undefined,
+            minTierCredits: args.minTierCredits ?? undefined,
+          });
+        }),
+    }),
+
+    deleteLoyaltyTier: t.field({
+      type: "Boolean",
+      nullable: false,
+      description:
+        "Remove a rung and reclassify the group. Refused for the last rung and the only zero-credit starting rung. Property or group admin role required.",
+      args: { tierId: t.arg.id({ required: true }) },
+      resolve: (_parent, args, context) =>
+        run(async () => {
+          const account = requireAdmin(context);
+          return deleteTier(context.db, { groupId: account.groupId, tierId: args.tierId });
         }),
     }),
 

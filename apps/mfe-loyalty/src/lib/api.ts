@@ -3,7 +3,6 @@ import type {
   EntryType,
   LedgerSource,
   PropertyStatus,
-  Tier,
 } from "@resort/contracts";
 
 import { graphqlRequest } from "./graphql.js";
@@ -15,9 +14,18 @@ import { graphqlRequest } from "./graphql.js";
 
 export type Wallet = {
   points: number;
-  tier: Tier;
+  /** A configured tier name (`SILVER`, `RUBY`, …), not a closed union. */
+  tier: string;
   tierCredits: number;
   version: number;
+};
+
+/** Mirrors the BFF `LoyaltyTier`; only `name`/`minTierCredits` feed the ladder. */
+export type LoyaltyTier = {
+  id: string;
+  name: string;
+  minTierCredits: number;
+  memberCount: number;
 };
 
 export type LedgerEntry = {
@@ -141,8 +149,14 @@ export type RedeemResult = {
 /** Root-level keys so the shell's SSE listener can invalidate the same caches. */
 export const loyaltyQueryKeys = {
   wallet: ["wallet"] as const,
+  tiers: ["tiers"] as const,
   ledger: ["ledger"] as const,
   perks: (propertyId: string | null | undefined) => ["perks", propertyId ?? "all"] as const,
+  /**
+   * Not fetched here: the shows remote owns the voucher document. `redeemPerk`
+   * invalidates this root key so Passes opens on the freshly issued voucher.
+   */
+  perkVouchers: ["perkvouchers"] as const,
   properties: ["properties"] as const,
   team: (propertyId: string | null | undefined) => ["team", propertyId ?? "all"] as const,
   shows: (propertyId: string | null | undefined) => ["shows", propertyId ?? "all"] as const,
@@ -152,6 +166,10 @@ export const LEDGER_LIMIT = 10;
 
 const WALLET_QUERY = `query LoyaltyWallet {
   wallet { points tier tierCredits version }
+}`;
+
+const TIERS_QUERY = `query LoyaltyTiers {
+  loyaltyTiers { id name minTierCredits memberCount }
 }`;
 
 const LEDGER_QUERY = `query LoyaltyLedger($limit: Int) {
@@ -367,6 +385,14 @@ const DELETE_VENUE_MUTATION = `mutation DeleteVenue($venueId: ID!) {
 export async function fetchWallet(signal?: AbortSignal): Promise<Wallet> {
   const data = await graphqlRequest<{ wallet: Wallet }>(WALLET_QUERY, undefined, { signal });
   return data.wallet;
+}
+
+/** Group-scoped configuration; the widget falls back to the seed when it fails. */
+export async function fetchLoyaltyTiers(signal?: AbortSignal): Promise<LoyaltyTier[]> {
+  const data = await graphqlRequest<{ loyaltyTiers: LoyaltyTier[] }>(TIERS_QUERY, undefined, {
+    signal,
+  });
+  return data.loyaltyTiers;
 }
 
 export async function fetchLedger(signal?: AbortSignal): Promise<LedgerEntry[]> {

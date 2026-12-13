@@ -1,6 +1,11 @@
 import type { EarnCategory } from "@resort/contracts";
 
-import { graphqlRequest } from "./graphql.js";
+import {
+  GraphQLRequestError,
+  describeError,
+  graphqlRequest,
+  isUnauthorizedError,
+} from "./graphql.js";
 import type { ShellScope } from "./scope.js";
 
 export type AccountRole = NonNullable<ShellScope["role"]>;
@@ -87,6 +92,34 @@ export type CheckInResult = {
   alreadyCheckedIn: boolean;
 };
 
+export type PerkVoucherStatus = "ISSUED" | "REDEEMED";
+
+/**
+ * One awaited perk voucher as the desk validates it. `token` is the signed
+ * `hp1:` payload the guest shows; `id` is the redemption the desk reports.
+ */
+export type PerkVoucher = {
+  id: string;
+  perkId: string;
+  perkName: string;
+  description: string;
+  category: EarnCategory;
+  pointCost: number;
+  propertyId: string | null;
+  propertyName: string | null;
+  memberName: string;
+  token: string;
+  expiresAt: string;
+  status: PerkVoucherStatus;
+  redeemedAt: string | null;
+};
+
+export type RedeemPerkVoucherResult = {
+  voucher: PerkVoucher;
+  /** True on a replay: the voucher was already spent, no second debit landed. */
+  alreadyRedeemed: boolean;
+};
+
 /** Guest and venue detail joined for the staff desk and event attendee lists. */
 export type PropertyReservation = {
   id: string;
@@ -105,6 +138,23 @@ export type PropertyReservation = {
   pointsEarned: number | null;
   createdAt: string;
   checkedInAt: string | null;
+};
+
+/**
+ * One guest's play-limit state for the staff desk. `memberLocks` only returns
+ * rows that are currently locked; the spend fields are what Support needs to
+ * decide whether an unlock is legitimate.
+ */
+export type MemberLock = {
+  accountId: string;
+  displayName: string;
+  email: string;
+  propertyId: string | null;
+  propertyName: string | null;
+  locked: boolean;
+  lockedAt: string | null;
+  spentTodayCents: number;
+  dailyCapCents: number | null;
 };
 
 export type CreateVenueInput = {
@@ -176,6 +226,18 @@ const PROPERTY_RESERVATION_FIELDS = `
   checkedInAt
 `;
 
+const MEMBER_LOCK_FIELDS = `
+  accountId
+  displayName
+  email
+  propertyId
+  propertyName
+  locked
+  lockedAt
+  spentTodayCents
+  dailyCapCents
+`;
+
 const SHOW_FIELDS = `
   id
   propertyId
@@ -221,6 +283,14 @@ const EARN_PREVIEW_QUERY = `query EarnPreview($propertyId: ID!, $category: EarnC
   }
 }`;
 
+const MEMBER_LOCKS_QUERY = `query MemberLocks($search: String) {
+  memberLocks(search: $search) { ${MEMBER_LOCK_FIELDS} }
+}`;
+
+const UNLOCK_MEMBER_MUTATION = `mutation UnlockMember($accountId: ID!) {
+  unlockMember(accountId: $accountId) { ${MEMBER_LOCK_FIELDS} }
+}`;
+
 const RESERVATIONS_QUERY = `query Reservations {
   reservations { ${RESERVATION_FIELDS} }
 }`;
@@ -241,6 +311,29 @@ const CHECK_IN_MUTATION = `mutation CheckInReservation($id: ID!, $passToken: Str
     reservation { ${RESERVATION_FIELDS} }
     credited
     alreadyCheckedIn
+  }
+}`;
+
+const PERK_VOUCHER_FIELDS = `
+  id
+  perkId
+  perkName
+  description
+  category
+  pointCost
+  propertyId
+  propertyName
+  memberName
+  token
+  expiresAt
+  status
+  redeemedAt
+`;
+
+const REDEEM_PERK_VOUCHER_MUTATION = `mutation RedeemPerkVoucher($token: String!) {
+  redeemPerkVoucher(token: $token) {
+    voucher { ${PERK_VOUCHER_FIELDS} }
+    alreadyRedeemed
   }
 }`;
 
@@ -291,6 +384,11 @@ export const queryKeys = {
    */
   propertiesWithRates: ["shows", "properties", "rates"] as const,
   wallet: ["wallet"] as const,
+  /**
+   * Guest Passes and the staff desk share this root: validating a voucher in
+   * the lobby must retire it in the member's wallet without a reload.
+   */
+  perkVouchersRoot: ["perkvouchers"] as const,
   showsRoot: ["shows"] as const,
   shows: (propertyId: string) => ["shows", propertyId] as const,
   reservations: ["reservations"] as const,
@@ -299,6 +397,9 @@ export const queryKeys = {
   staffReservationsRoot: ["staff", "reservations"] as const,
   propertyReservations: (propertyId: string, showId?: string) =>
     ["staff", "reservations", propertyId, showId ?? "all"] as const,
+  memberLocksRoot: ["staff", "memberLocks"] as const,
+  memberLocks: (search: string) =>
+    ["staff", "memberLocks", normalizeMemberLockSearch(search) ?? "all"] as const,
 };
 
 export async function fetchProperties(): Promise<Property[]> {
@@ -325,6 +426,181 @@ export async function fetchPropertyReservations(
     { propertyId, showId: showId ?? null },
   );
   return data.propertyReservations;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function readCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * The member-locks payload is plain JSON, so it is narrowed here instead of
+ * trusting the generic: a renamed or missing field must fail loudly at the
+ * boundary rather than render "undefined" beside a guest's name.
+ */
+export function parseMemberLock(value: unknown): MemberLock {
+  const row: Record<string, unknown> = isRecord(value) ? value : {};
+  const accountId = readText(row.accountId);
+  if (!accountId) {
+    throw new GraphQLRequestError("The server returned an unreadable member lock.", {
+      code: "malformed_response",
+    });
+  }
+  const email = readText(row.email) ?? "";
+  return {
+    accountId,
+    displayName: readText(row.displayName) ?? (email.length > 0 ? email : accountId),
+    email,
+    propertyId: readText(row.propertyId),
+    propertyName: readText(row.propertyName),
+    locked: row.locked === true,
+    lockedAt: readText(row.lockedAt),
+    spentTodayCents: readCount(row.spentTodayCents) ?? 0,
+    dailyCapCents: readCount(row.dailyCapCents),
+  };
+}
+
+export function parseMemberLocks(value: unknown): MemberLock[] {
+  if (!Array.isArray(value)) {
+    throw new GraphQLRequestError("The server returned an unreadable member lock list.", {
+      code: "malformed_response",
+    });
+  }
+  const rows: readonly unknown[] = value;
+  return rows.map((row) => parseMemberLock(row));
+}
+
+/** Trimmed search term, or `null` so an empty box and an all-whitespace box share one cache entry. */
+export function normalizeMemberLockSearch(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export async function fetchMemberLocks(search?: string): Promise<MemberLock[]> {
+  const data = await graphqlRequest<{ memberLocks: unknown }>(MEMBER_LOCKS_QUERY, {
+    search: normalizeMemberLockSearch(search ?? ""),
+  });
+  return parseMemberLocks(data.memberLocks);
+}
+
+/**
+ * Clears the lock and today's spend for one member. The returned row is already
+ * unlocked; callers still invalidate the list because the server is the source
+ * of truth for who remains locked.
+ */
+export async function unlockMember(accountId: string): Promise<MemberLock> {
+  const data = await graphqlRequest<{ unlockMember: unknown }>(UNLOCK_MEMBER_MUTATION, {
+    accountId,
+  });
+  return parseMemberLock(data.unlockMember);
+}
+
+const EARN_CATEGORIES: readonly EarnCategory[] = [
+  "ROOM",
+  "DINING",
+  "SHOW",
+  "TABLE",
+  "SPA",
+  "GAMING",
+  "PROMO",
+  "COMP",
+];
+
+function isEarnCategory(value: unknown): value is EarnCategory {
+  return typeof value === "string" && EARN_CATEGORIES.some((category) => category === value);
+}
+
+/**
+ * Narrows one voucher instead of trusting the generic. Only the redemption id
+ * is mandatory — without it the desk cannot report what it validated — while
+ * display fields degrade to empty text rather than throwing the verdict away.
+ */
+export function parsePerkVoucher(value: unknown): PerkVoucher {
+  const row: Record<string, unknown> = isRecord(value) ? value : {};
+  const id = readText(row.id);
+  if (!id) {
+    throw new GraphQLRequestError("The server returned an unreadable perk voucher.", {
+      code: "malformed_response",
+    });
+  }
+  return {
+    id,
+    perkId: readText(row.perkId) ?? "",
+    perkName: readText(row.perkName) ?? "",
+    description: readText(row.description) ?? "",
+    // A perk payout is itself a comp, so COMP is the honest fallback for a
+    // category the desk never renders.
+    category: isEarnCategory(row.category) ? row.category : "COMP",
+    pointCost: readCount(row.pointCost) ?? 0,
+    propertyId: readText(row.propertyId),
+    propertyName: readText(row.propertyName),
+    memberName: readText(row.memberName) ?? "",
+    token: readText(row.token) ?? "",
+    expiresAt: readText(row.expiresAt) ?? "",
+    status: row.status === "REDEEMED" ? "REDEEMED" : "ISSUED",
+    redeemedAt: readText(row.redeemedAt),
+  };
+}
+
+export function parseRedeemPerkVoucherResult(value: unknown): RedeemPerkVoucherResult {
+  const row: Record<string, unknown> = isRecord(value) ? value : {};
+  if (!isRecord(row.voucher)) {
+    throw new GraphQLRequestError("The server returned an unreadable perk voucher.", {
+      code: "malformed_response",
+    });
+  }
+  return {
+    voucher: parsePerkVoucher(row.voucher),
+    alreadyRedeemed: row.alreadyRedeemed === true,
+  };
+}
+
+/**
+ * Desk copy for a failed voucher validation. Each server code has one honest
+ * next step, so they are mapped here instead of surfacing raw messages: an
+ * expired token must be reissued in Wallet, a tampered one must not retry, and
+ * a property-scoped voucher can only be honoured at its own venue.
+ */
+export function describePerkVoucherError(error: unknown): { title: string; detail: string } {
+  if (error instanceof GraphQLRequestError) {
+    switch (error.code) {
+      case "perk_expired":
+        return {
+          title: "Voucher expired",
+          detail: "Voucher expired — ask the guest to redeem again in Wallet.",
+        };
+      case "perk_invalid":
+        return { title: "Voucher rejected", detail: "That voucher is not valid." };
+      case "forbidden":
+        return {
+          title: "Wrong property",
+          detail: "This voucher belongs to another property.",
+        };
+      case "unauthorized":
+        return {
+          title: "Session expired",
+          detail: "Sign in again through the resort shell, then scan the voucher.",
+        };
+      default:
+        break;
+    }
+  }
+  if (isUnauthorizedError(error)) {
+    return {
+      title: "Session expired",
+      detail: "Sign in again through the resort shell, then scan the voucher.",
+    };
+  }
+  return { title: "Voucher check failed", detail: describeError(error) };
 }
 
 export async function fetchEarnPreview(
@@ -375,6 +651,17 @@ export async function checkInReservation(
     { id, passToken: passToken ?? null },
   );
   return data.checkInReservation;
+}
+
+/**
+ * Validates a signed `hp1:` voucher at the desk. The server is the only
+ * verifier: a replay resolves with `alreadyRedeemed` and never debits twice.
+ */
+export async function redeemPerkVoucher(token: string): Promise<RedeemPerkVoucherResult> {
+  const data = await graphqlRequest<{ redeemPerkVoucher: unknown }>(REDEEM_PERK_VOUCHER_MUTATION, {
+    token,
+  });
+  return parseRedeemPerkVoucherResult(data.redeemPerkVoucher);
 }
 
 export async function createVenue(input: CreateVenueInput): Promise<Show> {

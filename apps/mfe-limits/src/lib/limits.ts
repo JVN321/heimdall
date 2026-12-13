@@ -101,7 +101,7 @@ export async function saveLimits(input: LimitsInput, idempotencyKey: string): Pr
   return parseLimits(data["setLimits"]);
 }
 
-/** Demo-only server write: records spend and lets the server set `locked`. */
+/** Stored-value top-up; the server checks the group-wide lock/cap in the same transaction. */
 export async function topUp(
   amountCents: number,
   idempotencyKey: string,
@@ -138,8 +138,8 @@ export function spendPercent(limits: PlayLimits): number {
 
 /**
  * Mirrors `topUpCheck` in packages/core, which returns these reason codes. The
- * prototype has no top-up mutation in the contract, so the guard is local and
- * the copy says so rather than implying money moved.
+ * server is authoritative; this local guard exists so the button can explain
+ * the block before a round-trip.
  */
 export function topUpBlockReason(limits: PlayLimits): string | null {
   if (limits.locked) {

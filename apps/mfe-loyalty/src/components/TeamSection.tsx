@@ -2,16 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
-import {
-  Badge,
-  CardContent,
-  Input,
-  Label,
-  Select,
-  ShadcnButton,
-  ShadcnCard,
-  SkeletonCard,
-} from "@resort/ui";
+import { Badge, Input, Label, Select, Separator, ShadcnButton, Skeleton } from "@resort/ui";
 
 import {
   createTeamMember,
@@ -174,8 +165,7 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
   };
 
   const createMutation = useMutation({
-    mutationFn: (input: CreateTeamMemberInput) =>
-      createTeamMember(input, createIdempotencyKey()),
+    mutationFn: (input: CreateTeamMemberInput) => createTeamMember(input, createIdempotencyKey()),
     retry: 0,
     onSuccess: (member) => {
       setFeedback({
@@ -207,8 +197,7 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
   });
 
   const updateMutation = useMutation({
-    mutationFn: (input: UpdateTeamMemberInput) =>
-      updateTeamMember(input, createIdempotencyKey()),
+    mutationFn: (input: UpdateTeamMemberInput) => updateTeamMember(input, createIdempotencyKey()),
     retry: 0,
     onSuccess: (member) => {
       setFeedback({
@@ -269,7 +258,9 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
     });
   };
 
-  const pendingToggleId = toggleMutation.isPending ? toggleMutation.variables?.member.id : undefined;
+  const pendingToggleId = toggleMutation.isPending
+    ? toggleMutation.variables?.member.id
+    : undefined;
   const pendingDeleteId = deleteMutation.isPending ? deleteMutation.variables?.id : undefined;
 
   const startEdit = (member: TeamMember) => {
@@ -366,29 +357,36 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
       ) : null}
 
       {scopedPropertyId && teamQuery.isPending ? (
-        <div
-          aria-busy="true"
-          style={{ display: "grid", gap: space.sm, minWidth: 0 }}
-        >
+        <div aria-busy="true" style={{ display: "grid", gap: space.sm, minWidth: 0 }}>
           <span role="status" style={srOnlyStyle}>
             Loading team…
           </span>
           {[0, 1, 2].map((index) => (
-            <SkeletonCard key={index} lines={2} titleHeight={12} />
+            <div
+              key={index}
+              aria-hidden="true"
+              style={{
+                display: "grid",
+                gap: 6,
+                padding: "12px 0",
+                borderBottom: index === 2 ? "none" : `1px solid ${color.lineSoft}`,
+              }}
+            >
+              <Skeleton width={`${52 + index * 8}%`} height={12} />
+              <Skeleton width="38%" height={10} />
+            </div>
           ))}
         </div>
       ) : null}
-      {teamQuery.isError ? (
-        <Notice tone="error">{describeError(teamQuery.error)}</Notice>
-      ) : null}
+      {teamQuery.isError ? <Notice tone="error">{describeError(teamQuery.error)}</Notice> : null}
 
       {teamQuery.isSuccess && members.length === 0 ? (
         <p style={type.meta}>No team members at this property yet.</p>
       ) : null}
 
       {members.length > 0 ? (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.sm }}>
-          {members.map((member) => {
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {members.map((member, index) => {
             const isSelf = member.id === accountId;
             const canManage = !isSelf && member.role !== "GROUP_ADMIN";
             // Server rule: a property admin may only delete STAFF at its own property.
@@ -400,307 +398,309 @@ export function TeamSection({ role, propertyId, properties, accountId }: TeamSec
             const editTarget = editing && editing.member.id === member.id ? editing : null;
             const roleEditable = isGroupAdmin;
             return (
-              <li key={member.id} style={{ minWidth: 0 }}>
-                <ShadcnCard className="hd-ui-card-flat">
-                  <CardContent style={{ display: "grid", gap: 8, padding: "12px 14px" }}>
+              <li
+                key={member.id}
+                style={{
+                  minWidth: 0,
+                  padding: "12px 0",
+                  borderBottom:
+                    index === members.length - 1 ? "none" : `1px solid ${color.lineSoft}`,
+                }}
+              >
+                <div style={{ display: "grid", gap: 8 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: space.sm,
+                    }}
+                  >
+                    <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                      <strong
+                        style={{
+                          fontFamily: font.body,
+                          fontSize: 14,
+                          fontWeight: 650,
+                          color: color.ink900,
+                        }}
+                      >
+                        {member.displayName}
+                        {isSelf ? (
+                          <span style={{ fontWeight: 500, color: color.ink400 }}> · you</span>
+                        ) : null}
+                      </strong>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: color.ink600,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {member.email}
+                      </span>
+                    </div>
+                    <Badge variant={member.role === "PROPERTY_ADMIN" ? "blue" : "quiet"}>
+                      {ROLE_LABEL[member.role]}
+                    </Badge>
+                  </div>
+
+                  {editTarget ? (
+                    <form
+                      onSubmit={handleEditSubmit}
+                      noValidate
+                      aria-label={`Edit ${member.displayName}`}
+                      style={{ display: "grid", gap: space.sm }}
+                    >
+                      <Field
+                        id={`team-edit-name-${member.id}`}
+                        label="Display name"
+                        error={editFieldErrors.displayName}
+                      >
+                        <Input
+                          id={`team-edit-name-${member.id}`}
+                          type="text"
+                          autoComplete="off"
+                          value={editTarget.displayName}
+                          aria-invalid={editFieldErrors.displayName ? true : undefined}
+                          onChange={(event) =>
+                            setEditing({ ...editTarget, displayName: event.target.value })
+                          }
+                          style={errorInputStyle(Boolean(editFieldErrors.displayName))}
+                        />
+                      </Field>
+
+                      {roleEditable ? (
+                        <Field id={`team-edit-role-${member.id}`} label="Role">
+                          <Select
+                            id={`team-edit-role-${member.id}`}
+                            value={editTarget.role}
+                            onChange={(event) =>
+                              setEditing({
+                                ...editTarget,
+                                role: event.target.value as CreatableTeamRole,
+                              })
+                            }
+                          >
+                            {editRoleOptions.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                      ) : (
+                        <p style={{ ...type.meta, margin: 0 }}>
+                          Role {ROLE_LABEL[member.role]} · unchanged here.
+                        </p>
+                      )}
+
+                      <Field
+                        id={`team-edit-password-${member.id}`}
+                        label="New password (optional)"
+                        error={editFieldErrors.password}
+                      >
+                        <Input
+                          id={`team-edit-password-${member.id}`}
+                          type="password"
+                          autoComplete="new-password"
+                          value={editTarget.password}
+                          aria-invalid={editFieldErrors.password ? true : undefined}
+                          onChange={(event) =>
+                            setEditing({ ...editTarget, password: event.target.value })
+                          }
+                          style={errorInputStyle(Boolean(editFieldErrors.password))}
+                          placeholder="Leave blank to keep current"
+                        />
+                      </Field>
+
+                      {editError ? <Notice tone="error">{editError}</Notice> : null}
+
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
+                        <ShadcnButton type="submit" disabled={updateMutation.isPending}>
+                          {updateMutation.isPending ? "Saving…" : "Save member"}
+                        </ShadcnButton>
+                        <ShadcnButton
+                          type="button"
+                          variant="ghost"
+                          disabled={updateMutation.isPending}
+                          onClick={cancelEdit}
+                        >
+                          Cancel
+                        </ShadcnButton>
+                      </div>
+                    </form>
+                  ) : confirming ? (
+                    <div
+                      role="group"
+                      aria-label={`Delete ${member.displayName}`}
+                      style={{ display: "grid", gap: space.sm, paddingTop: 2 }}
+                    >
+                      <p style={{ ...type.meta, margin: 0, fontWeight: 700 }}>Delete member?</p>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
+                        <ShadcnButton
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          disabled={deleting}
+                          onClick={() => deleteMutation.mutate(member)}
+                        >
+                          {deleting ? "Deleting…" : "Confirm delete"}
+                        </ShadcnButton>
+                        <ShadcnButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={deleting}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </ShadcnButton>
+                      </div>
+                    </div>
+                  ) : (
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "flex-start",
+                        alignItems: "center",
                         justifyContent: "space-between",
                         gap: space.sm,
+                        flexWrap: "wrap",
                       }}
                     >
-                      <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                        <strong
-                          style={{
-                            fontFamily: font.body,
-                            fontSize: 14,
-                            fontWeight: 650,
-                            color: color.ink900,
-                          }}
-                        >
-                          {member.displayName}
-                          {isSelf ? (
-                            <span style={{ fontWeight: 500, color: color.ink400 }}> · you</span>
-                          ) : null}
-                        </strong>
-                        <span
-                          style={{
-                            fontSize: 12,
-                            color: color.ink600,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {member.email}
-                        </span>
-                      </div>
-                      <Badge variant={member.role === "PROPERTY_ADMIN" ? "blue" : "quiet"}>
-                        {ROLE_LABEL[member.role]}
-                      </Badge>
-                    </div>
-
-                    {editTarget ? (
-                      <form
-                        onSubmit={handleEditSubmit}
-                        noValidate
-                        aria-label={`Edit ${member.displayName}`}
-                        style={{ display: "grid", gap: space.sm }}
-                      >
-                        <Field
-                          id={`team-edit-name-${member.id}`}
-                          label="Display name"
-                          error={editFieldErrors.displayName}
-                        >
-                          <Input
-                            id={`team-edit-name-${member.id}`}
-                            type="text"
-                            autoComplete="off"
-                            value={editTarget.displayName}
-                            aria-invalid={editFieldErrors.displayName ? true : undefined}
-                            onChange={(event) =>
-                              setEditing({ ...editTarget, displayName: event.target.value })
-                            }
-                            style={errorInputStyle(Boolean(editFieldErrors.displayName))}
-                          />
-                        </Field>
-
-                        {roleEditable ? (
-                          <Field id={`team-edit-role-${member.id}`} label="Role">
-                            <Select
-                              id={`team-edit-role-${member.id}`}
-                              value={editTarget.role}
-                              onChange={(event) =>
-                                setEditing({
-                                  ...editTarget,
-                                  role: event.target.value as CreatableTeamRole,
-                                })
-                              }
-                            >
-                              {editRoleOptions.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                        ) : (
-                          <p style={{ ...type.meta, margin: 0 }}>
-                            Role {ROLE_LABEL[member.role]} · unchanged here.
-                          </p>
-                        )}
-
-                        <Field
-                          id={`team-edit-password-${member.id}`}
-                          label="New password (optional)"
-                          error={editFieldErrors.password}
-                        >
-                          <Input
-                            id={`team-edit-password-${member.id}`}
-                            type="password"
-                            autoComplete="new-password"
-                            value={editTarget.password}
-                            aria-invalid={editFieldErrors.password ? true : undefined}
-                            onChange={(event) =>
-                              setEditing({ ...editTarget, password: event.target.value })
-                            }
-                            style={errorInputStyle(Boolean(editFieldErrors.password))}
-                            placeholder="Leave blank to keep current"
-                          />
-                        </Field>
-
-                        {editError ? <Notice tone="error">{editError}</Notice> : null}
-
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
-                          <ShadcnButton type="submit" disabled={updateMutation.isPending}>
-                            {updateMutation.isPending ? "Saving…" : "Save member"}
-                          </ShadcnButton>
-                          <ShadcnButton
-                            type="button"
-                            variant="ghost"
-                            disabled={updateMutation.isPending}
-                            onClick={cancelEdit}
-                          >
-                            Cancel
-                          </ShadcnButton>
-                        </div>
-                      </form>
-                    ) : confirming ? (
-                      <div
-                        role="group"
-                        aria-label={`Delete ${member.displayName}`}
-                        style={{ display: "grid", gap: space.sm, paddingTop: 2 }}
-                      >
-                        <p style={{ ...type.meta, margin: 0, fontWeight: 700 }}>Delete member?</p>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
-                          <ShadcnButton
-                            type="button"
-                            variant="danger"
-                            size="sm"
-                            disabled={deleting}
-                            onClick={() => deleteMutation.mutate(member)}
-                          >
-                            {deleting ? "Deleting…" : "Confirm delete"}
-                          </ShadcnButton>
-                          <ShadcnButton
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={deleting}
-                            onClick={() => setConfirmDeleteId(null)}
-                          >
-                            Cancel
-                          </ShadcnButton>
-                        </div>
-                      </div>
-                    ) : (
+                      <Badge variant={statusVariant(member)}>{statusLabel(member)}</Badge>
                       <div
                         style={{
                           display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: space.sm,
                           flexWrap: "wrap",
+                          alignItems: "center",
+                          justifyContent: "flex-end",
+                          gap: 4,
                         }}
                       >
-                        <Badge variant={statusVariant(member)}>{statusLabel(member)}</Badge>
-                        <div
-                          style={{
-                            display: "flex",
-                            flexWrap: "wrap",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            gap: 4,
-                          }}
-                        >
-                          {canManage ? (
-                            <ShadcnButton
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => startEdit(member)}
-                            >
-                              Edit
-                            </ShadcnButton>
-                          ) : null}
-                          {canManage ? (
-                            <ShadcnButton
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => toggleMutation.mutate({ member, active: !active })}
-                            >
-                              {busy ? "Saving…" : active ? "Suspend" : "Activate"}
-                            </ShadcnButton>
-                          ) : null}
-                          {canDelete ? (
-                            <ShadcnButton
-                              type="button"
-                              variant="quiet"
-                              size="sm"
-                              onClick={() => {
-                                setConfirmDeleteId(member.id);
-                                setEditing(null);
-                                setFeedback(null);
-                              }}
-                              style={{ color: color.red }}
-                            >
-                              Delete
-                            </ShadcnButton>
-                          ) : null}
-                        </div>
+                        {canManage ? (
+                          <ShadcnButton
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEdit(member)}
+                          >
+                            Edit
+                          </ShadcnButton>
+                        ) : null}
+                        {canManage ? (
+                          <ShadcnButton
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => toggleMutation.mutate({ member, active: !active })}
+                          >
+                            {busy ? "Saving…" : active ? "Suspend" : "Activate"}
+                          </ShadcnButton>
+                        ) : null}
+                        {canDelete ? (
+                          <ShadcnButton
+                            type="button"
+                            variant="quiet"
+                            size="sm"
+                            onClick={() => {
+                              setConfirmDeleteId(member.id);
+                              setEditing(null);
+                              setFeedback(null);
+                            }}
+                            style={{ color: color.red }}
+                          >
+                            Delete
+                          </ShadcnButton>
+                        ) : null}
                       </div>
-                    )}
-                  </CardContent>
-                </ShadcnCard>
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
         </ul>
       ) : null}
 
-      <ShadcnCard>
-        <CardContent style={{ display: "grid", gap: space.md, padding: space.lg }}>
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            aria-label="Add team member"
-            style={{ display: "grid", gap: space.md }}
-          >
-            <p style={type.eyebrow}>Add a member</p>
+      <Separator />
 
-            <Field id="team-name" label="Full name" error={fieldErrors.displayName}>
-              <Input
-                id="team-name"
-                type="text"
-                autoComplete="off"
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                aria-invalid={fieldErrors.displayName ? true : undefined}
-                style={errorInputStyle(Boolean(fieldErrors.displayName))}
-                placeholder="Jordan Lee"
-              />
-            </Field>
+      <div style={{ minWidth: 0 }}>
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          aria-label="Add team member"
+          style={{ display: "grid", gap: space.md }}
+        >
+          <p style={type.eyebrow}>Add a member</p>
 
-            <Field id="team-email" label="Email" error={fieldErrors.email}>
-              <Input
-                id="team-email"
-                type="email"
-                autoComplete="off"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                aria-invalid={fieldErrors.email ? true : undefined}
-                style={errorInputStyle(Boolean(fieldErrors.email))}
-                placeholder="jordan@resort.example"
-              />
-            </Field>
+          <Field id="team-name" label="Full name" error={fieldErrors.displayName}>
+            <Input
+              id="team-name"
+              type="text"
+              autoComplete="off"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              aria-invalid={fieldErrors.displayName ? true : undefined}
+              style={errorInputStyle(Boolean(fieldErrors.displayName))}
+              placeholder="Jordan Lee"
+            />
+          </Field>
 
-            <Field id="team-password" label="Temporary password" error={fieldErrors.password}>
-              <Input
-                id="team-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-invalid={fieldErrors.password ? true : undefined}
-                style={errorInputStyle(Boolean(fieldErrors.password))}
-                placeholder="••••••••"
-              />
-            </Field>
+          <Field id="team-email" label="Email" error={fieldErrors.email}>
+            <Input
+              id="team-email"
+              type="email"
+              autoComplete="off"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={fieldErrors.email ? true : undefined}
+              style={errorInputStyle(Boolean(fieldErrors.email))}
+              placeholder="jordan@resort.example"
+            />
+          </Field>
 
-            <Field id="team-role" label="Role">
-              <Select
-                id="team-role"
-                value={newRole}
-                onChange={(event) => setNewRole(event.target.value as CreatableTeamRole)}
-              >
-                {roles.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+          <Field id="team-password" label="Temporary password" error={fieldErrors.password}>
+            <Input
+              id="team-password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={fieldErrors.password ? true : undefined}
+              style={errorInputStyle(Boolean(fieldErrors.password))}
+              placeholder="••••••••"
+            />
+          </Field>
 
-            {fieldErrors.propertyId ? (
-              <p role="alert" style={fieldErrorStyle}>
-                {fieldErrors.propertyId}
-              </p>
-            ) : null}
-
-            <ShadcnButton
-              type="submit"
-              disabled={createMutation.isPending}
-              style={{ width: "100%" }}
+          <Field id="team-role" label="Role">
+            <Select
+              id="team-role"
+              value={newRole}
+              onChange={(event) => setNewRole(event.target.value as CreatableTeamRole)}
             >
-              {createMutation.isPending ? "Adding…" : "Add member"}
-            </ShadcnButton>
-          </form>
-        </CardContent>
-      </ShadcnCard>
+              {roles.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          {fieldErrors.propertyId ? (
+            <p role="alert" style={fieldErrorStyle}>
+              {fieldErrors.propertyId}
+            </p>
+          ) : null}
+
+          <ShadcnButton type="submit" disabled={createMutation.isPending} style={{ width: "100%" }}>
+            {createMutation.isPending ? "Adding…" : "Add member"}
+          </ShadcnButton>
+        </form>
+      </div>
     </section>
   );
 }

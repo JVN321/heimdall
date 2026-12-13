@@ -218,6 +218,7 @@ const TAB_IDS = {
   Events: "events",
   Properties: "properties",
   Team: "team",
+  Tiers: "tiers",
   Logs: "logs",
 };
 
@@ -392,10 +393,10 @@ async function main() {
       "staff@demo.resort": ["Desk", "Events"],
       "staff.riverbend@demo.resort": ["Desk", "Events"],
       "staff.summit@demo.resort": ["Desk", "Events"],
-      "padmin@demo.resort": ["Dashboard", "Team", "Events", "Logs"],
-      "padmin.riverbend@demo.resort": ["Dashboard", "Team", "Events", "Logs"],
-      "padmin.summit@demo.resort": ["Dashboard", "Team", "Events", "Logs"],
-      "admin@demo.resort": ["Overview", "Properties", "Team", "Logs"],
+      "padmin@demo.resort": ["Dashboard", "Team", "Events", "Tiers", "Logs"],
+      "padmin.riverbend@demo.resort": ["Dashboard", "Team", "Events", "Tiers", "Logs"],
+      "padmin.summit@demo.resort": ["Dashboard", "Team", "Events", "Tiers", "Logs"],
+      "admin@demo.resort": ["Overview", "Properties", "Team", "Tiers", "Logs"],
     };
     for (const [email, tabs] of Object.entries(expected)) {
       await selectDemo(email);

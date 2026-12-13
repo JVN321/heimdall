@@ -12,7 +12,7 @@ import {
 
 /**
  * Centered flat-surface modal for detail and forms — built on `Dialog`.
- * The scrim keeps a little glass; the panel itself is opaque for readability.
+ * Flat scrim; the panel itself is opaque for readability.
  * Rendered inline (not a portal) so it works inside Module Federation and the
  * Capacitor WebView without extra roots.
  */

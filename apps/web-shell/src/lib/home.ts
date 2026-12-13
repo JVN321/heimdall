@@ -56,7 +56,25 @@ export async function fetchHomeSummary(propertyId: string): Promise<HomeSummary>
   return graphqlRequest<HomeSummary>(HOME_QUERY, { propertyId });
 }
 
-const TIER_ORDER: readonly Tier[] = ["SILVER", "GOLD", "PLATINUM", "CHAIRMAN"];
+/**
+ * The seeded ladder in ascending order. Thresholds are read through
+ * `TIER_THRESHOLDS` so the contract keeps owning the numbers, but lookups go
+ * through this array: a wallet's tier is a free-form string once groups can
+ * configure their own ladder, and indexing the record with an unknown key
+ * would hand back `undefined` and poison the maths with NaN.
+ */
+const DEFAULT_LADDER: readonly { name: Tier; threshold: number }[] = [
+  { name: "SILVER", threshold: TIER_THRESHOLDS.SILVER ?? 0 },
+  { name: "GOLD", threshold: TIER_THRESHOLDS.GOLD ?? 0 },
+  { name: "PLATINUM", threshold: TIER_THRESHOLDS.PLATINUM ?? 0 },
+  { name: "CHAIRMAN", threshold: TIER_THRESHOLDS.CHAIRMAN ?? 0 },
+];
+
+/** Index of a default rung, or -1 for a custom tier name. */
+export function defaultLadderIndex(tierName: string): number {
+  const normalized = tierName.trim().toUpperCase();
+  return DEFAULT_LADDER.findIndex((step) => step.name.toUpperCase() === normalized);
+}
 
 export type TierProgressView = {
   tier: Tier;
@@ -66,22 +84,32 @@ export type TierProgressView = {
   nextThreshold: number | null;
 };
 
-export function tierProgress(tierCredits: number): TierProgressView {
-  const tier = tierForTierCredits(tierCredits);
-  const index = TIER_ORDER.indexOf(tier);
-  const nextTier = TIER_ORDER[index + 1] ?? null;
-  if (!nextTier) {
+/**
+ * Progress toward the next seeded rung. `walletTier` is the label the wallet
+ * actually holds: a group can configure its own ladder, so an unknown name is
+ * reported as settled rather than indexed into `TIER_THRESHOLDS`.
+ */
+export function tierProgress(tierCredits: number, walletTier?: Tier): TierProgressView {
+  const credits = Number.isFinite(tierCredits) ? Math.max(0, tierCredits) : 0;
+  const tier = walletTier ?? tierForTierCredits(credits);
+  const index = defaultLadderIndex(tier);
+  const current = index >= 0 ? DEFAULT_LADDER[index] : undefined;
+  const next = index >= 0 ? DEFAULT_LADDER[index + 1] : undefined;
+
+  // A custom tier name has no rung on the seeded ladder: report it as settled
+  // instead of inventing a next threshold.
+  if (!current || !next) {
     return { tier, nextTier: null, progressPct: 100, remainingToNext: 0, nextThreshold: null };
   }
-  const current = TIER_THRESHOLDS[tier];
-  const next = TIER_THRESHOLDS[nextTier];
-  const earned = Math.max(0, tierCredits - current);
+
+  const span = next.threshold - current.threshold;
+  const earned = Math.max(0, credits - current.threshold);
   return {
     tier,
-    nextTier,
-    progressPct: Math.min(100, Math.round((earned / (next - current)) * 100)),
-    remainingToNext: Math.max(0, next - tierCredits),
-    nextThreshold: next,
+    nextTier: next.name,
+    progressPct: span > 0 ? Math.min(100, Math.round((earned / span) * 100)) : 100,
+    remainingToNext: Math.max(0, next.threshold - credits),
+    nextThreshold: next.threshold,
   };
 }
 

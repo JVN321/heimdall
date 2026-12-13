@@ -9,7 +9,7 @@ import { buttonVariants } from "./components/ui/button.js";
 import { DropdownMenu, stepOption, type DropdownMenuOption } from "./components/ui/dropdown-menu.js";
 import { Skeleton, SkeletonCard, SkeletonText } from "./components/ui/skeleton.js";
 import { cn } from "./lib/utils.js";
-import { color, palette, radius, themeCss } from "./tokens.js";
+import { color, font, palette, radius, themeCss } from "./tokens.js";
 
 describe("cn", () => {
   it("joins truthy inputs and drops falsy ones", () => {
@@ -66,32 +66,49 @@ describe("badgeVariants", () => {
 });
 
 describe("tokens", () => {
-  it("uses a flat obsidian page with ember accents", () => {
-    expect(palette.page).toBe("#08080A");
-    expect(palette.surface).toBe("#111116");
-    expect(palette.surface2).toBe("#17171E");
-    expect(palette.text).toBe("#F5F5F7");
-    expect(palette.muted).toBe("#A8A8B3");
-    expect(palette.accent).toBe("#F97316");
+  it("uses the Vice Noir night-abyss surface with cream type and one coral accent", () => {
+    expect(palette.page).toBe("#0C0D1B");
+    expect(palette.surface).toBe("#171830");
+    expect(palette.surface2).toBe("#1F1F38");
+    expect(palette.field).toBe("#0A0B16");
+    expect(palette.text).toBe("#FFF1DC");
+    expect(palette.muted).toBe("#A9A3C2");
+    expect(palette.accent).toBe("#F76685");
   });
 
-  it("maps the legacy gold/yellow tokens onto vibrant orange", () => {
-    expect(palette.yellow).toBe("#F97316");
-    expect(palette.gold).toBe("#F97316");
-    expect(palette.goldBright).toBe("#FED7AA");
-    expect(palette.goldDeep).toBe("#9A3412");
+  it("maps the legacy gold/yellow tokens onto the coral accent", () => {
+    expect(palette.yellow).toBe("#F76685");
+    expect(palette.gold).toBe("#F76685");
+    expect(palette.goldBright).toBe("#FFC98A");
+    expect(palette.goldDeep).toBe("#813DBB");
   });
 
-  it("keeps legacy noir/paper aliases on the new page colour", () => {
-    expect(palette.noir0).toBe("#08080A");
-    expect(palette.paper0).toBe("#08080A");
-    expect(palette.noir1).toBe("#111116");
-    expect(palette.noir2).toBe("#17171E");
+  it("keeps legacy noir/paper aliases on the night-abyss page colour", () => {
+    expect(palette.noir0).toBe("#0C0D1B");
+    expect(palette.paper0).toBe("#0C0D1B");
+    expect(palette.noir1).toBe("#171830");
+    expect(palette.noir2).toBe("#1F1F38");
   });
 
-  it("uses 14px cards and 10px controls", () => {
-    expect(radius.card).toBe(14);
-    expect(radius.soft).toBe(10);
+  it("ships the Vice Noir flat page colours with no gradient wash", () => {
+    expect(themeCss).toContain("--hd-page: #0C0D1B");
+    expect(themeCss).toContain("--hd-page: #FFF7EE");
+    expect(themeCss).toContain("--hd-accent: #A81E72");
+    expect(themeCss).not.toContain("--hd-sunset:");
+    expect(themeCss).not.toContain("--hd-night:");
+    expect(themeCss).not.toContain("linear-gradient");
+    expect(themeCss).not.toContain("radial-gradient");
+  });
+
+  it("uses Archivo for display and keeps Manrope for body copy", () => {
+    expect(font.display).toContain("Archivo");
+    expect(font.display).not.toContain("Sora");
+    expect(font.body).toContain("Manrope");
+  });
+
+  it("uses 10px cards and 8px controls", () => {
+    expect(radius.card).toBe(10);
+    expect(radius.soft).toBe(8);
     expect(radius.pill).toBe(999);
   });
 
@@ -136,10 +153,10 @@ describe("tokens", () => {
     expect(themeCss).toContain('[data-theme="light"]');
   });
 
-  it("keeps cards flat: no broad 38px blur, blur only on the scrim", () => {
-    expect(themeCss).not.toContain("blur(38px)");
-    expect(themeCss).not.toContain("blur(36px)");
-    expect(themeCss).toContain("backdrop-filter: blur(14px)");
+  it("keeps cards flat with no blur; only overlays carry one subtle shadow", () => {
+    expect(themeCss).not.toContain("blur(");
+    expect(themeCss).not.toContain("backdrop-filter");
+    expect(themeCss).toContain("0 16px 40px -24px rgba(0, 0, 0, 0.55)");
   });
 
   it("styles the dropdown and skeleton primitives", () => {
@@ -147,14 +164,14 @@ describe("tokens", () => {
     expect(themeCss).toContain(".hd-ui-dropdown-panel");
     expect(themeCss).toContain(".hd-ui-dropdown-item[aria-selected=\"true\"]");
     expect(themeCss).toContain(".hd-ui-skeleton");
-    expect(themeCss).toContain("@keyframes hd-ui-shimmer");
+    expect(themeCss).not.toContain("@keyframes hd-ui-shimmer");
   });
 
-  it("ships a CSS-only ambient background with reduced-motion off", () => {
+  it("ships the Vice Noir night ambient as a flat solid page fill", () => {
     expect(themeCss).toContain(".hd-ambient");
-    expect(themeCss).toContain("@keyframes hd-ambient-drift");
-    expect(themeCss).toContain(".hd-ambient::before { animation: none; }");
-    // No canvas / rAF hooks in the token stylesheet.
+    expect(themeCss).not.toContain("hd-ambient-drift");
+    expect(themeCss).not.toContain("radial-gradient");
+    // Still no canvas / rAF hooks in the token stylesheet.
     expect(themeCss).not.toContain("requestAnimationFrame");
     expect(themeCss).not.toContain("<canvas");
   });
@@ -165,7 +182,7 @@ describe("tokens", () => {
 });
 
 describe("AmbientBackground", () => {
-  it("renders layered CSS with no canvas", () => {
+  it("renders the ambient surface with no canvas", () => {
     const html = renderToStaticMarkup(createElement(AmbientBackground, { theme: "dark" }));
     expect(html).toContain("hd-ambient");
     expect(html).toContain('aria-hidden="true"');

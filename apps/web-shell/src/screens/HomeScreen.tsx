@@ -2,14 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   Badge,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   Icon,
   Progress,
   ShadcnButton as Button,
-  SkeletonCard,
+  Skeleton,
   color,
   font,
   typeScale,
@@ -30,6 +26,11 @@ const moneyFormat = new Intl.NumberFormat(LOCALE, {
   currency: "INR",
   maximumFractionDigits: 0,
 });
+
+const flatSection = {
+  borderTop: "1px solid var(--hd-hairline)",
+  paddingTop: 20,
+} as const;
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -83,7 +84,7 @@ export function HomeScreen({
     limits?.locked || (cap !== null && spent >= cap) ? "red" : ratio >= 0.8 ? "yellow" : "blue";
 
   return (
-    <div className="hd-grid">
+    <div className="hd-grid" style={{ gap: 20 }}>
       <header style={{ display: "grid", gap: 1 }}>
         <p style={typeScale.eyebrow}>
           {property ? `Member · ${property.name}` : "Member"}
@@ -95,17 +96,14 @@ export function HomeScreen({
 
       {homeQuery.isPending && propertyId !== null ? (
         <LoadingRegion label="Loading your summary" style={{ display: "grid", gap: 10 }}>
-          <SkeletonCard lines={2} titleHeight={18} />
-          <div className="hd-split hd-home-pair">
-            <SkeletonCard lines={3} />
-            <SkeletonCard lines={3} />
-          </div>
+          <Skeleton height={92} radius={10} />
+          <Skeleton height={72} radius={10} />
         </LoadingRegion>
       ) : null}
 
       {homeQuery.isError ? (
-        <Card tone="red">
-          <CardContent style={{ display: "grid", gap: 8 }}>
+        <section style={{ ...flatSection, borderLeft: `3px solid ${color.red}` }}>
+          <div style={{ display: "grid", gap: 8, paddingLeft: 12 }}>
             <p style={{ margin: 0, fontWeight: 700 }}>Your summary did not load.</p>
             <p style={{ ...typeScale.meta }}>The tabs still work while the server reconnects.</p>
             <Button
@@ -116,14 +114,14 @@ export function HomeScreen({
             >
               Try again
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       ) : null}
 
       {summary ? (
         <>
-          <Card>
-            <CardContent style={{ display: "grid", gap: 8 }}>
+          <section style={flatSection}>
+            <div style={{ display: "grid", gap: 8 }}>
               <div
                 className="hd-row hd-home-hero"
                 style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}
@@ -168,11 +166,11 @@ export function HomeScreen({
                   <Progress value={progress.progressPct / 100} tone="orange" />
                 </div>
               ) : null}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
-          <Card tone="orange">
-            <CardContent style={{ display: "grid", gap: 6 }}>
+          <section style={flatSection}>
+            <div style={{ display: "grid", gap: 6 }}>
               <div
                 style={{
                   display: "flex",
@@ -210,12 +208,12 @@ export function HomeScreen({
                 Room, dining, shows, spa and tables at {property?.name ?? "your property"}. Gaming is
                 excluded.
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           <div className="hd-split hd-home-pair">
-            <Card tone={next ? "blue" : "plain"} aria-live="polite">
-              <CardContent style={{ display: "grid", gap: 6, height: "100%", alignContent: "space-between" }}>
+            <section aria-live="polite" style={{ ...flatSection, height: "100%" }}>
+              <div style={{ display: "grid", gap: 6, height: "100%", alignContent: "space-between" }}>
                 <div style={{ display: "grid", gap: 4 }}>
                   <p style={typeScale.eyebrow}>Next booking</p>
                   {next ? (
@@ -250,13 +248,12 @@ export function HomeScreen({
                     {next ? "Show pass" : "Browse"}
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </section>
 
-            <Card>
-              <CardHeader style={{ paddingBottom: 0 }}>
+            <section style={flatSection}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                  <CardTitle style={{ fontSize: 15 }}>Limits</CardTitle>
+                  <h2 style={{ ...typeScale.sectionTitle, fontSize: 15, margin: 0 }}>Limits</h2>
                   <Badge
                     variant={
                       limits?.locked
@@ -277,8 +274,7 @@ export function HomeScreen({
                           : "Active"}
                   </Badge>
                 </div>
-              </CardHeader>
-              <CardContent style={{ display: "grid", gap: 6, paddingTop: 6 }}>
+              <div style={{ display: "grid", gap: 6, paddingTop: 6 }}>
                 <p style={{ ...typeScale.sectionTitle, fontSize: 16 }}>
                   {cap === null
                     ? "No daily cap set"
@@ -310,8 +306,8 @@ export function HomeScreen({
                     Review limits
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           </div>
         </>
       ) : null}

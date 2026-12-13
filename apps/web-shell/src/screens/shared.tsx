@@ -5,11 +5,6 @@ import {
   AlertDescription,
   AlertTitle,
   Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Label,
   ShadcnButton as Button,
   color,
@@ -163,8 +158,12 @@ export function Kpi({
   wide?: boolean;
 }) {
   return (
-    <Card tone="plain" style={wide ? { gridColumn: "1 / -1" } : undefined}>
-      <CardContent
+    <div
+      style={{
+        ...(wide ? { gridColumn: "1 / -1" } : {}),
+      }}
+    >
+      <div
         style={
           wide
             ? {
@@ -174,7 +173,7 @@ export function Kpi({
                 flexWrap: "wrap",
                 padding: "9px 14px",
               }
-            : { display: "grid", gap: 3, padding: "10px 12px" }
+            : { display: "grid", gap: 3, padding: "10px 2px" }
         }
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
@@ -207,8 +206,8 @@ export function Kpi({
           {value}
         </p>
         {hint ? <p style={{ margin: 0, fontSize: 11, color: color.ink400 }}>{hint}</p> : null}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -230,8 +229,18 @@ export function PanelMessage({
       <Badge variant="success">Saved</Badge>
     ) : null;
 
+  const edge =
+    tone === "danger" ? color.red : tone === "success" ? color.green : color.lineSoft;
   return (
-    <Alert style={tone === "danger" ? { borderColor: color.red } : undefined}>
+    <Alert
+      style={{
+        border: "none",
+        borderLeft: `2px solid ${edge}`,
+        borderRadius: 0,
+        background: "transparent",
+        padding: "4px 0 4px 12px",
+      }}
+    >
       <div style={{ display: "grid", gap: 4, flex: 1 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <AlertTitle>{title}</AlertTitle>
@@ -250,12 +259,11 @@ export function EmptyRow({ children }: { children: ReactNode }) {
   );
 }
 
-/** A titled glass panel: the one container every admin surface is built from. */
+/** A titled flat section: the one container every admin surface is built from. */
 export function SectionCard({
   title,
   description,
   actions,
-  tone = "plain",
   children,
 }: {
   title: string;
@@ -265,8 +273,22 @@ export function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <Card tone={tone}>
-      <CardHeader>
+    <section
+      style={{
+        padding: "18px 0",
+        display: "grid",
+        gap: 12,
+        minWidth: 0,
+      }}
+    >
+      <div
+        style={{
+          display: "grid",
+          gap: 6,
+          paddingBottom: 12,
+          borderBottom: "1px solid var(--hd-hairline)",
+        }}
+      >
         <div
           style={{
             display: "flex",
@@ -276,13 +298,29 @@ export function SectionCard({
             gap: 10,
           }}
         >
-          <CardTitle>{title}</CardTitle>
+          <h3
+            style={{
+              margin: 0,
+              fontFamily: font.display,
+              fontSize: 18,
+              fontWeight: 600,
+              lineHeight: 1.2,
+              letterSpacing: "-0.01em",
+              color: color.ink900,
+            }}
+          >
+            {title}
+          </h3>
           {actions ? <div className="hd-actions">{actions}</div> : null}
         </div>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent style={{ display: "grid", gap: 12 }}>{children}</CardContent>
-    </Card>
+        {description ? (
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: color.ink600 }}>
+            {description}
+          </p>
+        ) : null}
+      </div>
+      <div style={{ display: "grid", gap: 12, minWidth: 0 }}>{children}</div>
+    </section>
   );
 }
 

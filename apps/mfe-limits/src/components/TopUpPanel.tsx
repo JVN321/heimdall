@@ -1,21 +1,19 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import {
-  Badge,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  ShadcnButton,
-  ShadcnCard,
-} from "@resort/ui";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Badge, Input, Label, ShadcnButton } from "@resort/ui";
 
+import { balancesQueryKey } from "../lib/balances.js";
 import { formatCents } from "../lib/format.js";
 import { createIdempotencyKey, describeError } from "../lib/graphql.js";
 import { isCapReached, topUp, topUpBlockReason, type PlayLimits } from "../lib/limits.js";
-import { hintStyle, palette, sectionLabelStyle } from "../theme.js";
+import {
+  hintStyle,
+  palette,
+  sectionHeadingStyle,
+  sectionLabelStyle,
+  sectionStyle,
+  subtitleStyle,
+} from "../theme.js";
 import type { NoticeTone } from "./LockBanner.js";
 
 type TopUpPanelProps = {
@@ -26,10 +24,12 @@ type TopUpPanelProps = {
 /**
  * Real stored-value top-up. The server checks the group-wide lock/cap inside
  * the same transaction that writes the top-up and the outbox row, so this panel
- * mirrors the rule without ever being the source of truth.
+ * mirrors the rule without ever being the source of truth. Flat section with
+ * a hairline divider; the input keeps its border from the primitive.
  */
 export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
   const blocked = topUpBlockReason(limits) !== null;
+  const queryClient = useQueryClient();
   const [dollars, setDollars] = useState("25");
   const [cashBalanceCents, setCashBalanceCents] = useState<number | null>(null);
 
@@ -43,6 +43,9 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
     mutationFn: (amountCents: number) => topUp(amountCents, createIdempotencyKey()),
     onSuccess: (result) => {
       setCashBalanceCents(result.cashBalanceCents);
+      // The balances card reads the same wallet row; refresh it from the server
+      // instead of trusting the local echo.
+      void queryClient.invalidateQueries({ queryKey: balancesQueryKey });
       onNotice(
         "success",
         `Added ${formatCents(result.amountCents)}. Cash balance ${formatCents(result.cashBalanceCents)}.`,
@@ -58,19 +61,24 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
   const validAmount = amountCents >= 100 && amountCents <= 500_000;
 
   return (
-    <ShadcnCard className="hd-ui-card-flat" aria-labelledby="limits-topup-heading">
-      <CardHeader>
+    <section
+      aria-labelledby="limits-topup-heading"
+      style={{ ...sectionStyle, display: "grid", gap: 12 }}
+    >
+      <div style={{ display: "grid", gap: 2 }}>
         <p style={sectionLabelStyle}>Stored value</p>
-        <CardTitle id="limits-topup-heading">Wallet top-up</CardTitle>
-        <CardDescription>
+        <h3 id="limits-topup-heading" style={sectionHeadingStyle}>
+          Wallet top-up
+        </h3>
+        <p style={{ ...subtitleStyle, fontSize: 13 }}>
           Spent today {formatCents(limits.spentTodayCents)}
           {limits.dailyCapCents === null
             ? " · no cap"
             : ` of ${formatCents(limits.dailyCapCents)}`}
-        </CardDescription>
-      </CardHeader>
+        </p>
+      </div>
 
-      <CardContent style={{ display: "grid", gap: 12 }}>
+      <div style={{ display: "grid", gap: 12 }}>
         <Label htmlFor="top-up-amount" style={{ display: "grid", gap: 6 }}>
           Amount (₹)
           <Input
@@ -113,7 +121,7 @@ export function TopUpPanel({ limits, onNotice }: TopUpPanelProps) {
             Cash balance <strong>{formatCents(cashBalanceCents)}</strong>
           </p>
         ) : null}
-      </CardContent>
-    </ShadcnCard>
+      </div>
+    </section>
   );
 }

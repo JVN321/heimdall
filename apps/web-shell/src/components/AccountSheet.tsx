@@ -284,10 +284,12 @@ function PropertyRow({
         gap: 4,
         width: "100%",
         minHeight: 52,
-        padding: "10px 12px",
-        border: active ? "1px solid var(--hd-accent)" : "1px solid var(--hd-hairline)",
-        borderRadius: 12,
-        background: active ? "var(--hd-surface-2)" : "var(--hd-surface)",
+        padding: "10px 12px 10px 14px",
+        border: "none",
+        borderBottom: "1px solid var(--hd-hairline)",
+        borderLeft: active ? "3px solid var(--hd-accent)" : "3px solid transparent",
+        borderRadius: 0,
+        background: "transparent",
         color: color.ink900,
         textAlign: "left",
         fontFamily: font.body,
@@ -309,6 +311,7 @@ function PropertyRow({
             style={{
               fontSize: 14,
               fontWeight: active ? 700 : 600,
+              color: active ? "var(--hd-accent)" : color.ink900,
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
@@ -388,10 +391,7 @@ export function AccountSheet({
           display: "flex",
           alignItems: "center",
           gap: 12,
-          padding: 14,
-          border: "1px solid var(--hd-hairline)",
-          borderRadius: 16,
-          background: "var(--hd-surface-2)",
+          padding: "2px 0 4px",
         }}
       >
         <div
@@ -400,7 +400,7 @@ export function AccountSheet({
             height: 48,
             display: "grid",
             placeItems: "center",
-            borderRadius: 12,
+            borderRadius: 8,
             background: "var(--hd-accent)",
             color: "#0B0B0D",
             fontFamily: font.display,
@@ -438,7 +438,7 @@ export function AccountSheet({
           "Property",
           canSwitchProperties ? <Badge variant="quiet">Switchable</Badge> : <Badge variant="quiet">Pinned to your role</Badge>,
         )}
-        <div style={{ display: "grid", gap: 6 }}>
+        <div style={{ display: "grid" }}>
           {properties.map((property) => (
             <PropertyRow
               key={property.id}

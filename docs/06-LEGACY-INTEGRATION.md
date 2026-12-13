@@ -257,3 +257,25 @@ a named rollback. No phase is time-boxed into production."**
 
 That turns "theoretical" into "demonstrated", which is exactly the asymmetry to
 exploit.
+
+---
+
+## 11. As built (2026-12-13) — what is real, what is still target
+
+The design above is the target. Three working pieces exist in the repo:
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Cage game-play ingress | `apps/bff-mobile/src/api/routes/legacy.ts` → `POST /api/v1/legacy/game-play` | `x-legacy-key` auth (SHA-256 + `timingSafeEqual`), Zod body, one Postgres transaction records spend, credits GAMING points, increments `gamesPlayed` and writes `wallet.credited`/`game.play` to the outbox. `x-idempotency-key` replays the stored snapshot; wrong key → 401; blocked play → 409. |
+| HTML cage simulator | `tools/legacy-cage/index.html` + `scripts/legacy-cage-server.mjs` (`:8095`) | Standalone page that posts real game-play events and renders points, games, spend, remaining and lock state. |
+| SOAP stub + settler | `apps/legacy-soap` (`:8090`) + `apps/workers/src/consumers/legacy-settler.ts` | JDK `HttpServer` SOAP/XML stub (`getMemberBalance`, `postCompSettlement`); comp redemptions settle asynchronously with a 30 s circuit breaker and DLQ. |
+
+Verified: a guest play credits points once, replay is byte-identical, the wallet/limit snapshot
+updates, and the DB has exactly one GAMING ledger row. `pnpm legacy:cage` serves the page at
+`:8095`; `curl` to `/api/v1/legacy/game-play` without the key returns an error.
+
+**Still target design, not built:** a JSON⇄SOAP `legacy-adapter` service, a standalone
+circuit-breaker/bulkhead module, legacy read-path CDC, and an MCP gateway. The SOAP stub is
+deliberately a JDK server, not JAX-WS; do not claim a real WSDL. The simulator does not emit a
+pass QR in this build. Present these as the target and show the working ingress/settler as the
+proof that the integration path is exercised.

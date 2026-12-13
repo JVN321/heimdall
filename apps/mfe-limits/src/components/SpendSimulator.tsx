@@ -1,24 +1,30 @@
 import { ShadcnButton } from "@resort/ui";
 
-import { sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
-
-const QUICK_AMOUNTS = [
-  { label: "₹100", cents: 10_000 },
-  { label: "₹250", cents: 25_000 },
-  { label: "₹500", cents: 50_000 },
-] as const;
+import { formatCents } from "../lib/format.js";
+import { quickSpendOptions } from "../lib/spend.js";
+import { hintStyle, palette, sectionLabelStyle, subtitleStyle, titleStyle } from "../theme.js";
 
 type SpendSimulatorProps = {
+  /** Server-read cash balance; null until the wallet query resolves. */
+  cashBalanceCents: number | null;
   pendingAmount: number | null;
   onSpend: (amountCents: number) => void;
 };
 
 /**
- * `simulateSpend` is a contracted mutation that records floor spend and lets
- * the server set `locked` inside its own transaction. It sits inside the
- * collapsed simulator so it never competes with "Adjust limit".
+ * `simulateSpend` is a contracted mutation that records floor spend, debits the
+ * stored-value cash balance and lets the server set `locked` inside its own
+ * transaction. It sits inside the collapsed simulator so it never competes with
+ * "Adjust limit".
  */
-export function SpendSimulator({ pendingAmount, onSpend }: SpendSimulatorProps) {
+export function SpendSimulator({
+  cashBalanceCents,
+  pendingAmount,
+  onSpend,
+}: SpendSimulatorProps) {
+  const options = quickSpendOptions(cashBalanceCents);
+  const blockedOption = options.find((option) => !option.affordable);
+
   return (
     <section aria-labelledby="limits-simulator-heading">
       <p style={sectionLabelStyle}>Floor spend</p>
@@ -28,24 +34,48 @@ export function SpendSimulator({ pendingAmount, onSpend }: SpendSimulatorProps) 
       <p style={{ ...subtitleStyle, marginTop: 4, fontSize: 13 }}>
         Applies to today&apos;s cap immediately.
       </p>
+      <p
+        style={{
+          ...hintStyle,
+          marginTop: 8,
+          fontSize: 13,
+          color: palette.ink,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        Cash balance{" "}
+        <strong>{cashBalanceCents === null ? "—" : formatCents(cashBalanceCents)}</strong>
+      </p>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-        {QUICK_AMOUNTS.map((amount) => {
-          const pending = pendingAmount === amount.cents;
+      <div
+        role="group"
+        aria-label="Quick spend amounts"
+        aria-describedby={blockedOption ? "limits-simulator-blocked" : undefined}
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}
+      >
+        {options.map((option) => {
+          const pending = pendingAmount === option.cents;
           return (
             <ShadcnButton
-              key={amount.cents}
+              key={option.cents}
               type="button"
               variant="outline"
               size="sm"
-              disabled={pendingAmount !== null}
-              onClick={() => onSpend(amount.cents)}
+              disabled={pendingAmount !== null || !option.affordable}
+              title={option.blockedReason ?? undefined}
+              onClick={() => onSpend(option.cents)}
             >
-              {pending ? "Recording…" : amount.label}
+              {pending ? "Recording…" : option.label}
             </ShadcnButton>
           );
         })}
       </div>
+
+      {blockedOption ? (
+        <p id="limits-simulator-blocked" style={{ ...hintStyle, marginTop: 8 }}>
+          Top up to spend {blockedOption.label}.
+        </p>
+      ) : null}
     </section>
   );
 }

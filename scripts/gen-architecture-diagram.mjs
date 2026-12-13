@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Generates the simplified Heimdall architecture diagram.
+ * Generates the simplified Heimdall architecture diagram (historical renders).
  *
- * Excalidraw JSON is verbose, so the layout lives here and both the editable
- * `.excalidraw` file and a README-friendly `.svg` are rendered from one model.
+ * Mermaid is the canonical diagram source — `docs/diagrams/heimdall-architecture.mmd`
+ * and `docs/diagrams/runtime-topology.mmd`. This script still renders the older
+ * `.excalidraw` file and its README-friendly `.svg` from one model so those
+ * artifacts stay in sync when the logical architecture changes.
  * Run: node scripts/gen-architecture-diagram.mjs
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -14,63 +16,68 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "..", "docs", "diagrams");
 
 const palette = {
-  bg: "#120F17",
-  panel: "#1B1622",
-  panelAlt: "#17131D",
-  orange: "#F97316",
-  peach: "#FED7AA",
-  ember: "#9A3412",
-  white: "#FFFFFF",
-  muted: "#D4D4D8",
-  blue: "#93C5FD",
-  green: "#6EE7B7",
+  bg: "#F7F5F1",
+  panel: "#FFFFFF",
+  panelAlt: "#F1EDE6",
+  orange: "#D9480F",
+  peach: "#8A3A16",
+  ember: "#FBE9DF",
+  white: "#14110D",
+  muted: "#6D6459",
+  blue: "#1D4ED8",
+  green: "#0F766E",
 };
 
 /** x/y/w/h in diagram units; `tone` picks stroke/fill. */
 const nodes = [
   // Clients
-  { id: "mobile", x: 60, y: 90, w: 250, h: 92, icon: "📱", title: "Mobile app", sub: "Capacitor · Guest & Staff MFEs", tone: "orange" },
-  { id: "web", x: 340, y: 90, w: 250, h: 92, icon: "🌐", title: "Web PWA", sub: "Guest / Staff / Property / Group", tone: "orange" },
+  { id: "mobile", x: 60, y: 90, w: 250, h: 92, icon: "MOBILE", title: "Capacitor app", sub: "Android verified · iOS target", tone: "orange" },
+  { id: "web", x: 340, y: 90, w: 250, h: 92, icon: "WEB", title: "Web PWA", sub: "shell + 3 federated remotes", tone: "orange" },
 
   // Edge
-  { id: "bffweb", x: 60, y: 270, w: 250, h: 96, icon: "⚡", title: "bff-web :4001", sub: "GraphQL · RBAC · Earnings · CORS", tone: "blue" },
-  { id: "bffmobile", x: 340, y: 270, w: 250, h: 96, icon: "📡", title: "bff-mobile :4002", sub: "REST · OpenAPI 3.1 · Staff QR", tone: "blue" },
-  { id: "sse", x: 620, y: 270, w: 200, h: 96, icon: "📶", title: "SSE :4010", sub: "live fan-out", tone: "blue" },
+  { id: "bffweb", x: 60, y: 270, w: 250, h: 96, icon: "BFF", title: "bff-web :4001", sub: "GraphQL · RBAC · cache", tone: "blue" },
+  { id: "bffmobile", x: 340, y: 270, w: 250, h: 96, icon: "BFF", title: "bff-mobile :4002", sub: "REST/OpenAPI · staff · cage", tone: "blue" },
+  { id: "sse", x: 620, y: 270, w: 200, h: 96, icon: "SSE", title: "SSE :4010", sub: "live fan-out", tone: "blue" },
 
   // Data
-  { id: "pg", x: 60, y: 470, w: 250, h: 96, icon: "🗄️", title: "Postgres", sub: "source of truth + outbox", tone: "green" },
-  { id: "cdc", x: 340, y: 470, w: 250, h: 96, icon: "🔄", title: "Debezium", sub: "logical replication", tone: "green" },
-  { id: "rp", x: 620, y: 470, w: 200, h: 96, icon: "🚌", title: "Redpanda", sub: "domain.*.v1 topics", tone: "green" },
-  { id: "workers", x: 620, y: 650, w: 200, h: 96, icon: "⚙️", title: "Workers", sub: "idempotent consumers", tone: "green" },
-  { id: "mongo", x: 60, y: 650, w: 250, h: 96, icon: "🍃", title: "Mongo", sub: "audit logs + projections", tone: "green" },
-  { id: "valkey", x: 340, y: 650, w: 250, h: 96, icon: "🔴", title: "Valkey", sub: "cache + rate limits", tone: "green" },
-  { id: "legacy", x: 340, y: 830, w: 250, h: 96, icon: "🏛️", title: "Legacy SOAP", sub: "JAX-WS · ACL adapter", tone: "muted" },
+  { id: "pg", x: 60, y: 470, w: 250, h: 96, icon: "SQL", title: "Postgres 18", sub: "invariants + outbox", tone: "green" },
+  { id: "cdc", x: 340, y: 470, w: 250, h: 96, icon: "CDC", title: "Debezium 3", sub: "logical replication", tone: "green" },
+  { id: "rp", x: 620, y: 470, w: 200, h: 96, icon: "BUS", title: "Redpanda", sub: "domain.*.v1 topics", tone: "green" },
+  { id: "workers", x: 620, y: 650, w: 200, h: 96, icon: "5x", title: "Workers", sub: "cache · Mongo · SSE · legacy · metrics", tone: "green" },
+  { id: "mongo", x: 60, y: 650, w: 250, h: 96, icon: "DOC", title: "MongoDB 8", sub: "event log + audit reads", tone: "green" },
+  { id: "valkey", x: 340, y: 650, w: 250, h: 96, icon: "CACHE", title: "Valkey 9", sub: "read-through cache + invalidate", tone: "green" },
+  { id: "legacy", x: 340, y: 830, w: 250, h: 96, icon: "LEGACY", title: "Cage + SOAP", sub: "simulator/ingress · SOAP stub", tone: "muted" },
 
   // Observability
-  { id: "otel", x: 620, y: 830, w: 200, h: 96, icon: "📊", title: "otel-lgtm", sub: "traces · metrics · logs", tone: "muted" },
+  { id: "otel", x: 620, y: 830, w: 200, h: 96, icon: "OPS", title: "otel-lgtm", sub: "traces · metrics · alerts", tone: "muted" },
 ];
 
 const edges = [
-  { from: "mobile", to: "bffweb", label: "GraphQL + bearer" },
-  { from: "web", to: "bffweb", label: "GraphQL + cookie" },
-  { from: "mobile", to: "sse", label: "SSE" },
+  { from: "mobile", to: "bffweb", label: "bearer GraphQL" },
+  { from: "web", to: "bffweb", label: "cookie GraphQL" },
+  { from: "mobile", to: "bffmobile", label: "bearer REST" },
+  { from: "web", to: "sse", label: "SSE" },
   { from: "bffweb", to: "pg", label: "Drizzle tx" },
   { from: "bffmobile", to: "pg", label: "Drizzle tx" },
+  { from: "bffweb", to: "valkey", label: "cache", dashed: true },
+  { from: "bffweb", to: "mongo", label: "audit read", dashed: true },
   { from: "pg", to: "cdc", label: "outbox → WAL" },
   { from: "cdc", to: "rp", label: "events" },
   { from: "rp", to: "workers", label: "consume" },
   { from: "workers", to: "sse", label: "fan-out" },
   { from: "workers", to: "mongo", label: "project" },
   { from: "workers", to: "valkey", label: "invalidate" },
-  { from: "bffweb", to: "legacy", label: "payment ACL", dashed: true },
+  { from: "bffmobile", to: "legacy", label: "game-play ingress", dashed: true },
+  { from: "workers", to: "legacy", label: "SOAP settle", dashed: true },
+  { from: "bffweb", to: "otel", label: "OTLP", dashed: true },
   { from: "workers", to: "otel", label: "OTLP", dashed: true },
 ];
 
 const TONES = {
-  orange: { stroke: palette.orange, fill: "#2A0F0A", label: palette.white },
-  blue: { stroke: palette.blue, fill: "#131926", label: palette.white },
-  green: { stroke: palette.green, fill: "#101E1B", label: palette.white },
-  muted: { stroke: "#52525B", fill: palette.panelAlt, label: palette.muted },
+  orange: { stroke: palette.orange, fill: "#FFF3EA", label: palette.white },
+  blue: { stroke: palette.blue, fill: "#EEF3FF", label: palette.white },
+  green: { stroke: palette.green, fill: "#EAF6F2", label: palette.white },
+  muted: { stroke: "#9A9083", fill: palette.panelAlt, label: palette.muted },
 };
 
 let seed = 1000;
@@ -214,8 +221,8 @@ elements.push(
     strokeColor: palette.white,
     backgroundColor: "transparent",
     fillStyle: "solid",
-    text: "Heimdall — simplified architecture",
-    originalText: "Heimdall — simplified architecture",
+    text: "Heimdall — platform architecture",
+    originalText: "Heimdall — platform architecture",
     fontSize: 26,
     fontFamily: 2,
     textAlign: "left",
@@ -239,7 +246,7 @@ const esc = (value) =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="990" viewBox="0 0 900 990" role="img" aria-label="Heimdall simplified architecture">\n`;
 svg += `<rect width="900" height="990" fill="${palette.bg}"/>\n`;
-svg += `<text x="60" y="34" fill="${palette.white}" font-family="Sora, sans-serif" font-size="24" font-weight="600">Heimdall — simplified architecture</text>\n`;
+svg += `<text x="60" y="34" fill="${palette.white}" font-family="Sora, sans-serif" font-size="24" font-weight="600">Heimdall — platform architecture</text>\n`;
 for (const edge of edges) {
   const from = nodes.find((n) => n.id === edge.from);
   const to = nodes.find((n) => n.id === edge.to);

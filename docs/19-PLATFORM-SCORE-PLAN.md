@@ -1,6 +1,12 @@
 # 19 — Cache, security scans & observability (rubric closeout)
 
-> **Status:** planned. **Baseline:** `649699f` + plan 18.
+> **Status:** complete (2026-12-13). Evidence: `docs/CACHE-PROOF.md` (2 miss + 18 hit, 756 ms
+> invalidation), `docs/security/SCAN-REPORT.md` (0 blocking), `docs/OBSERVABILITY.md`
+> (`observe-check` 34 PASS, both alerts fired), `docs/PERF-PROOF.md` (k6 p95 272 ms).
+> **Baseline:** `649699f` + plan 18.
+>
+> **Historical planning snapshot.** The gaps in §0 were the state before the wave; see §5 and
+> `docs/RUBRIC-COVERAGE.md` for the resolved evidence (cache/security/observability/k6).
 > **Purpose:** turn the four weak rubric rows (cache, security, observability, legacy) into
 > verifiable artifacts, then run a rubric checker that fills remaining gaps.
 > **Read first:** `RUBRIC-COVERAGE.md`, `ARCHITECTURE.md` §4/§8, `docs/10-PHASED-EXECUTION-PLAN.md`.

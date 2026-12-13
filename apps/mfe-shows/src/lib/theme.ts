@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { border, color, font, radius, shadow } from "@resort/ui";
+import { color, font } from "@resort/ui";
 
 /**
  * Typography roles from docs/16. `packages/ui` publishes the scale as `type`,
@@ -64,20 +64,17 @@ export const theme = {
   blueWash: color.blueWash,
 } as const;
 
-/** Opaque flat card: hairline border, one soft shadow, no blur. */
+/** Flat surface fill: no border, no shadow; separation comes from spacing. */
 export const cardStyle: CSSProperties = {
-  border: border.hairline,
-  borderRadius: radius.card,
-  background: color.surface,
+  borderRadius: 10,
+  background: "transparent",
   padding: 14,
   color: color.ink900,
-  boxShadow: shadow.raised,
 };
 
-/** Raised row inside a card: flat `surface-2`, never a translucent wash. */
+/** Flat inset fill: `surface-2` only, no border and no radius box. */
 export const insetCardStyle: CSSProperties = {
-  border: border.hairline,
-  borderRadius: radius.soft,
+  borderRadius: 10,
   background: color.surface2,
   padding: 12,
   color: color.ink900,
@@ -88,18 +85,18 @@ export const accentHairline = `1px solid ${color.line}`;
 
 /** Flat panel without padding: the surround for a white QR card, chips. */
 export const panelSurface: CSSProperties = {
-  background: color.surface,
+  background: "transparent",
 };
 
 /**
- * Semantic alert on an opaque card with a single coloured edge. Replaces the
- * old tinted-glass gradients; the tone still reads from the edge and the icon.
+ * Semantic alert on a flat surface with a single coloured left edge. The
+ * hairline border comes from the Alert class; the tone reads from the edge.
  */
 export function noticeSurface(accent: string): CSSProperties {
   return {
-    background: color.surface,
-    borderColor: color.lineSoft,
-    boxShadow: `inset 3px 0 0 ${accent}`,
+    background: "transparent",
+    borderLeft: `3px solid ${accent}`,
+    boxShadow: "none",
   };
 }
 

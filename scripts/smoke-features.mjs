@@ -93,19 +93,19 @@ async function main() {
 
   const topUpKey = `feature-topup-${stamp}`;
   const topUp = await post(
-    `mutation { topUp(amountCents: 5000) { cashBalanceCents amountCents } }`,
+    `mutation { topUp(amountCents: 20000) { cashBalanceCents amountCents } }`,
     {},
     guestCookie,
     topUpKey,
   );
-  assert("stored-value top-up credits cash", topUp.data?.topUp?.cashBalanceCents === 5000);
+  assert("stored-value top-up credits cash", topUp.data?.topUp?.cashBalanceCents === 20000);
   const topUpReplay = await post(
-    `mutation { topUp(amountCents: 5000) { cashBalanceCents } }`,
+    `mutation { topUp(amountCents: 20000) { cashBalanceCents } }`,
     {},
     guestCookie,
     topUpKey,
   );
-  assert("top-up replays without double-crediting", topUpReplay.data?.topUp?.cashBalanceCents === 5000);
+  assert("top-up replays without double-crediting", topUpReplay.data?.topUp?.cashBalanceCents === 20000);
 
   await post(`mutation { setLimits(dailyCapCents: 0) { dailyCapCents } }`, {}, guestCookie);
   const blockedTopUp = await post(
@@ -132,6 +132,201 @@ async function main() {
   const marina = props.data?.properties?.find((entry) => entry.slug === "marina-bay");
   const riverbend = props.data?.properties?.find((entry) => entry.slug === "riverbend");
   assert("seeded properties resolve", Boolean(marina?.id && riverbend?.id));
+
+  // Configurable tier ladder: the group admin manages it; property admins and guests cannot.
+  const TIER_FIELDS = `id name minTierCredits memberCount`;
+  const tierDefaults = await post(
+    `query { loyaltyTiers { ${TIER_FIELDS} } }`,
+    {},
+    group.cookie,
+  );
+  assert(
+    "tier ladder starts with the four defaults",
+    (tierDefaults.data?.loyaltyTiers ?? []).length === 4,
+    `${(tierDefaults.data?.loyaltyTiers ?? []).length} tiers`,
+  );
+
+  const createTier = await post(
+    `mutation CreateTier($name:String!,$min:Int!) {
+      createLoyaltyTier(name:$name, minTierCredits:$min) { ${TIER_FIELDS} }
+    }`,
+    { name: "Diamond", min: 150_000 },
+    group.cookie,
+  );
+  const customTier = createTier.data?.createLoyaltyTier;
+  assert(
+    "group admin adds a tier",
+    customTier?.name === "DIAMOND" && customTier?.minTierCredits === 150_000,
+    createTier.code ?? customTier?.name ?? "",
+  );
+
+  const duplicateTier = await post(
+    `mutation CreateTier($name:String!,$min:Int!) {
+      createLoyaltyTier(name:$name, minTierCredits:$min) { id }
+    }`,
+    { name: "Gold2", min: 25_000 },
+    group.cookie,
+  );
+  assert("duplicate tier threshold is rejected", duplicateTier.code === "invalid_state", duplicateTier.code);
+
+  const updateTier = await post(
+    `mutation UpdateTier($id:ID!,$name:String,$min:Int) {
+      updateLoyaltyTier(tierId:$id, name:$name, minTierCredits:$min) { ${TIER_FIELDS} }
+    }`,
+    { id: customTier?.id, name: "Obsidian", min: 150_000 },
+    padmin.cookie,
+  );
+  assert(
+    "property admin renames a tier",
+    updateTier.data?.updateLoyaltyTier?.name === "OBSIDIAN",
+    updateTier.code ?? "",
+  );
+
+  const lowestTier = (tierDefaults.data?.loyaltyTiers ?? []).find((tier) => tier.minTierCredits === 0);
+  const deleteLowest = await post(
+    `mutation($id:ID!) { deleteLoyaltyTier(tierId:$id) }`,
+    { id: lowestTier?.id },
+    group.cookie,
+  );
+  assert("the starting tier cannot be deleted", deleteLowest.code === "invalid_state", deleteLowest.code);
+
+  const deleteTier = await post(
+    `mutation($id:ID!) { deleteLoyaltyTier(tierId:$id) }`,
+    { id: customTier?.id },
+    group.cookie,
+  );
+  assert("group admin removes a tier", deleteTier.data?.deleteLoyaltyTier === true, deleteTier.code ?? "");
+
+  const guestTierWrite = await post(
+    `mutation CreateTier($name:String!,$min:Int!) {
+      createLoyaltyTier(name:$name, minTierCredits:$min) { id }
+    }`,
+    { name: "GuestTier", min: 300_000 },
+    guestCookie,
+  );
+  assert("guests cannot edit the tier ladder", guestTierWrite.code === "forbidden", guestTierWrite.code);
+
+  // Cash spend simulator debits stored value and is idempotent.
+  const spendKey = `feature-spend-${stamp}`;
+  const spend = await post(
+    `mutation Spend($amount:Int!) { simulateSpend(amountCents:$amount) { spentTodayCents locked } }`,
+    { amount: 1_000 },
+    guestCookie,
+    spendKey,
+  );
+  assert(
+    "spend simulator records the cap spend",
+    spend.data?.simulateSpend?.spentTodayCents === 1_000,
+    spend.code ?? "",
+  );
+  const spendReplay = await post(
+    `mutation Spend($amount:Int!) { simulateSpend(amountCents:$amount) { spentTodayCents locked } }`,
+    { amount: 1_000 },
+    guestCookie,
+    spendKey,
+  );
+  assert(
+    "spend replay does not double-count",
+    spendReplay.data?.simulateSpend?.spentTodayCents === 1_000,
+    spendReplay.code ?? "",
+  );
+  const walletAfterSpend = await post(
+    `query { wallet { cashBalanceCents tier } }`,
+    {},
+    guestCookie,
+  );
+  assert(
+    "spend debits the cash balance",
+    walletAfterSpend.data?.wallet?.cashBalanceCents === 19_000,
+    `₹${(walletAfterSpend.data?.wallet?.cashBalanceCents ?? 0) / 100}`,
+  );
+
+  const forecast = await post(
+    `query { playForecast {
+      spendRateCentsPerHour rateWindowMinutes minutesToCap additionalPointsAtCap
+      projectedPoints projectedTier currentTier nextTier pointsToNextTier
+      averageVisitPoints estimatedVisitsToNextTier
+    } }`,
+    {},
+    guestCookie,
+  );
+  const pace = forecast.data?.playForecast;
+  assert(
+    "forecast projects the cap and points from the last hour",
+    pace?.spendRateCentsPerHour === 1_000 &&
+      pace?.minutesToCap === 2_940 &&
+      pace?.additionalPointsAtCap === 490 &&
+      pace?.pointsToNextTier === 25_000,
+    `${pace?.spendRateCentsPerHour ?? "?"}¢/h · ${pace?.minutesToCap ?? "?"}m · +${pace?.additionalPointsAtCap ?? "?"} pts`,
+  );
+
+  const brokeSpend = await post(
+    `mutation { simulateSpend(amountCents: 500000) { spentTodayCents } }`,
+    {},
+    guestCookie,
+    `feature-spend-broke-${stamp}`,
+  );
+  assert("spend above the cash balance is typed", brokeSpend.code === "insufficient_funds", brokeSpend.code);
+
+  await post(`mutation { setLimits(dailyCapCents: 5000) { dailyCapCents } }`, {}, guestCookie);
+  const lockSpend = await post(
+    `mutation { simulateSpend(amountCents: 4000) { spentTodayCents locked } }`,
+    {},
+    guestCookie,
+    `feature-spend-lock-${stamp}`,
+  );
+  assert(
+    "reaching the cap sets the server lock",
+    lockSpend.data?.simulateSpend?.locked === true,
+    lockSpend.code ?? "",
+  );
+
+  const lockedForecast = await post(
+    `query { playForecast { minutesToCap projectedCapAt additionalPointsAtCap } }`,
+    {},
+    guestCookie,
+  );
+  assert(
+    "forecast reports a reached cap as zero minutes",
+    lockedForecast.data?.playForecast?.minutesToCap === 0 &&
+      lockedForecast.data?.playForecast?.additionalPointsAtCap === 0,
+    lockedForecast.code ?? "",
+  );
+
+  const guestLocks = await post(`query { memberLocks { accountId } }`, {}, guestCookie);
+  assert("guests cannot list member locks", guestLocks.code === "forbidden", guestLocks.code);
+
+  const lockedList = await post(
+    `query { memberLocks { accountId displayName email locked spentTodayCents } }`,
+    {},
+    staff.cookie,
+  );
+  const lockedGuest = (lockedList.data?.memberLocks ?? []).find(
+    (member) => member.accountId === signup.data?.signUp?.id,
+  );
+  assert("staff sees the locked member", lockedGuest?.accountId === signup.data?.signUp?.id, lockedList.code ?? "");
+
+  const unlock = await post(
+    `mutation($id:ID!) { unlockMember(accountId:$id) { locked spentTodayCents } }`,
+    { id: signup.data?.signUp?.id },
+    staff.cookie,
+  );
+  assert(
+    "staff unlocks the member",
+    unlock.data?.unlockMember?.locked === false && unlock.data?.unlockMember?.spentTodayCents === 0,
+    unlock.code ?? "",
+  );
+  const clearedLimits = await post(
+    `query { limits { locked spentTodayCents } }`,
+    {},
+    guestCookie,
+  );
+  assert(
+    "unlock clears the guest lock and today's spend",
+    clearedLimits.data?.limits?.locked === false && clearedLimits.data?.limits?.spentTodayCents === 0,
+    clearedLimits.code ?? "",
+  );
+  await post(`mutation { setLimits(dailyCapCents: 50000) { dailyCapCents } }`, {}, guestCookie);
 
   const createdStaff = await post(
     `mutation Create($email:String!,$password:String!,$name:String!,$role:AccountRole!,$propertyId:ID!) {
@@ -330,7 +525,8 @@ async function main() {
   );
   assert("capacity 0 is rejected", badCapacity.code === "invalid_state", badCapacity.code);
 
-  // End to end: the signup guest books the new venue and staff checks in.
+  // End to end: the signup guest books the new venue (cash debit), cancels
+  // (refund), rebooks and staff checks the pass in.
   const booking = await post(
     `mutation($showId:ID!) { bookShow(showId:$showId, seats:1) { reservation { id passToken } earn { totalPoints } } }`,
     { showId: venue.id },
@@ -340,15 +536,146 @@ async function main() {
   const reservation = booking.data?.bookShow?.reservation;
   assert("signup guest books the new venue", Boolean(reservation?.passToken), booking.code ?? "");
 
+  const walletAfterBooking = await post(
+    `query { wallet { cashBalanceCents } }`,
+    {},
+    guestCookie,
+  );
+  assert(
+    "booking debits the cash balance",
+    walletAfterBooking.data?.wallet?.cashBalanceCents === 6_000,
+    `₹${(walletAfterBooking.data?.wallet?.cashBalanceCents ?? 0) / 100}`,
+  );
+
+  const cancel = await post(
+    `mutation($id:ID!) { cancelReservation(id:$id) { id status } }`,
+    { id: reservation.id },
+    guestCookie,
+  );
+  assert("guest cancels the booking", cancel.data?.cancelReservation?.status === "CANCELLED", cancel.code ?? "");
+  const walletAfterCancel = await post(
+    `query { wallet { cashBalanceCents } }`,
+    {},
+    guestCookie,
+  );
+  assert(
+    "cancellation refunds the cash balance",
+    walletAfterCancel.data?.wallet?.cashBalanceCents === 15_000,
+    `₹${(walletAfterCancel.data?.wallet?.cashBalanceCents ?? 0) / 100}`,
+  );
+
+  const rebooking = await post(
+    `mutation($showId:ID!) { bookShow(showId:$showId, seats:1) { reservation { id passToken } earn { totalPoints } } }`,
+    { showId: venue.id },
+    guestCookie,
+    `feature-booking-again-${stamp}`,
+  );
+  const rebooked = rebooking.data?.bookShow?.reservation;
+  assert("guest rebooks after the refund", Boolean(rebooked?.passToken), rebooking.code ?? "");
+
   const checkIn = await post(
     `mutation($id:ID!,$passToken:String) { checkInReservation(id:$id, passToken:$passToken) { credited alreadyCheckedIn } }`,
-    { id: reservation.id, passToken: reservation.passToken },
+    { id: rebooked.id, passToken: rebooked.passToken },
     staff.cookie,
   );
   assert(
     "staff checks the new venue pass in",
     (checkIn.data?.checkInReservation?.credited ?? 0) > 0,
     `${checkIn.data?.checkInReservation?.credited ?? 0} pts`,
+  );
+
+  // Perk voucher: redeem Dining Credit, expose the signed hp1 token, validate
+  // it once as staff, replay, and confirm the guest sees the used voucher.
+  const perkGuest = await login("guest@demo.resort");
+  const perks = await post(
+    `query { perks { id name pointCost } }`,
+    {},
+    perkGuest.cookie,
+  );
+  const dining = (perks.data?.perks ?? []).find((perk) => perk.name === "Dining Credit");
+  assert("seeded Dining Credit perk resolves", Boolean(dining?.id), dining?.name ?? perks.code ?? "");
+
+  const redeemed = await post(
+    `mutation($id:ID!) {
+      redeemPerk(perkId:$id) {
+        pointsSpent
+        wallet { points }
+        voucher { id token expiresAt status perkName }
+      }
+    }`,
+    { id: dining?.id },
+    perkGuest.cookie,
+    `feature-perk-${stamp}`,
+  );
+  const voucher = redeemed.data?.redeemPerk?.voucher;
+  assert(
+    "redeeming Dining Credit issues an hp1 voucher",
+    typeof voucher?.token === "string" && voucher.token.startsWith("hp1:"),
+    `${redeemed.data?.redeemPerk?.pointsSpent ?? "?"} pts`,
+  );
+
+  const vouchers = await post(
+    `query { perkVouchers { id perkName status token expiresAt } }`,
+    {},
+    perkGuest.cookie,
+  );
+  assert(
+    "the guest sees the voucher under Passes data",
+    (vouchers.data?.perkVouchers ?? []).some((entry) => entry.id === voucher?.id),
+  );
+
+  const validate = await post(
+    `mutation($token:String!) {
+      redeemPerkVoucher(token:$token) {
+        alreadyRedeemed
+        voucher { id status perkName memberName redeemedAt }
+      }
+    }`,
+    { token: voucher?.token },
+    staff.cookie,
+  );
+  assert(
+    "staff validates the voucher once",
+    validate.data?.redeemPerkVoucher?.alreadyRedeemed === false &&
+      validate.data?.redeemPerkVoucher?.voucher?.status === "REDEEMED",
+    validate.code ?? "",
+  );
+
+  const validateReplay = await post(
+    `mutation($token:String!) { redeemPerkVoucher(token:$token) { alreadyRedeemed } }`,
+    { token: voucher?.token },
+    staff.cookie,
+  );
+  assert(
+    "a voucher replay reports already used",
+    validateReplay.data?.redeemPerkVoucher?.alreadyRedeemed === true,
+    validateReplay.code ?? "",
+  );
+
+  const guestValidate = await post(
+    `mutation($token:String!) { redeemPerkVoucher(token:$token) { alreadyRedeemed } }`,
+    { token: voucher?.token },
+    perkGuest.cookie,
+  );
+  assert("guests cannot validate vouchers", guestValidate.code === "forbidden", guestValidate.code);
+
+  const tampered = await post(
+    `mutation($token:String!) { redeemPerkVoucher(token:$token) { alreadyRedeemed } }`,
+    { token: `${voucher?.token ?? "hp1:0:0:00"}0` },
+    staff.cookie,
+  );
+  assert("a tampered voucher is rejected", tampered.code === "perk_invalid", tampered.code);
+
+  const usedVoucher = await post(
+    `query { perkVouchers { id status } }`,
+    {},
+    perkGuest.cookie,
+  );
+  assert(
+    "the guest sees the voucher as used",
+    (usedVoucher.data?.perkVouchers ?? []).some(
+      (entry) => entry.id === voucher?.id && entry.status === "REDEEMED",
+    ),
   );
 
   console.log(`\n  ${passed} checks passed, ${failures.length} failed`);

@@ -48,10 +48,13 @@ const INVALIDATED_ROOTS: ReadonlySet<string> = new Set([
   "groupdashboard",
   "auditlogs",
   "propertyreservations",
+  "tiers",
+  "memberlocks",
+  "perkvouchers",
 ]);
 
 /** Prefixes whose payload carries the owning account; everything else is global. */
-const PERSONAL_EVENT_PREFIXES: readonly string[] = ["wallet.", "reservation.", "limit."];
+const PERSONAL_EVENT_PREFIXES: readonly string[] = ["wallet.", "reservation.", "limit.", "perk."];
 
 const EVENT_LABELS: Readonly<Record<string, string>> = {
   "wallet.credited": "Points credited",
@@ -70,12 +73,18 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "show.updated": "Venue updated",
   "show.deleted": "Venue removed",
   "wallet.topup": "Wallet topped up",
+  "wallet.spent": "Stored value spent",
+  "wallet.refunded": "Stored value refunded",
+  "limit.unlocked": "Play limit unlocked",
+  "tier.config_updated": "Tier program updated",
   "account.created": "New member joined",
   "account.updated": "Team member updated",
   "account.status_changed": "Team access changed",
   "account.deleted": "Team member removed",
   "account.password_changed": "Password changed",
   "account.profile_updated": "Profile updated",
+  "perk.voucher_issued": "Perk voucher issued",
+  "perk.voucher_redeemed": "Perk voucher redeemed",
 };
 
 declare global {
@@ -153,6 +162,8 @@ export function describeEvent(event: EventEnvelope): { label: string; detail?: s
     }
     case "limit.locked":
       return { label, detail: "Daily cap reached — top-ups are locked." };
+    case "limit.unlocked":
+      return { label, detail: "Support cleared the lock and today's spend." };
     case "property.occupancy_changed": {
       const occupancy = numericField(event.payload, "occupancyPct");
       return {

@@ -59,6 +59,8 @@ beforeAll(async () => {
     points: 5_000,
     tierCredits: 30_000,
     tier: "GOLD",
+    // Bookings debit stored value; seed enough for the four reservations below.
+    cashBalanceCents: 100_000,
   });
 
   const validFrom = new Date("2026-01-01T00:00:00Z");
@@ -194,6 +196,34 @@ describe("booking + earn commit", () => {
 
     const [after] = await db.select().from(schema.shows).where(eq(schema.shows.id, showId));
     expect(after?.remaining).toBe((before?.remaining ?? 0) + 1);
+  });
+
+  it("does not refund stored value for a reservation that never debited cash", async () => {
+    const before = await getWallet(db, accountId);
+    const [legacy] = await db
+      .insert(schema.reservations)
+      .values({
+        accountId,
+        propertyId,
+        showId,
+        status: "CONFIRMED",
+        seats: 1,
+        amountCents: 12_000,
+      })
+      .returning();
+    if (!legacy) throw new Error("legacy reservation insert failed");
+
+    const { reservation: cancelled } = await cancelReservation(db, legacy.id);
+    expect(cancelled?.status).toBe("CANCELLED");
+
+    const after = await getWallet(db, accountId);
+    expect(after?.cashBalanceCents).toBe(before?.cashBalanceCents);
+
+    const entries = await db
+      .select()
+      .from(schema.walletCashEntries)
+      .where(eq(schema.walletCashEntries.refId, legacy.id));
+    expect(entries).toHaveLength(0);
   });
 });
 

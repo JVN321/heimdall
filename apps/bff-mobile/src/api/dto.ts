@@ -7,7 +7,7 @@ import type { PropertyReservation, PropertyWithRates } from "@resort/core";
  * OpenAPI schemas describe exactly what the client receives.
  */
 
-const TIER_ORDER: readonly Tier[] = ["SILVER", "GOLD", "PLATINUM", "CHAIRMAN"];
+const TIER_ORDER: readonly string[] = ["SILVER", "GOLD", "PLATINUM", "CHAIRMAN"];
 
 export type WalletLike = {
   points: number;
@@ -18,15 +18,19 @@ export type WalletLike = {
 };
 
 export function toWalletDto(wallet: WalletLike) {
+  // Tier names are group-configurable now; the static ladder only previews
+  // progress for the seeded names. A custom name gets no invented next rung.
   const index = TIER_ORDER.indexOf(wallet.tier);
-  const currentThreshold = TIER_THRESHOLDS[wallet.tier];
+  const known = index >= 0;
+  const currentThreshold = known ? (TIER_THRESHOLDS[wallet.tier] ?? 0) : 0;
   const nextTier =
-    index >= 0 && index < TIER_ORDER.length - 1 ? (TIER_ORDER[index + 1] ?? null) : null;
-  const nextThreshold = nextTier ? TIER_THRESHOLDS[nextTier] : null;
+    known && index < TIER_ORDER.length - 1 ? (TIER_ORDER[index + 1] ?? null) : null;
+  const nextThreshold = nextTier === null ? null : (TIER_THRESHOLDS[nextTier] ?? null);
 
   const span = nextThreshold === null ? 0 : nextThreshold - currentThreshold;
-  const progressBps =
-    nextThreshold === null
+  const progressBps = !known
+    ? 0
+    : nextThreshold === null || span <= 0
       ? 10_000
       : Math.max(
           0,

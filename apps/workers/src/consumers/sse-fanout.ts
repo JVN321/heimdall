@@ -72,6 +72,8 @@ export async function startSseFanout(): Promise<ConsumerHandle> {
       "domain.cage.v1",
       "domain.show.v1",
       "domain.property.v1",
+      "domain.tier.v1",
+      "domain.perk.v1",
     ],
     handler: async (event) => {
       const frame = `id: ${event.eventId}\ndata: ${JSON.stringify({

@@ -86,9 +86,13 @@ flowchart LR
     W_SSE -. "OTLP" .-> LGTM
 ```
 
-> **Simplified editable diagram:** [`docs/diagrams/heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw)
-> (rendered preview: [`heimdall-architecture.svg`](./docs/diagrams/heimdall-architecture.svg)).
-> Regenerate with `node scripts/gen-architecture-diagram.mjs`.
+> **Diagram sources (Mermaid is canonical):**
+> [`docs/diagrams/heimdall-architecture.mmd`](./docs/diagrams/heimdall-architecture.mmd) — logical platform;
+> [`docs/diagrams/runtime-topology.mmd`](./docs/diagrams/runtime-topology.mmd) — local Docker + host-process runtime.
+> Open the `.mmd` files in mermaid.live or the Mermaid VS Code extension and lay them out there.
+> The older [`heimdall-architecture.svg`](./docs/diagrams/heimdall-architecture.svg) and
+> [`heimdall-architecture.excalidraw`](./docs/diagrams/heimdall-architecture.excalidraw) are historical renders
+> (`node scripts/gen-architecture-diagram.mjs` still regenerates them, but they are not the source of truth).
 
 ---
 
@@ -221,29 +225,30 @@ flowchart LR
 
 | # | Technical Area | Currently Using | Skipped / Cut (and Why) |
 |---|---|---|---|
-| **1** | **Cross-Platform Front End** | **React 19 + TypeScript + PWA** (Service Worker, WebAuthn Passkeys, `getUserMedia` QR) + **Capacitor** (Android APK + native biometric & QR plugins) | **Expo + Re.Pack 5** (slow Hermes/MF2 native debugging under 24h), **Tauri v2** (Rust NDK & CSP friction), **Flutter** (breaks React MF2), **NativeWind / Tamagui** (plugin build risk) |
+| **1** | **Cross-Platform Front End** | **React 19 + TypeScript + PWA** (Service Worker, WebAuthn Passkeys, `getUserMedia` QR) + **Capacitor 9** (verified Android APK + generated iOS Xcode target; native biometric & QR plugins) | **Expo + Re.Pack 5** (slow Hermes/MF2 native debugging under 24h), **Tauri v2** (Rust NDK & CSP friction), **Flutter** (breaks React MF2), **NativeWind / Tamagui** (plugin build risk) |
 | **2** | **MFE & BFF Architecture** | **Rspack 2 + Module Federation 2.0** (`web-shell` + 3 role-aware remotes: `mfe-loyalty`, `mfe-shows`, `mfe-limits`) + **2 thin Hono 4 BFFs** (`bff-web`, `bff-mobile`) over `packages/core` | **Separate Admin & Staff MFEs** (5–6 dev servers unneeded; role-aware domain MFEs), **Vite MF / Next.js multi-zone / iframes**, **NestJS** (too heavy for 24h), **Single BFF** (2 thin BFFs over shared `packages/core` wins full points) |
 | **3** | **BFF API Protocol** | **`bff-web`:** GraphQL **Yoga 5 + Pothos + DataLoader + Persisted Queries** + SSE `/events` · **`bff-mobile`:** **REST + Zod + OpenAPI 3.1 + Scalar `/docs`** | **tRPC** (weak rubric optics), **Apollo Federation / Hasura** (overkill), **Duplicating all Admin CRUD in REST** (`bff-mobile` exposes mobile/staff subset only) |
-| **4** | **Caching Mechanism** | **Valkey 9** (tag-evicted by CDC, versioned keys, singleflight, hit/miss counters) + **TanStack Query v5** + **HTTP `ETag`/`Cache-Control`** + Offline QR cache | **Redis 8** (licensing noise; Valkey is drop-in), **In-process LRU Map** (fails rubric & cross-process eviction), **Cloudflare KV only** |
-| **5** | **Polyglot Persistence** | **PostgreSQL 18** (`wal_level=logical`, Drizzle ORM) + **Local Docker MongoDB 8 (`rs0`)** (native Mongo driver + Zod) | **Live MongoDB Atlas** (venue Wi-Fi/latency risk; kept for Slide #9), **Couchbase / DynamoDB / ScyllaDB** (high ops cost), **Postgres JSONB only** (not polyglot) |
-| **6** | **Event Streaming & CDC** | **Postgres Transactional Outbox** + **Debezium (`pgoutput` + EventRouter)** + **Redpanda + Console** + KafkaJS workers (`valkey-invalidator`, `mongo-projector`, `sse-fanout`, `legacy-settler`) + DLQ | **Kafka KRaft + ZooKeeper** (heavy JVM/RAM), **RabbitMQ / NATS** (weaker CDC/log story), **Google Pub/Sub** (cloud-only/Wi-Fi risk), **Direct BFF-to-Kafka send** (dual-write bug) |
-| **7** | **Code Review & Security Scans** | **CodeRabbit** (`.coderabbit.yaml`) + GitHub Actions (**Semgrep** + custom rule, **Gitleaks**, **Trivy**, **zizmor**, **`dependency-cruiser`**, ESLint, `tsc`, Vitest) + optional **OWASP ZAP** | **CodeQL on every PR** (slow CI feedback; Semgrep covers fast SAST), **Snyk / SonarCloud** (SaaS limits), **Dependabot only** (not code review) |
-| **8** | **Observability & Alerting** | **OpenTelemetry JS** (`--import`, W3C `traceparent` across outbox/Redpanda) + **`pino`** JSON logs → **`grafana/otel-lgtm`** (Grafana + Tempo + Loki + Prometheus + Alerts) + **Sentry** RUM | **SigNoz local cluster** (ClickHouse + Zookeeper eats ~2.5–3 GB RAM on 15 GiB host), **Grafana Cloud / Better Stack** (deferred for offline safety; 1-env-var swap) |
-| **9** | **Deployment & Scaling Strategy** | **AWS Target Deck:** Route 53 + CloudFront/WAF/S3 + **EKS + HPA + KEDA + Karpenter** + Aurora PG Global + MongoDB Atlas + ElastiCache Valkey + Redpanda (`RF=3`) + **local `k6` load test evidence** | **Local `k3d` + Karpenter cluster** (too much local k8s setup time; `k6` against Docker Compose gives real `p95` evidence for Slide #9) |
+| **4** | **Caching Mechanism** | **Valkey 9 read-through** (6 catalogue/analytics surfaces, `v1:` keys, 30/20 s TTLs, singleflight, fail-open, `{cache:hit|miss}` logs, CDC UNLINK) + **TanStack Query v5** + **HTTP `ETag`/`Cache-Control`** + Offline QR cache | **Redis 8** (licensing noise; Valkey is drop-in), **In-process LRU Map** (fails rubric & cross-process eviction), **Cloudflare KV only** |
+| **5** | **Polyglot Persistence** | **PostgreSQL 18** (`wal_level=logical`, Drizzle ORM) + **Local Docker MongoDB 8 (`rs0`)** (native Mongo driver + Zod; `resort_event_logs` audit/analytics projection) | **Live MongoDB Atlas** (venue Wi-Fi/latency risk; kept for Slide #9), **Couchbase / DynamoDB / ScyllaDB** (high ops cost), **Postgres JSONB only** (not polyglot) |
+| **6** | **Event Streaming & CDC** | **Postgres Transactional Outbox** + **Debezium (`pgoutput` + EventRouter)** + **Redpanda + Console** + KafkaJS workers (`valkey-invalidator`, `mongo-projector`, `sse-fanout`, `legacy-settler`, `metrics`) + DLQ | **Kafka KRaft + ZooKeeper** (heavy JVM/RAM), **RabbitMQ / NATS** (weaker CDC/log story), **Google Pub/Sub** (cloud-only/Wi-Fi risk), **Direct BFF-to-Kafka send** (dual-write bug) |
+| **7** | **Code Review & Security Scans** | **CodeRabbit** (`.coderabbit.yaml`) + GitHub Actions (**Semgrep** + 10 repo rules, **Gitleaks**, **Trivy**, **zizmor**, **CodeQL**, **`dependency-cruiser`**, ESLint, `tsc`, Vitest) + local blocked branch | **OWASP ZAP** (optional DAST not run), **Snyk / SonarCloud** (SaaS limits), **Dependabot only** (not code review) |
+| **8** | **Observability & Alerting** | **OpenTelemetry JS** (OTLP traces/metrics, W3C `traceparent` in outbox/Kafka) + **`pino`** JSON logs → **`grafana/otel-lgtm`** (Grafana + Tempo + Loki + Prometheus + 2 alerts) | **Sentry RUM** (not installed), **SigNoz local cluster** (ClickHouse + Zookeeper eats ~2.5–3 GB RAM on 15 GiB host), **Grafana Cloud / Better Stack** (deferred) |
+| **9** | **Deployment & Scaling Strategy** | **AWS Target Deck:** Route 53 + CloudFront/WAF/S3 + **EKS + HPA + KEDA + Karpenter** + Aurora PG Global + MongoDB Atlas + ElastiCache Valkey + Redpanda (`RF=3`) + **local k6 smoke (p95 272 ms)** | **Local `k3d` + Karpenter cluster** (too much local k8s setup time; the k6 smoke proves the read path, not HPA sizing) |
 
 ---
 
 ## 4. Detailed Stack & Design Decisions
 
 ### #1 Cross-Platform Front End
-* **Frameworks:** **React 19** + **TypeScript** + **PWA** (Web Manifest + Service Worker) + **Capacitor** (Android native wrapper, extensible to iOS).
+* **Frameworks:** **React 19** + **TypeScript** + **PWA** (Web Manifest + Service Worker) + **Capacitor 9** — one shared shell/remote bundle on **Web/PWA**, **Android (APK, verified)** and **iOS (Xcode target generated, not compiled on this Linux host)**.
 * **Capabilities:**
-  * **Fingerprint / Biometric Auth:** WebAuthn Passkeys (`navigator.credentials`) on Web/PWA; native Capacitor Biometric plugin on Mobile.
+  * **Fingerprint / Biometric Auth:** native Capacitor `BiometricBridge` step-up on Mobile (APK only); the web/PWA build shows no prompt and performs the write directly — the old WebAuthn `navigator.credentials.create()` gesture was removed (client-generated challenge, never verified server-side, and it registered a new discoverable passkey per click).
   * **Camera QR Scanning:** `getUserMedia` + `jsQR` / `@zxing/browser` on Web; native Capacitor Barcode Scanner plugin on Mobile.
   * **QR encode:** `qrcode-generator` (MIT, byte-mode model-2 symbol, EC level M) renders the signed `hd1:` pass.
   * **QR decode:** `jsqr` (MIT) reads a captured still in the browser, the Capacitor WebView and the pass tests.
   * **Offline Resilience:** Service Worker + TanStack Query persistence / Capacitor local storage keeps issued Digital QR Passes accessible in dead-zone casino basements.
-* **Why:** Lets us build **Web-first** cleanly, then wrap the exact same MF2 build into a real installable Android app in ~45 minutes with zero UI rewrite.
+* **Why:** Lets us build **Web-first** cleanly, then wrap the exact same MF2 build into a real installable Android app in ~45 minutes with zero UI rewrite. The iOS target reuses the same `www/` bundle; `cap:sync:ios` is verified on Linux, while `xcodebuild`/simulator run remain macOS-only.
+* **As built:** `apps/mobile-capacitor/ios` is a Capacitor 9 SPM Xcode project (iOS 16, bundle `com.resort.rewards`, display name Heimdall); `pnpm --filter @resort/mobile cap:sync:ios` copies the shell + three remotes. `docs/IOS.md` records the exact unverified steps. Do not claim three compiled native builds — say **web/PWA + Android verified, iOS target generated**.
 
 ### #2 Micro Frontends (MFE) & BFF Architecture
 * **MFE Runtime:** **Rspack 2** + **`@module-federation/enhanced` (MF 2.0)**.
@@ -252,7 +257,7 @@ flowchart LR
   * `apps/mfe-shows` (`:3002`): Shows, dining & cabanas, booking **with earn preview + boost badge**, offline QR pass, plus `STAFF` Desk QR Camera Check-In + Arrivals Roster and Staff Events host/edit workspace.
   * `apps/mfe-limits` (`:3003`): Daily spend cap, session timer, stored-value wallet top-up, self-lock + compliance force-lock.
   * **Strict rules:** Remotes never import each other (enforced by `dependency-cruiser`); `react`, `react-dom`, and `@tanstack/react-query` are MF2 singletons. For offline Capacitor APKs, remote `dist/` bundles copy cleanly under `web-shell/dist/remotes/*`.
-  * **Surface layer:** flat obsidian (`#08080A`), near-opaque surfaces, orange (`#F97316`) accents and a **CSS-only ambient gradient** (no WebGL/canvas) + standardized **shadcn/ui-style** primitives (`cn` + `cva` + semantic CSS custom properties) in `@resort/ui`, with a custom accessible dropdown and skeletons (`docs/18-UI-IOS-INDIA-LEGACY-PLAN.md`, `docs/adr/0002-shadcn-and-reactbits-ui.md`). Frontend QR deps: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView).
+  * **Surface layer:** Vice Noir night-abyss surfaces (`#0C0D1B`/`#171830`), cream ink (`#FFF1DC`), one coral accent (`#F76685`) and a six-stop sunset ramp reserved for brand moments, on a **CSS-only ambient haze** (no WebGL/canvas). Content surfaces are flat (no card borders/shadows); overlays are the only raised surface; standardized **shadcn/ui-style** primitives (`cn` + `cva` + semantic CSS custom properties) in `@resort/ui`, with a custom accessible dropdown and skeletons (`docs/18-UI-IOS-INDIA-LEGACY-PLAN.md`, `docs/adr/0002-shadcn-and-reactbits-ui.md`). Frontend QR deps: **`qrcode-generator` 2.0.4** (model-2 QR, byte mode, EC M) and **`jsqr` 1.4.0** (still-frame decode in the WebView).
 * **BFF Tier (`Hono 4` on Node 26):**
   * **Two thin client-tailored BFFs** over one shared domain package (`packages/core`) so zero business logic is duplicated:
     * `apps/bff-web` (`:4001`): Cookie (`HttpOnly; SameSite=Lax`) + Bearer token auth, GraphQL aggregation (incl. property/group analytics, property CRUD, team delete, audit logs), SSE `/events`.
@@ -266,31 +271,31 @@ flowchart LR
 * **Contract discipline:** Consistent `{ error: { code, message, details } }` shape and atomic `Idempotency-Key` enforcement on every mutation.
 
 ### #4 Caching Mechanism
-Three coordinated tiers:
-1. **Distributed Cache — `Valkey 9` (Redis-compatible BSD fork):**
-   * `wallet:{accountId}:v{ver}`, `shows:list:v{ver}`, `show:{id}:v{ver}`, `limits:{accountId}:v{ver}` (60s/30s + jitter)
-   * `session:{tokenHash}`, `acct:status:{accountId}` (15m sliding — evicted via CDC so suspended users lose access in `< 500 ms`)
-   * `legacy:cage:{cageMemberId}` (120s — shields slow Java/SOAP mainframe and provides fallback on timeout)
-   * `prefs:{accountId}` (5m — speeds up Staff QR check-in)
-   * `gql:pq:{sha256}` (persisted GraphQL query cache) + live `metrics:cache:hits` / `misses` counters.
-   * **Safeguards:** Tag-based CDC invalidation (`SADD tag:...`), versioned keys (`:v{ver}`), and in-process singleflight stampede locking.
-   * **As built (2026-12-13, lane C1):** read-through cache in `packages/core/src/cache` + `apps/bff-web/src/graphql/cache.ts` — `v1:properties:group:<groupId>:{live|all}`, `v1:shows:<propertyId>`, `v1:perks:<propertyId|global>`, `v1:earn:<propertyId>:<category>:<amountCents>:<tier>` (30 s) and `v1:analytics:{property|group}:<id>` (20 s); fail-open on Valkey errors, JSON values, `{cache:"hit"|"miss",key,ms}` logs. Evidence: `docs/CACHE-PROOF.md`.
-2. **HTTP / Edge:** `ETag` + `If-None-Match` (`304`) on mobile REST; `immutable` hashed MFE chunks vs. `no-cache` `remoteEntry.js`.
+Three coordinated tiers, with the server tier now **actually read-through**:
+1. **Distributed Cache — `Valkey 9` read-through (`packages/core/src/cache` + `apps/bff-web/src/graphql/cache.ts`):**
+   * `v1:properties:group:<groupId>:{live|all}` (30 s), `v1:shows:<propertyId>` (30 s), `v1:perks:<propertyId|global>` (30 s), `v1:earn:<propertyId>:<category>:<amountCents>:<tier>` (30 s).
+   * `v1:analytics:property:<propertyId>` (20 s), `v1:analytics:group:<groupId>` (20 s).
+   * **Safeguards:** fail-open (a dead Valkey is a miss, never a 5xx), in-process singleflight, JSON values, versioned keys, `{cache:"hit"|"miss",key,ms}` logs, `CACHE_ENABLED` (off under tests unless explicit).
+   * **CDC invalidation:** `valkey-invalidator` SCAN/UNLINKs `v1:properties:*`, `v1:shows:*`, `v1:perks:*`, `v1:earn:*`, `v1:analytics:*` on the matching `property.*`, `show.*`, `reservation.*`, `wallet.*`, `account.*` event. TTL is the backstop, not the plan.
+   * **Never cached:** `me`, `wallet`, `ledger`, `limits`, `team`, `reservations`, `auditLogs`, `propertyReservations`, pass tokens. A stale wallet or limit would be a money/correctness bug.
+   * **Evidence:** `pnpm test:cache` — 1 miss + 9 hits per surface, CDC invalidation in **690–756 ms**, post-invalidation read is a miss. `docs/CACHE-PROOF.md`.
+2. **HTTP / Edge:** `ETag` + `If-None-Match` (`304`) on the two mobile catalog reads; `immutable` hashed MFE chunks vs. `no-cache` `remoteEntry.js`.
 3. **Client Cache:** Shared MF2 singleton **TanStack Query v5** (busted live by SSE) + offline QR pass storage.
 * **Explicitly NEVER cached:** Money/point writes, play-limit enforcement checks (`topUpWallet`, `redeemPerk`, `bookShow`), and Staff QR `CHECKED_IN` validation—all verified inside Postgres ACID transactions.
 
 ### #5 Polyglot Persistence
 * **PostgreSQL 18 (`wal_level=logical`, Drizzle ORM):** System of record for strict ACID invariants and concurrency locks (`SELECT ... FOR UPDATE`, `CHECK >= 0`):
-  * `accounts`, `passkeys`, `loyalty_wallets`, `loyalty_ledger`, `perks`, `shows`, `reservations`, `play_limits`, `wallet_topups`, `idempotency_keys`, `outbox`, `processed_events`.
+  * `accounts`, `passkeys`, `loyalty_wallets`, `loyalty_tiers`, `loyalty_ledger`, `wallet_cash_entries`, `perks`, `shows`, `reservations`, `play_limits`, `wallet_topups`, `idempotency_keys`, `outbox`, `processed_events`.
   * Multi-property & earning: `resort_groups`, `properties`, `property_metrics`, `earn_rules`, `earn_thresholds`, `boost_bands` (see §5).
-* **MongoDB 8 (Local Docker `--replSet rs0`):** Flexible document store & projected timelines:
-  * `guest_preferences` (variable dining/cabana/spa/VIP notes read at Staff check-in)
-  * `resort_event_logs` (polymorphic audit & activity timeline projected from Redpanda)
+* **MongoDB 8 (Local Docker `--replSet rs0`):** Flexible document store & projected timeline:
+  * `resort_event_logs` (polymorphic audit & activity timeline projected from Redpanda, read by the Admin Audit Logs and analytics service)
+  * Guest preferences are **not** stored in Mongo today; the event log is the implemented NoSQL use case.
 * **Consistency Rule:** Zero dual-writes from request handlers. Handlers commit only to Postgres + `outbox`; MongoDB event logs are projected asynchronously and idempotently via Redpanda (`processed_events` dedupe).
+* **As built:** `pnpm smoke:ui` exercises property/group audit panels; `mongosh` shows `resort.resort_event_logs` with `_id = eventId` and `show.*`/`limit.*`/`wallet.*` documents. `packages/core/src/analytics/service.ts` merges the Mongo log with the Postgres outbox.
 
 ### #6 Event Streaming & CDC
 * **Pipeline:** Postgres `outbox` → **Debezium Connect (`pgoutput` + `EventRouter`)** → **Redpanda + Console (`:8080`)** on `domain.<aggregate>.v1`:
-  * `domain.account.v1` · `domain.wallet.v1` · `domain.reservation.v1` · `domain.limit.v1` · `domain.cage.v1` · `domain.property.v1` (earn rules, boost bands, occupancy) · `domain.show.v1` · `domain.dlq.v1`
+  * `domain.account.v1` · `domain.wallet.v1` · `domain.reservation.v1` · `domain.limit.v1` · `domain.cage.v1` · `domain.property.v1` (earn rules, boost bands, occupancy) · `domain.show.v1` · `domain.tier.v1` (ladder edits) · `domain.perk.v1` (voucher issue/validation) · `domain.dlq.v1`
 * **Consumers (`apps/workers`):**
   1. `valkey-invalidator`: Evicts stale cache tags in `< 500 ms`.
   2. `mongo-projector`: Deduplicates via `processed_events` and upserts `resort_event_logs`.
@@ -299,34 +304,40 @@ Three coordinated tiers:
 * **Safety Fallback Ladder:** Debezium → `pg_logical_slot_get_changes` poller → Postgres `LISTEN/NOTIFY` → 2s polling.
 
 ### #7 Automated Code Review & Security
-* **Automated Code Review:** **CodeRabbit** (`.coderabbit.yaml` with custom Brief #06 architecture rules) + ESLint + `tsc` + Vitest + **`dependency-cruiser`** + `CODEOWNERS`.
-* **Cybersecurity CI (`.github/workflows/`):**
-  * **Semgrep** (`p/owasp-top-ten` + custom `.semgrep/` rule checking `Idempotency-Key` and raw SQL)
-  * **Gitleaks** (secret scanning in PR diffs)
-  * **Trivy** (`fs` + container + SARIF upload)
-  * **zizmor** (GitHub Actions workflow hardening)
-  * **OWASP ZAP Baseline** (optional DAST report artifact)
-* **App Security:** HMAC-SHA256 signed single-use QR tokens, WebAuthn step-up on redemptions/limit changes, deletion block on active self-exclusion, Valkey rate limiting.
-* **Demo Proof:** A staged PR (`demo/planted-vuln`) blocked by required checks with inline CodeRabbit + Semgrep + Gitleaks annotations.
+* **Automated Code Review:** **CodeRabbit** (`.coderabbit.yaml` with Heimdall-specific rules: lane ownership, no `any`, no secrets, schema/API changes must update ARCHITECTURE §8) + ESLint + `tsc` + Vitest + **`dependency-cruiser`** + `CODEOWNERS`.
+* **Cybersecurity CI (`.github/workflows/security.yml`, 5 jobs):**
+  * **Semgrep** — `p/security-audit` + **10 repo rules** in `.semgrep/rules.yml` (no `any`, no double assertion, no SQL interpolation, no client secrets, no cross-MFE imports, no eval/new Function); fails on `ERROR`.
+  * **Gitleaks** — full git history, fails on any leak.
+  * **Trivy** — `fs` vulnerabilities/secrets + `config` misconfiguration; fails on `HIGH`/`CRITICAL`.
+  * **zizmor** — GitHub Actions workflow hardening; fails on `HIGH` confidence.
+  * **CodeQL** — JS/TS data-flow analysis (GitHub-only). Fork PRs skip SARIF upload but still scan.
+* **Local wrapper:** `pnpm security:scan` (`scripts/security/run-scans.sh`) uses a local binary or a digest-pinned Docker image, writes SARIF to `docs/security/reports/`, and reports missing tools instead of silently skipping them.
+* **App Security:** HMAC-SHA256 signed single-use QR tokens, native biometric step-up on redemptions and limit changes in the APK (the web build skips it and writes directly — no passkey prompt), deletion block on active self-exclusion, bearer/cookie parity for native, CORS allowlist for `/graphql`.
+* **Measured evidence:** Semgrep 0 findings (42 rules / 247 targets), Gitleaks 0 leaks (220 commits), Trivy 0 HIGH/CRITICAL, zizmor 0 findings; exit 0. The local blocked-PR proof is branch `security-demo/sql-injection` (not merged) with `heimdall-no-sql-string-interpolation` firing. `docs/security/SCAN-REPORT.md`.
+* **Honest gap:** there is no git remote, so no real GitHub PR/branch-protection run and CodeRabbit is config-only. Do not claim a red GitHub PR unless it is pushed and captured.
 
 ### #8 Observability & Alerting
-* **Stack:** **OpenTelemetry JS** (`--import` pre-load) + **`pino` structured JSON logs** → **`grafana/otel-lgtm`** (single container: Grafana + Tempo + Loki + Prometheus + Alerting) + **Sentry** (client RUM).
-* **End-to-End Trace:** `traceparent` injected into `outbox.payload` and extracted by Redpanda consumers (`propagation.extract()`), stitching HTTP → Postgres → Redpanda → Worker → SSE into **one trace waterfall**.
-* **4 Live Alerts:**
-  1. Limit-enforcement / projector worker down (`docker stop workers` demo fires in < 60s)
-  2. CDC lag > 1,000 ms (matches Brief #06 verbatim)
-  3. Legacy SOAP error spike / circuit breaker open
-  4. Cache hit ratio < 60% or BFF 5xx spike
+* **Stack:** **OpenTelemetry JS** (OTLP/HTTP) + **`pino`** JSON logs → **`grafana/otel-lgtm`** (Grafana + Tempo + Loki + Prometheus + Alerting) on **:3005**, OTLP **:4318**. Opt-in via `pnpm observe:up`; zero cost when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset.
+* **Instrumentation:** both BFFs, workers and the SSE fan-out export HTTP/server spans, `kafka.consume` spans, `sse.connection`, and business counters (`wallet.points.credited`, `booking.reservations`, `limit.lock.events`, `kafka.messages.consumed`, `kafka.event.age`, `cache.hit/miss`, `sse.clients`). `x-trace-id` is returned on BFF responses.
+* **Async correlation:** `writeOutbox` injects W3C `traceparent` into the outbox payload; workers read the Kafka header first, then the payload, and attach a **producer link** to the consumer span. This is a link, not a fake parent, so Tempo shows the request and the consumer span tied together.
+* **Dashboards & alerts:** provisioned under `infra/grafana/` — `heimdall-red` (9 panels) and `heimdall-business` (10 panels); **2 alert rules** (HTTP p95 > 800 ms for 2 min; no SSE clients / consumer lag) with runbook links. `pnpm observe:up` + `node scripts/observe-check.mjs` = 34 PASS / 0 WARN / 0 FAIL; both rules were observed **firing** on demand via `observe-drill.mjs`.
+* **Runbook:** `docs/OBSERVABILITY.md` (trace a booking, metric names, deterministic alert drills).
+* **Not claimed:** Sentry RUM (not installed), 4 alerts (only 2 exist), and a joined parent trace (async uses producer links).
 
-### #9 Deployment & Scaling Strategy *(PPT + Measured Proof)*
-* **AWS Production Topology:** Route 53 → CloudFront + WAF + S3 (independent MFE origins) → EKS + Karpenter → HPA (`bff-web`, `bff-mobile`) & KEDA on Redpanda lag (`apps/workers`, capped by 12+ `accountId`-keyed partitions) → Aurora PostgreSQL Global (vertical primary + horizontal read replicas) + MongoDB Atlas Multi-Region (hashed shard on `accountId`) + ElastiCache Valkey Cluster + Redpanda (`RF=3`) + Direct Connect / Outbound Tunnel to on-prem resort cage.
+### #9 Deployment & Scaling Strategy *(PPT + Measured k6 Smoke)*
+* **AWS Production Topology (target design):** Route 53 → CloudFront + WAF + S3 (independent MFE origins) → EKS + Karpenter → HPA (`bff-web`, `bff-mobile`) & KEDA on Redpanda lag (`apps/workers`, capped by 12+ `accountId`-keyed partitions) → Aurora PostgreSQL Global (vertical primary + horizontal read replicas) + MongoDB Atlas Multi-Region (hashed shard on `accountId`) + ElastiCache Valkey Cluster + Redpanda (`RF=3`) + Direct Connect / Outbound Tunnel to on-prem resort cage.
 * **Casino Peak Handling:** Scheduled pre-scaling ahead of 19:00 show doors / weekend gaming peaks + edge/Valkey absorption + priority protection for play-limit invariants.
-* **Measured Evidence:** Local **`k6`** load test comparing Cold Postgres vs. Warm Valkey `p50`/`p95` latency and throughput embedded on Slide #9.
+* **Measured evidence:** `pnpm k6:smoke` (Docker `grafana/k6:0.54.0`, 10 VUs × 10 s, login → wallet → properties) — **390 requests, 0 failed, 780/780 checks, p95 272 ms, avg 103.5 ms, 36.96 req/s**. `docs/PERF-PROOF.md`.
+* **Honest limit:** this is a read-path smoke, not a capacity benchmark; HPA/KEDA pod sizing and the cost model in `docs/07-SCALING.md` remain target architecture, not measured cluster behavior.
 
-### #10 Legacy System Integration *(PPT + Working Java SOAP Simulator)*
+### #10 Legacy System Integration *(Theory + Working Cage Ingress)*
 * **Target System:** On-premise resort loyalty & cage-accounting mainframe (Java/SOAP, slow 300ms–2s XML, no cloud scaling, no AI/streaming).
-* **Patterns:** Outbound-only DMZ tunnel (zero inbound firewall ports) + Kong/APISIX facade + **Anti-Corruption Layer (`legacy-adapter`: JSON ⇄ SOAP/XML, circuit breaker, bulkhead)** + Valkey read shielding + async Redpanda settlement + Strangler Fig feature flags + read-only-by-default **MCP Gateway** for AI Resort Concierge.
-* **Working Proof (`apps/legacy-soap`):** ~80-line Dockerized **Java 21 JAX-WS SOAP server** (`getMemberBalance`, `postCompSettlement`) + simulated physical floor spend sync into `play_limits`.
+* **Target patterns:** Outbound-only DMZ tunnel (zero inbound firewall ports) + Kong/APISIX facade + **Anti-Corruption Layer (`legacy-adapter`: JSON ⇄ SOAP/XML, circuit breaker, bulkhead)** + Valkey read shielding + async Redpanda settlement + Strangler Fig feature flags + read-only-by-default **MCP Gateway** for AI Resort Concierge.
+* **Built today (not just slides):**
+  * `POST /api/v1/legacy/game-play` on `bff-mobile` — `x-legacy-key` (SHA-256 digest + `timingSafeEqual`), Zod validation, one Postgres transaction: spend + GAMING points + wallet credit + `wallet.credited`/`game.play` outbox; `x-idempotency-key` replay returns the stored snapshot and never double-credits.
+  * `tools/legacy-cage/index.html` + `scripts/legacy-cage-server.mjs` on **:8095** — the standalone simulator posts real game-play events and shows points, games, spend, remaining and lock state.
+  * `apps/legacy-soap` — JDK `HttpServer` SOAP/XML stub (`getMemberBalance`, `postCompSettlement`) on **:8090**; `legacy-settler` consumes comp redemptions and settles asynchronously with a 30 s breaker + DLQ.
+* **Honest gap:** there is no JSON⇄SOAP adapter service, circuit breaker/bulkhead module, legacy read-path CDC, or MCP gateway in the repo today. Those are target design in `docs/06`; the cage ingress and simulator are the working proof.
 
 ---
 
@@ -339,7 +350,7 @@ A **resort group** operates N **properties** (casinos). Real programs (MGM Rewar
 * **Group-scoped:** `accounts`, `loyalty_wallets`, tier status, play limits, idempotency.
 * **Property-scoped:** `shows`, `reservations`, dining/cabanas, perks, earn rules, occupancy.
 * **Property-tagged but group-owned:** every `loyalty_ledger` row carries `property_id`, so accrual, liability and promo spend are reportable per casino while the member stays one member.
-* **Play limits are never scoped by property.** A cap hit or self-lock at Marina Bay blocks top-ups at Riverbend within `< 500 ms` — that is the whole point of the CDC enforcement story in #6.
+* **Play limits are never scoped by property.** A cap hit or self-lock at Palm Cove blocks top-ups at Godavari within `< 500 ms` — that is the whole point of the CDC enforcement story in #6.
 * **RBAC scope:** `GROUP_ADMIN` sees all properties; `PROPERTY_ADMIN` and `STAFF` are pinned to `account.property_id`. The property switcher is a session-scope field, not a client-supplied `propertyId` (no IDOR, Semgrep rule covers it).
 
 ### 5.2 How guests earn
@@ -359,7 +370,7 @@ Formula:
 points = floor(money_cents × (base_rate_bps + tier_bonus_bps) × multiplier_bps / 100_000_000)
 ```
 
-`100 bps = 1 point per $1` (so 1 pt/\$1 = `100`), `10_000 multiplier_bps = 1×`. Tier is computed from **rolling 12-month tier credits**, group-wide: Silver 0 · Gold 25k · Platinum 75k · Chairman 200k, with `tier_bonus` adding bps on top of base.
+`100 bps = 1 point per $1` (so 1 pt/\$1 = `100`), `10_000 multiplier_bps = 1×`. Tier is computed group-wide from the member's **tier credits** on a configurable ladder: the highest threshold at or below those credits wins. Tier credits are lifetime qualifying credits (debits never reduce them); they are separate from the spendable `points` balance. Every group starts on Silver 0 · Gold 25k · Platinum 75k · Chairman 200k and the **group admin** may add, rename, retier or remove rungs (a 0-credit starting rung is mandatory; a property admin cannot edit the group ladder). `tier_bonus` adds bps on top of base, so a higher tier earns faster: seeded Gold/Platinum/Chairman add 25/50/100 bps to the 100 bps ROOM/DINING/SPA base (1.25×/1.5×/2×). Tiers do not discount redemptions.
 
 ### 5.3 The new requirement: demand-based boost for quiet casinos
 
@@ -399,7 +410,7 @@ quoteEarn({ propertyId, category, amountCents, tier, at })
 
 | Surface | Shape |
 | --- | --- |
-| **Web browse / cart** | GraphQL `earnPreview(propertyId, category, amountCents)` → "Up to **3×** points at Marina Bay" badge |
+| **Web browse / cart** | GraphQL `earnPreview(propertyId, category, amountCents)` → "Up to **3×** points at Palm Cove Goa" badge |
 | **Web checkout** | "You'll earn **3,750 pts** — 1 pt/\$1 × 3× low-occupancy (= 3,000) + \$1k threshold bonus (750)" (itemised, not a single mystery number) |
 | **Web confirmation** | Mutation payload `earn { totalPoints, multiplierBps, boostLabel, adjusted }` → toast "+3,750 pts · Gold 68% → 71%" |
 | **Mobile browse** | `GET /api/v1/properties/{slug}/earn-rates` (ETag-cached, offline-safe) |
@@ -514,7 +525,7 @@ Wallet update is always `ledger INSERT` + `UPDATE loyalty_wallets SET points = p
 
 ### 5.7 Demo beats (≈15 seconds each)
 
-1. **Admin sets Marina Bay occupancy to 32%** → band becomes 3× → open guest screen repaints "**3× points** this week" without reload (CDC → Valkey evict → SSE).
+1. **Admin sets Palm Cove occupancy to 32%** → band becomes 3× → open guest screen repaints "**3× points** this week" without reload (CDC → Valkey evict → SSE).
 2. **Guest books a \$1,000 room** → checkout itemises "1,000 base × 3× = 3,000 + 1,000-threshold 750 = **3,750 pts**" and locks the snapshot.
 3. **Staff scans the QR at check-in** → ledger credits 3,750 → phone toast "+3,750 pts · Gold 68% → 71%", ledger row shows `3×` and the property.
 
@@ -539,7 +550,7 @@ Wallet update is always `ledger INSERT` + `UPDATE loyalty_wallets SET points = p
 | **Wallet per property (fragmented balances)** | **One group wallet + property-tagged ledger** | Multiplies redemption/settlement edge cases (points split across casinos) for zero rubric value; real programs are group-wide too. | Matches MGM/Caesars semantics; per-property liability still reportable from the ledger. |
 | **Live PMS occupancy feed** | `property_metrics` with `source='ADMIN'`/`'SIM'` override (+ legacy simulator button) | No PMS exists in the venue; the table and CDC path are production-shaped, only the writer is stubbed. | Same schema/events a real PMS integration would use — one adapter swap. |
 | **Boosted points on gaming spend** | Boosts limited to `ROOM`/`DINING`/`SHOW`/`TABLE`/`SPA` | Paying extra to gamble at an underperforming property contradicts responsible-gaming safeguards the brief itself demands. | Deliberate policy boundary, stated on the slide — judges read this as judgement. |
-| **Per-property tier status** | Tiers computed group-wide from rolling 12-month tier credits | A Gold guest losing status by walking next door is a support nightmare and a worse demo. | Standard industry behaviour; tier progress bar is one query. |
+| **Per-property tier status** | Tiers computed group-wide from tier credits on the group's configured ladder | A Gold guest losing status by walking next door is a support nightmare and a worse demo. | Standard industry behaviour; tier progress bar is one query. |
 
 ---
 
@@ -580,26 +591,32 @@ any schema, API, port or worker change.
 | Port | Service | Notes |
 | --- | --- | --- |
 | 3000 | `web-shell` | Rspack MF2 host + PWA; dev proxy `/graphql` → 4001, `/events` → 4010 |
+| 3004 | `landing` | build-free marketing page (`tools/landing/index.html`) via `scripts/landing-server.mjs`; links out to `:3000` / `:4002` / `:3005` |
 | 3001–3003 | `mfe-loyalty` · `mfe-shows` · `mfe-limits` | independent `remoteEntry.js`, CORS |
-| 4001 | `bff-web` | GraphQL Yoga 6 + Pothos 4, HttpOnly cookie session |
-| 4002 | `bff-mobile` | REST + OpenAPI 3.1 + Scalar `/docs`, bearer session |
-| 4010 | `sse-fanout` | `text/event-stream`, heartbeat 25 s |
+| 4001 | `bff-web` | GraphQL Yoga 6 + Pothos 4, HttpOnly cookie/bearer, read-through cache; `/healthz` exposes `cache`, `/metrics` |
+| 4002 | `bff-mobile` | REST + OpenAPI 3.1 + Scalar `/docs`, bearer session, legacy cage ingress; `/metrics` |
+| 4010 | `sse-fanout` | `text/event-stream`, heartbeat 25 s; `/metrics` |
 | 5432 / 27017 / 6379 / 9092 | Postgres 18 / Mongo 8 `rs0` / Valkey 9 / Redpanda | compose services |
 | 8080 / 8083 | Redpanda Console / Debezium Connect | connector `resort-outbox` |
-| 8090 | `legacy-soap` | JDK HttpServer SOAP stub (JAX-WS in P7) |
-| 3005 · 4317/4318 | Grafana · OTLP | `otel-lgtm`, profile `observe` |
+| 8090 | `legacy-soap` | JDK HttpServer SOAP stub (`getMemberBalance` / `postCompSettlement`); JAX-WS remains target |
+| 8095 | `legacy-cage` | standalone HTML cage simulator → `bff-mobile /api/v1/legacy/game-play` |
+| 3005 · 4317/4318 | Grafana · OTLP | `otel-lgtm`, profile `observe` (dashboards + 2 alerts) |
 
-### 8.2 Data model (Postgres, 18 tables + additive `0002_slow_post.sql`)
+### 8.2 Data model (Postgres, 21 tables + additive `0002_slow_post.sql` / `0003_freezing_the_professor.sql` / `0004_perk-vouchers.sql`)
 
 `resort_groups`, `properties` (incl. `offer_title`), `property_metrics`, `accounts`, `passkeys`, `loyalty_wallets`,
-`loyalty_ledger`, `earn_rules`, `boost_bands`, `earn_thresholds`, `shows`, `perks`,
-`reservations`, `play_limits`, `wallet_topups`, `idempotency_keys`, `outbox`, `processed_events`.
+`loyalty_tiers`, `wallet_cash_entries`, `loyalty_ledger`, `earn_rules`, `boost_bands`, `earn_thresholds`, `shows`, `perks`,
+`perk_redemptions`, `reservations`, `play_limits`, `wallet_topups`, `idempotency_keys`, `outbox`, `processed_events`.
 
 Invariants enforced in the database and/or services:
 
 - `loyalty_ledger` is append-only; points `> 0`; `idempotency_key` unique.
 - A wallet update always shares a transaction with its ledger row and an `outbox` row.
-- `loyalty_wallets.points >= 0` and `tier_credits >= 0` (check constraints).
+- `loyalty_wallets.points >= 0` and `tier_credits >= 0` (check constraints); `cash_balance_cents >= 0`.
+- `loyalty_tiers` is unique on `(group_id, name)` and `(group_id, min_tier_credits)`; every ladder keeps a
+  `0`-credit starting rung, and a tier write reclassifies every wallet in the group.
+- `wallet_cash_entries` is the append-only stored-value ledger (`CREDIT`/`DEBIT`, amount `> 0`, unique
+  idempotency key); a cash balance never moves without one.
 - `boost_bands.multiplier_bps` is `10000..30000`; gaming is never boosted in the engine.
 - `reservations` freezes `earn_rule_id`, `boost_band_id`, `earn_multiplier_bps`, `points_quoted`.
 - `play_limits` has **no** `property_id`: caps and locks are group-wide.
@@ -609,14 +626,16 @@ Invariants enforced in the database and/or services:
 
 **GraphQL (`bff-web`)** — queries: `me`, `wallet`, `ledger(limit)`, `properties` (incl. `status`, `baseCoinsPerDollar`, `boostMultiplier`, `effectiveCoinsPerDollar`, `offerTitle`), `shows(propertyId)`,
 `perks(propertyId)`, `earnPreview(propertyId, category, amountCents)`, `reservations`, `limits`,
-`team(propertyId?)` (excludes `DELETED`), `propertyEarnings(propertyId)`, `groupDashboard`, `auditLogs(propertyId?, limit?)`, `propertyReservations(propertyId)`.
+`playForecast`, `loyaltyTiers`, `memberLocks(search?)`, `perkVouchers`, `team(propertyId?)` (excludes `DELETED`), `propertyEarnings(propertyId)`, `groupDashboard`, `auditLogs(propertyId?, limit?)`, `propertyReservations(propertyId)`.
 Mutations: `login`, `loginWithToken`, `logout`, `signUp(email, password, displayName)`,
 `signUpWithToken`, `bookShow`, `cancelReservation`,
 `checkInReservation(id, passToken?)`, `redeemPerk`, `setLimits`, `simulateSpend`, `topUp`, `setOccupancy`,
+`createLoyaltyTier(name, minTierCredits)`, `updateLoyaltyTier(tierId, name?, minTierCredits?)`,
+`deleteLoyaltyTier(tierId)` (both admin roles), `unlockMember(accountId)`,
 `createTeamMember(email, password, displayName, role, propertyId)`, `updateTeamMember`, `deleteTeamMember(accountId)`,
 `setTeamMemberActive(accountId, active)`, `createVenue(propertyId, title, kind, startsAt, capacity, priceCents)`, `updateVenue`, `deleteVenue`,
 `createProperty`, `updateProperty`, `deleteProperty`, `setPropertyCoinsOffer`, `updateProfile`, `changePassword`.
-Errors carry `extensions.code` (`sold_out`, `insufficient_points`, `not_found`, `invalid_state`,
+Errors carry `extensions.code` (`sold_out`, `insufficient_points`, `insufficient_funds`, `perk_invalid`, `perk_expired`, `not_found`, `invalid_state`,
 `unauthorized`, `forbidden`, `pass_invalid`, `pass_expired`). Persisted queries: 4 registered
 operations; strict mode off by default.
 
@@ -638,9 +657,19 @@ and writes `account.deleted` to the outbox (`setTeamMemberActive`/`deleteTeamMem
 Admin editing and stored value: `updateTeamMember` (name/role/password; property admin cannot assign roles),
 `changePassword` / `updateProfile` (self), `updateVenue` / `deleteVenue` (sold-seat guard; delete refused while a
 reservation references the venue), and `topUp(amountCents)` → `wallet_topups` + `loyalty_wallets.cash_balance_cents`
-with the group-wide lock/cap checked in the same transaction (`wallet.topup` outbox). `Show` exposes `capacity`;
-`Wallet` exposes `cashBalanceCents`. `Reservation.expiredPassToken` is a genuinely expired signed token used only to
+with the group-wide lock/cap checked in the same transaction (`wallet.topup` outbox). `simulateSpend` and `bookShow`
+debit stored value in the same transaction as the cap/reservation write (`wallet.spent`); `cancelReservation`
+refunds only when the original `booking:<id>:cash` debit exists (`wallet.refunded`), so legacy reservations cannot
+mint cash. `Show` exposes `capacity`. `Wallet` exposes `cashBalanceCents`. The play-limits remote reads `wallet { points cashBalanceCents tier tierCredits }`
+under the `["wallet", "balances"]` key and renders both balances above the cap bar, so a guest never has to leave the
+limits screen to see what they hold. `Reservation.expiredPassToken` is a genuinely expired signed token used only to
 preview the expired UI state (the server rejects it with `pass_expired`).
+
+`playForecast` derives the last hour of simulator DEBITs as the pace, projects the cap clock from the
+remaining paise, adds one loyalty point per whole ₹1 left at the GAMING rate, reclassifies the projected
+points against the group ladder, and estimates visits to the next rung from the member's 180-day
+GAMING earning history. It is read-only, never cached, and returns nulls rather than inventing a rate
+when there is no recent spend or no cap.
 
 `Reservation` also exposes `passToken` and `passExpiresAt` while the status is `HELD`/`CONFIRMED`.
 The payload is `hd1:<reservationId>:<expEpoch>:<hexMac>`, HMAC-SHA256 over
@@ -651,8 +680,9 @@ presented token before touching state.
 
 **REST (`bff-mobile`)** — `/api/v1/auth/login`, `/me`, `/wallet`, `/ledger`, `/properties` (incl. `baseCoinsPerDollar`, `boostMultiplier`, `effectiveCoinsPerDollar`, `offerTitle`),
 `/properties/{slug}/earn-rates`, `/shows`, `/earn/quote`, `/limits`, `/reservations`
-(+ `/{id}/check-in`, `/{id}/cancel`), `/staff/reservations`, `/staff/events`, `/demo/spend`. `ETag`/`304` on the two catalog reads.
-OpenAPI at `/openapi.json`, Scalar at `/docs`.
+(+ `/{id}/check-in`, `/{id}/cancel`), `/staff/reservations`, `/staff/events`, `/demo/spend`,
+and `POST /api/v1/legacy/game-play` (`x-legacy-key`, idempotent cage ingress). `ETag`/`304` on the two catalog reads.
+OpenAPI at `/openapi.json`, Scalar at `/docs`; `/metrics` exposes the in-process counters.
 
 ### 8.4 Event spine
 
@@ -666,8 +696,9 @@ Each payload carries `eventId`, `eventType`, `aggregateType`, `occurredAt`.
 | `mongo-projector` | `mongo-projector` | `resort_event_logs` upsert with `_id = eventId` (surfaces in Admin Audit Logs) |
 | `sse-fanout` | `sse-fanout` | pushes `{type, payload, receivedAt}` to `:4010` |
 | `legacy-settler` | `legacy-settler` | SOAP settlement for comp redemptions, DLQ + 30 s breaker |
+| `metrics` | `metrics` | OTel business counters (`wallet.points.credited`, `booking.reservations`, `limit.lock.events`, `kafka.messages.consumed`, `kafka.event.age`, `sse.clients`); no side effects |
 
-Measured: broker hop **462–932 ms** (warm–cold) in `pnpm cdc:smoke` (3/3 hops).
+Measured: `pnpm cdc:smoke` **3/3 hops in 527 ms** (Debezium → Redpanda → Mongo projector → Valkey invalidator). The outbox payload carries `traceparent`; consumer spans attach a producer link.
 
 ### 8.5 Gates
 
@@ -678,10 +709,10 @@ pnpm gate:p4   cdc:register + cdc:smoke (broker, mongo, valkey)
 pnpm test:all  gates + unit/integration + mobile unit + stack + API + UI + admin checks
 ```
 
-Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 13/13 (225+ tests across core 103 · bff-web 83 · bff-mobile 9 · workers 4 · shell/MFEs/mobile), build 13/13**;
-API smoke 12/12; pass unit 18/18; pass E2E 16/16; feature E2E 30/30; UI E2E 37/37; admin E2E 14/14; wiring 14/14 (headless Chrome). `RUNBOOK.md` owns the operational detail.
+Workspace at this snapshot: **typecheck 13/13, lint 13/13, test 13/13 (505 tests across core 156 · bff-web 96 · bff-mobile 18 · observability 20 · ui 29 · mfe-loyalty 19 · workers 10 · mfe-shows 88 · mfe-limits 42 · web-shell 17 · domain 7 · mobile 3); build 13/13 on the last full gate**;
+API smoke 12/12; pass unit 18/18; pass E2E 16/16; feature E2E **60/60**; UI E2E 44/44; admin E2E 14/14; wiring 19/19; mobile viewport **64/64** at 390×844 and 360×800; cache proof 2 miss + 18 hit with 358 ms invalidation; `pnpm k6:smoke` p95 272 ms / 0 failed; `observe-check` 34 PASS; `security:scan` exit 0. `RUNBOOK.md` owns the operational detail.
 PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/events`,
-`remoteEntry.js`). APK: `android/app/build/outputs/apk/debug/app-debug.apk` (Heimdall).
+`remoteEntry.js`). APK: `android/app/build/outputs/apk/debug/app-debug.apk` (Heimdall, ~13.6 MB, v1.4).
 
 ### 8.6 Deviations from the design text (accepted)
 
@@ -691,9 +722,9 @@ PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/
 4. No self-lock mutation; the limits UI exposes stored-value top-up, personal spend cap/timer controls, and server-enforced cap locks.
 5. **Resolved:** Group admins can edit base coins-per-$1 earn rates, boost multipliers, and offer headlines via `setPropertyCoinsOffer` alongside property occupancy overrides.
 6. Check-in emits `wallet.credited` + `reservation.checked_in` → two toasts (capped at 5).
-7. `legacy-soap` is a JDK HttpServer stub; JAX-WS + the anti-corruption adapter land in P7.
-8. Observability is partial: OTel package + `otel-lgtm` profile exist; wiring/alerts land in P8.
-9. Security workflows are deferred until the prototype freeze (P9), per build request.
+7. `legacy-soap` remains a JDK HttpServer SOAP stub; JAX-WS + the anti-corruption adapter are target design. The **legacy cage ingress** (`POST /api/v1/legacy/game-play`) and HTML simulator (`tools/legacy-cage`) are implemented and idempotent.
+8. **Resolved:** OTLP traces/metrics, Grafana dashboards, 2 alert rules and `observe-check`/`observe-drill` are implemented; Sentry is not installed.
+9. **Resolved:** security workflows (Semgrep/Gitleaks/Trivy/zizmor/CodeQL) and CodeRabbit config are in the repo; local scans pass. No GitHub remote means no actual PR/branch-protection run.
 10. **Resolved (Luxury Noir / R7 waves):** the bundled APK uses the runtime resolver (`packages/ui/src/runtime.ts`), defaults to `http://10.0.2.2:4001`, derives SSE on `:4010`, and uses `loginWithToken` + `Authorization: Bearer`. `verify-wiring.mjs` validates both cookie and bearer paths.
 11. Product brand is **Heimdall**; internal scope `@resort/*`, DB `resort`, app id `com.resort.rewards` are retained deliberately.
 12. **Resolved (R7 wave):** Full CRUD exists across team members (create/edit/suspend/delete), venues/events (create/edit/delete; staff host/edit), and resort properties (create/edit/archive/delete + coins/$1 & boost rate config).
@@ -701,28 +732,41 @@ PWA: `dist/manifest.webmanifest` + `dist/sw.js` (network-only for `/graphql`, `/
 ### 8.7 Commands that reproduce the demo
 
 ```bash
-pnpm docker:up && pnpm db:reset && pnpm db:seed && pnpm cdc:register
-pnpm --filter @resort/workers start
-pnpm --filter @resort/bff-web start
-pnpm --filter @resort/bff-mobile start
-pnpm --filter @resort/web-shell dev
-pnpm --filter @resort/mfe-loyalty dev
-pnpm --filter @resort/mfe-shows dev
-pnpm --filter @resort/mfe-limits dev
+pnpm install
+pnpm stack:up                 # Docker infra + DB/seed/CDC + all seven host apps
+# variants
+NO_RESET=1 pnpm stack:up      # keep existing data
+OBSERVE=1 pnpm stack:up       # + Grafana/Tempo/Loki/Prometheus :3005
+ONLY=bff-web,workers pnpm stack:up
+pnpm stack:status
+pnpm stack:logs [name]
+pnpm stack:down [--all]
+# proofs
+pnpm verify:wiring && pnpm verify:mobile
+pnpm test:cache && pnpm cdc:smoke
+pnpm k6:smoke
+node scripts/observe-check.mjs
+pnpm security:scan
+pnpm legacy:cage   # http://localhost:8095
 ```
+
+Docker runs only the stateful infrastructure (Postgres, Mongo, Valkey, Redpanda,
+Debezium, optional Grafana). The apps run from the workspace through `tsx`/Rspack,
+so no app image is built. Runtime topology: [`docs/diagrams/runtime-topology.mmd`](./docs/diagrams/runtime-topology.mmd);
+logical architecture: [`docs/diagrams/heimdall-architecture.mmd`](./docs/diagrams/heimdall-architecture.mmd).
 
 Demo users (password `demo1234`): guests `guest@demo.resort` (Ava, 12,400/GOLD) and `vip@demo.resort` (Marcus, 4,145/SILVER); staff `staff@demo.resort` / `staff.riverbend@` / `staff.summit@`; property admins `padmin@demo.resort` / `padmin.riverbend@` / `padmin.summit@`; group admin `admin@demo.resort`. The login quick-access dropdown groups all nine.
 
-### 8.8 Design system as built (Grainient Obsidian + shadcn/ui)
+### 8.8 Design system as built (Flat Obsidian + shadcn/ui)
 
 | Concern | Where | Notes |
 | --- | --- | --- |
-| Tokens & shadcn/ui | `packages/ui/src/tokens.ts`, `lib/utils.ts`, `components/ui/` | Flat obsidian `#08080A`, surface `#111116`, orange `#F97316`; no card blur; `cn` + `cva`, semantic CSS vars; primitives include `DropdownMenu` (portal listbox, keyboard) and `Skeleton`/`SkeletonText`/`SkeletonCard` |
-| Background | `packages/ui/src/backgrounds/AmbientBackground.tsx` | Pure CSS layered radial/linear gradients + one slow compositor-only drift; `GrainientPattern` remains a deprecated alias; no canvas, no rAF, reduced-motion safe |
+| Tokens & shadcn/ui | `packages/ui/src/tokens.ts`, `lib/utils.ts`, `components/ui/` | Vice Noir night-abyss `#0C0D1B`/`#171830`/`#1F1F38`, cream `#FFF1DC`, coral `#F76685`, sunset gradient tokens; flat content cards (no border/shadow), Archivo display; `cn` + `cva`, semantic CSS vars; `DropdownMenu`, `Skeleton`/`SkeletonText`/`SkeletonCard` |
+| Background | `packages/ui/src/backgrounds/AmbientBackground.tsx` | Vice Noir night gradient + violet/coral haze + one slow compositor-only drift; no canvas, no rAF, reduced-motion safe |
 | Theme & Mark | `packages/ui/src/theme.tsx`, `BrandMark.tsx`, `apps/web-shell/public/{logo,icon}.svg` | `bootstrapTheme()`, `useTheme`, `ThemeToggle`; dark obsidian default, light mode supported |
 | Runtime transport | `packages/ui/src/runtime.ts` | API base (stored → native bridge → emulator default), derived SSE base, bearer token |
 | Role Shell | `apps/web-shell/src/shell/{Shell,nav,theme}.ts(x)`, `components/*`, `screens/*` | Role-isolated nav, `PropertyDashboardScreen`, `GroupDashboardScreen`, `PropertiesPanel`, `TeamPanel`, `EventsPanel`, `LogsPanel`, `PropertyPicker` with coins/$1 rates |
-| MFE surfaces | `apps/mfe-*/` | Flat obsidian/orange surfaces, skeletons, no card blur across `Wallet`, `Book` (incl. `STAFF` Desk QR + Staff Events workspace), and `Limits` |
+| MFE surfaces | `apps/mfe-*/` | Vice Noir flat surfaces, skeletons, hairline dividers (no card blur/boxes) across `Wallet`, `Book`, and `Limits` |
 | Pass | `apps/mfe-shows/src/lib/qr.ts`, `components/PassMatrix.tsx`, `StaffCheckIn.tsx` | Real QR on a white quiet zone + signed one-time token + scan + arrivals roster |
 
 The component architecture decision is `docs/adr/0002-shadcn-and-reactbits-ui.md`; current plans are `docs/18`/`docs/19` (historical: `docs/12`, `docs/15`, `docs/16`, `docs/17`).
@@ -754,37 +798,44 @@ adds local-network ATS, camera/photo and local-network usage strings. Runbook: `
 The resolver lives in `packages/ui/src/runtime.ts`; every shell/MFE GraphQL transport calls
 `apiUrl("/graphql")` and adds `authHeaders()`. `setRuntimeApiBase()` persists the override and
 clears the derived SSE base so the pair cannot drift. `scripts/verify-wiring.mjs` proves both
-paths against the live stack; `scripts/verify-mobile.mjs` proves 390×844 centring, fit, the 9-role
-quick-access dropdown, role nav and centred modals. **Demo caveat:** the native bearer token lives in `localStorage`
+paths against the live stack (19/19); `scripts/verify-mobile.mjs` proves 390×844 + 360×800 centring,
+fit, the 9-role quick-access dropdown, role nav, four admin sub-screens and centred modals
+(**60 checks per width**). **Demo caveat:** the native bearer token lives in `localStorage`
 because a cross-site cookie is not sent from the bundled WebView; a production build would keep
 it in the Android Keystore and use a short-lived refresh token.
 
 ### 8.11 Read-through cache (as built)
 
 `packages/core/src/cache` + `apps/bff-web/src/graphql/cache.ts` wrap six read surfaces:
-`properties` (`v1:properties:group:<groupId>:{live|all}`), `shows:<propertyId>`,
-`perks:<propertyId|global>`, `earnPreview`, `propertyEarnings` and `groupDashboard` (30 s catalog /
+`v1:properties:group:<groupId>:{live|all}`, `v1:shows:<propertyId>`,
+`v1:perks:<propertyId|global>`, `v1:earn:<propertyId>:<category>:<amountCents>:<tier>`,
+`v1:analytics:property:<propertyId>` and `v1:analytics:group:<groupId>` (30 s catalog /
 20 s analytics). The cache is fail-open, JSON-only, versioned and singleflighted per process.
 `valkey-invalidator` deletes `v1:properties:*`, `v1:shows:*`, `v1:perks:*`, `v1:earn:*`,
 `v1:analytics:*` plus the legacy tags on the matching domain event. `pnpm test:cache` proves
-1 miss + 9 hits, a 690–721 ms CDC invalidation and a fresh post-invalidation miss; the full
+1 miss + 9 hits, a **690–756 ms** CDC invalidation and a fresh post-invalidation miss; the full
 evidence is `docs/CACHE-PROOF.md`.
 
 ### 8.12 Observability & alerts (as built)
 
 `@resort/observability` initialises OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. bff-web,
-bff-mobile and workers export HTTP, wallet, booking, limit, Kafka, SSE and cache metrics; the
-outbox injects `traceparent` so worker `kafka.consume` spans link back to the request. Grafana
-provisioning lives in `infra/grafana/provisioning` (RED + business dashboards, p95 and SSE alert
-rules) and is mounted by the `observe` profile. `node scripts/observe-check.mjs` and
-`scripts/observe-drill.mjs` provide repeatable evidence; runbook `docs/OBSERVABILITY.md`.
+bff-mobile and workers export HTTP server spans, `kafka.consume` spans, `sse.connection`, and
+wallet/booking/limit/Kafka/SSE/cache metrics; `x-trace-id` is returned on BFF responses. The outbox
+injects `traceparent` so worker consumer spans carry a producer link back to the request. Grafana
+provisioning lives in `infra/grafana/provisioning` — `heimdall-red` (9 panels), `heimdall-business`
+(10 panels) and **2 alert rules** (p95 > 800 ms, no SSE clients/consumer lag) with runbook links.
+`node scripts/observe-check.mjs` reports **34 PASS / 0 WARN / 0 FAIL**; both rules were observed
+firing via `scripts/observe-drill.mjs`. Runbook: `docs/OBSERVABILITY.md`. Sentry is **not**
+installed; the async hop uses producer links, not a joined parent span.
 
 ### 8.13 Security & legacy cage (as built)
 
 `.github/workflows/security.yml` runs Semgrep, Gitleaks, Trivy, zizmor and CodeQL; `.coderabbit.yaml`
-defines review rules. The local blocked-PR proof is the unmerged `security-demo/sql-injection`
-branch and `docs/security/BLOCKED-PR.md` (Semgrep exits 1 on it). The legacy cage simulator
-(`tools/legacy-cage` + `scripts/legacy-cage-server.mjs`) posts to
+defines review rules; `pnpm security:scan` runs the same scanners locally (digest-pinned Docker) and
+produced **0 blocking findings** (`docs/security/SCAN-REPORT.md`). The blocked-PR proof is the local
+unmerged `security-demo/sql-injection` branch (`docs/security/BLOCKED-PR.md`); there is **no git
+remote**, so no GitHub run, real PR or branch-protection screenshot exists — do not claim one.
+The legacy cage simulator (`tools/legacy-cage` + `scripts/legacy-cage-server.mjs`, :8095) posts to
 `POST /api/v1/legacy/game-play` on bff-mobile with `x-legacy-key`; one Postgres transaction applies
 spend, a GAMING credit, a `gamesPlayed` count and `wallet.credited`/`game.play` outbox events.
 Replays are idempotent on `x-idempotency-key`. Evidence: `docs/security/SCAN-REPORT.md`,

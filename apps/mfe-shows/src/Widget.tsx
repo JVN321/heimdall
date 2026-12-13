@@ -34,7 +34,12 @@ import {
   type Show,
   type VenueKind,
 } from "./lib/api.js";
-import { createIdempotencyKey, describeError, isUnauthorizedError } from "./lib/graphql.js";
+import {
+  createIdempotencyKey,
+  describeBookingError,
+  describeError,
+  isUnauthorizedError,
+} from "./lib/graphql.js";
 import type { ShellScope } from "./lib/scope.js";
 import {
   formatDateTime,
@@ -50,6 +55,7 @@ import { useOnlineStatus } from "./lib/useOnlineStatus.js";
 import { EarnBreakdown } from "./components/EarnBreakdown.js";
 import { OfflinePasses } from "./components/OfflinePasses.js";
 import { PassMatrix } from "./components/PassMatrix.js";
+import { PerkVouchers } from "./components/PerkVouchers.js";
 import { RateBadges, type PropertyRates } from "./components/RateBadges.js";
 import { ReservationsPanel } from "./components/ReservationsPanel.js";
 import { StaffCheckIn } from "./components/StaffCheckIn.js";
@@ -58,7 +64,6 @@ import { VenueCard } from "./components/VenueCard.js";
 import {
   accentHairline,
   eyebrowStyle,
-  insetCardStyle,
   mutedTextStyle,
   noticeSurface,
   srOnlyStyle,
@@ -173,7 +178,7 @@ function FilterChips({
             variant={active ? "primary" : "outline"}
             aria-pressed={active}
             onClick={() => onChange(chip.id)}
-            style={{ borderRadius: 999, flexShrink: 0, minHeight: 36, height: 36, padding: "0 14px" }}
+            style={{ borderRadius: 8, flexShrink: 0, minHeight: 36, height: 36, padding: "0 14px" }}
           >
             {chip.label}
           </ShadcnButton>
@@ -185,7 +190,7 @@ function FilterChips({
 
 type SegmentOption = { id: BookSegment; label: string; count?: number };
 
-/** Venue grid placeholder: the same auto-fill columns as the real list. */
+/** Venue list placeholder: the same single-column rows as the real list. */
 function VenueListSkeleton({
   label = "Loading venues…",
   count = 4,
@@ -202,7 +207,7 @@ function VenueListSkeleton({
         aria-hidden="true"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+          gridTemplateColumns: "1fr",
           gap: 12,
         }}
       >
@@ -214,7 +219,7 @@ function VenueListSkeleton({
   );
 }
 
-/** Flat shadcn tabs: the role workspace switcher. */
+/** Text tabs with an underline marker: the role workspace switcher. */
 function WorkspaceTabs({
   options,
   value,
@@ -234,12 +239,34 @@ function WorkspaceTabs({
     >
       <TabsList
         aria-label="Book views"
-        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+        style={{
+          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+          background: "transparent",
+          border: "none",
+          borderRadius: 0,
+          boxShadow: "none",
+          padding: 0,
+          gap: 0,
+          borderBottom: `1px solid ${color.lineSoft}`,
+        }}
       >
         {options.map((option) => {
           const active = option.id === value;
           return (
-            <TabsTrigger key={option.id} value={option.id}>
+            <TabsTrigger
+              key={option.id}
+              value={option.id}
+              style={{
+                background: "transparent",
+                borderRadius: 0,
+                boxShadow: "none",
+                color: active ? color.ink900 : color.ink600,
+                borderBottom: active
+                  ? `2px solid ${color.yellow}`
+                  : "2px solid transparent",
+                padding: "0 10px",
+              }}
+            >
               {option.label}
               {option.count !== undefined ? (
                 <span
@@ -248,10 +275,8 @@ function WorkspaceTabs({
                     fontSize: 10,
                     padding: "1px 6px",
                     borderRadius: 999,
-                    border: `1px solid ${
-                      active ? "rgba(11, 11, 13, 0.35)" : color.lineSoft
-                    }`,
-                    color: active ? "var(--primary-foreground)" : color.ink600,
+                    border: `1px solid ${active ? color.line : color.lineSoft}`,
+                    color: active ? color.ink900 : color.ink600,
                   }}
                 >
                   {option.count}
@@ -337,12 +362,13 @@ function BookingBody({
         <p style={eyebrowStyle}>Seats</p>
         <div
           style={{
-            ...insetCardStyle,
             display: "grid",
             gridTemplateColumns: "48px 1fr 48px",
             alignItems: "center",
             gap: 8,
-            padding: 6,
+            padding: "6px 0",
+            borderTop: `1px solid ${color.lineSoft}`,
+            borderBottom: `1px solid ${color.lineSoft}`,
           }}
         >
           <ShadcnButton
@@ -432,7 +458,7 @@ function BookingBody({
         <Notice
           tone="red"
           title="Booking did not go through"
-          message={describeError(error)}
+          message={describeBookingError(error)}
           action={
             <ShadcnButton type="button" variant="ghost" size="sm" onClick={onDismissError}>
               Dismiss
@@ -506,9 +532,10 @@ function ConfirmationBody({
 
       <div
         style={{
-          ...insetCardStyle,
           display: "grid",
           gap: 6,
+          paddingTop: 12,
+          borderTop: `1px solid ${color.lineSoft}`,
         }}
       >
         <p style={eyebrowStyle}>Earned at check-in</p>
@@ -860,8 +887,8 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
-                gap: 12,
+                gridTemplateColumns: "1fr",
+                gap: 0,
               }}
             >
               {filteredShows.map((show) => (
@@ -927,7 +954,10 @@ export function ShowsWidget(props: ShowsWidgetProps = {}) {
       ) : null}
 
       {activeSegment === "passes" ? (
-        <OfflinePasses passes={passes} online={online} onRemove={removePass} />
+        <>
+          <OfflinePasses passes={passes} online={online} onRemove={removePass} />
+          <PerkVouchers enabled={authenticated} />
+        </>
       ) : null}
 
       {activeSegment === "desk" && workspace !== "guest" ? (

@@ -1,16 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import {
-  Badge,
-  CardContent,
-  Input,
-  Label,
-  Progress,
-  Separator,
-  ShadcnButton,
-  ShadcnCard,
-} from "@resort/ui";
+import { Badge, Input, Label, Progress, Separator, ShadcnButton } from "@resort/ui";
 
 import { fetchEarnPreview, loyaltyQueryKeys, setOccupancy } from "../lib/api.js";
 import type { Property } from "../lib/api.js";
@@ -120,68 +111,64 @@ export function OccupancySection({ propertyId, property, role }: OccupancySectio
         <Notice tone="error">No property in scope, so occupancy cannot be edited.</Notice>
       ) : null}
 
-      <ShadcnCard>
-        <CardContent style={{ display: "grid", gap: space.md, padding: space.lg }}>
-          <div style={{ display: "grid", gap: space.sm }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: space.sm,
-              }}
-            >
-              <Label htmlFor="loyalty-occupancy">Occupancy</Label>
-              <Badge variant={band ? "orange" : "quiet"} className="hd-tabular">
-                {band ? `${band.label} ${formatMultiplier(band.multiplierBps)}` : "Base rate"}
-              </Badge>
-            </div>
-            <Input
-              id="loyalty-occupancy"
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              inputMode="decimal"
-              value={rawOccupancy}
-              onChange={(event) => {
-                setEdited(true);
-                setRawOccupancy(event.target.value);
-              }}
-              aria-label="Occupancy override percentage"
-            />
-            <Progress
-              value={valid ? parsed / 100 : 0}
-              tone={band ? "orange" : "green"}
-              height={6}
-              aria-label="Occupancy level"
-            />
-            <p style={type.meta}>
-              Under 35% ×3 · under 50% ×2 · under 70% ×1.5 · 70%+ base rate.
-            </p>
+      <div style={{ display: "grid", gap: space.md, minWidth: 0 }}>
+        <div style={{ display: "grid", gap: space.sm }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: space.sm,
+            }}
+          >
+            <Label htmlFor="loyalty-occupancy">Occupancy</Label>
+            <Badge variant={band ? "orange" : "quiet"} className="hd-tabular">
+              {band ? `${band.label} ${formatMultiplier(band.multiplierBps)}` : "Base rate"}
+            </Badge>
           </div>
+          <Input
+            id="loyalty-occupancy"
+            type="number"
+            min={0}
+            max={100}
+            step={0.5}
+            inputMode="decimal"
+            value={rawOccupancy}
+            onChange={(event) => {
+              setEdited(true);
+              setRawOccupancy(event.target.value);
+            }}
+            aria-label="Occupancy override percentage"
+          />
+          <Progress
+            value={valid ? parsed / 100 : 0}
+            tone={band ? "orange" : "green"}
+            height={6}
+            aria-label="Occupancy level"
+          />
+          <p style={type.meta}>Under 35% ×3 · under 50% ×2 · under 70% ×1.5 · 70%+ base rate.</p>
+        </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
-            <ShadcnButton
-              type="button"
-              variant="default"
-              disabled={!propertyId || !valid || occupancyMutation.isPending}
-              onClick={() => {
-                if (!valid) return;
-                occupancyMutation.mutate(parsed);
-              }}
-            >
-              {occupancyMutation.isPending ? "Saving…" : "Set occupancy"}
-            </ShadcnButton>
-          </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: space.sm }}>
+          <ShadcnButton
+            type="button"
+            variant="default"
+            disabled={!propertyId || !valid || occupancyMutation.isPending}
+            onClick={() => {
+              if (!valid) return;
+              occupancyMutation.mutate(parsed);
+            }}
+          >
+            {occupancyMutation.isPending ? "Saving…" : "Set occupancy"}
+          </ShadcnButton>
+        </div>
 
-          {feedback ? (
-            <Notice tone={feedback.kind} live>
-              {feedback.message}
-            </Notice>
-          ) : null}
-        </CardContent>
-      </ShadcnCard>
+        {feedback ? (
+          <Notice tone={feedback.kind} live>
+            {feedback.message}
+          </Notice>
+        ) : null}
+      </div>
 
       <Separator />
 
@@ -222,25 +209,31 @@ export function OccupancySection({ propertyId, property, role }: OccupancySectio
               }}
             >
               {quoteFields.map((field) => (
-                <ShadcnCard key={field.key} className="hd-ui-card-flat">
-                  <CardContent style={{ padding: "9px 10px", display: "grid", gap: 3 }}>
-                    <dt style={{ ...type.eyebrow, fontSize: 9 }}>{field.label}</dt>
-                    <dd
-                      className="hd-tabular"
-                      style={{
-                        margin: 0,
-                        fontFamily: font.display,
-                        fontStyle: "normal",
-                        fontWeight: 700,
-                        fontSize: field.key === "totalPoints" ? 19 : 15,
-                        letterSpacing: "-0.01em",
-                        color: color.ink900,
-                      }}
-                    >
-                      {formatPoints(quote.data[field.key])}
-                    </dd>
-                  </CardContent>
-                </ShadcnCard>
+                <div
+                  key={field.key}
+                  style={{
+                    display: "grid",
+                    gap: 3,
+                    padding: "9px 0",
+                    borderTop: `1px solid ${color.lineSoft}`,
+                  }}
+                >
+                  <dt style={{ ...type.eyebrow, fontSize: 9 }}>{field.label}</dt>
+                  <dd
+                    className="hd-tabular"
+                    style={{
+                      margin: 0,
+                      fontFamily: font.display,
+                      fontStyle: "normal",
+                      fontWeight: 700,
+                      fontSize: field.key === "totalPoints" ? 19 : 15,
+                      letterSpacing: "-0.01em",
+                      color: color.ink900,
+                    }}
+                  >
+                    {formatPoints(quote.data[field.key])}
+                  </dd>
+                </div>
               ))}
             </dl>
             <p style={type.meta}>

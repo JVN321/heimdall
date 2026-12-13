@@ -134,6 +134,18 @@ export function describeError(error: unknown): string {
   return "Something went wrong. Try again.";
 }
 
+/**
+ * Booking failures that the guest can act on. Stored value is debited in the
+ * same transaction as the reservation, so an under-funded wallet is a normal
+ * outcome with a next step, not a transport error.
+ */
+export function describeBookingError(error: unknown): string {
+  if (error instanceof GraphQLRequestError && error.code === "insufficient_funds") {
+    return "Not enough stored value for this booking. Top up in Limits, then try again.";
+  }
+  return describeError(error);
+}
+
 /** True when the session cookie is missing/expired, so the UI can offer sign-in. */
 export function isUnauthorizedError(error: unknown): boolean {
   if (!(error instanceof GraphQLRequestError)) return false;

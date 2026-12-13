@@ -22,6 +22,7 @@ const userDataDir = await mkdtemp(join(tmpdir(), "heimdall-e2e-"));
 let chrome;
 let cdp;
 let pass = 0;
+let perkVoucherToken = null;
 const failures = [];
 
 function logOk(label) {
@@ -246,12 +247,20 @@ async function main() {
     }
 
     const locked = await evalJs(`(async () => {
+      const headers = { 'content-type': 'application/json' };
+      await fetch('/graphql', {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({ query: 'mutation { setLimits(dailyCapCents: 100) { dailyCapCents } }' }),
+      });
+      // Stored value is debited by the same write; ₹1 always fits the wallet.
       const res = await fetch('/graphql', {
         method: 'POST',
         credentials: 'include',
-        headers: { 'content-type': 'application/json' },
+        headers,
         body: JSON.stringify({
-          query: 'mutation { simulateSpend(amountCents: 500000) { dailyCapCents spentTodayCents locked } }',
+          query: 'mutation { simulateSpend(amountCents: 100) { dailyCapCents spentTodayCents locked } }',
         }),
       });
       return res.json();
@@ -261,6 +270,14 @@ async function main() {
       await check(
         "server lock surfaces in the UI",
         "/locked|Top-ups are locked/i.test(document.body.innerText)",
+      );
+      await check(
+        "pace forecast renders on the limits screen",
+        "document.body.innerText.includes('Pace forecast')",
+      );
+      await check(
+        "forecast reports the reached cap",
+        "/daily limit is reached/i.test(document.body.innerText)",
       );
     } else {
       logFail("server lock surfaces in the UI", JSON.stringify(locked).slice(0, 120));
@@ -281,6 +298,31 @@ async function main() {
   if (assets?.manifest === 200 && assets?.sw === 200) logOk("PWA manifest + service worker served");
   else logFail("PWA manifest + service worker served", JSON.stringify(assets));
 
+  const perk = await evalJs(`(async () => {
+    const headers = { 'content-type': 'application/json' };
+    const perks = await (await fetch('/graphql', {
+      method: 'POST', credentials: 'include', headers,
+      body: JSON.stringify({ query: 'query { perks { id name pointCost } }' }),
+    })).json();
+    const dining = (perks?.data?.perks ?? []).find((entry) => entry.name === 'Dining Credit');
+    if (!dining) return { error: 'Dining Credit perk missing' };
+    const res = await fetch('/graphql', {
+      method: 'POST', credentials: 'include', headers,
+      body: JSON.stringify({
+        query: 'mutation($id:ID!) { redeemPerk(perkId:$id) { pointsSpent voucher { id token } } }',
+        variables: { id: dining.id },
+      }),
+    });
+    const body = await res.json();
+    return { token: body?.data?.redeemPerk?.voucher?.token ?? null, error: body?.errors?.[0]?.message };
+  })()`);
+  if (perk?.token) {
+    perkVoucherToken = perk.token;
+    logOk("guest redeems Dining Credit into an hp1 voucher");
+  } else {
+    logFail("guest redeems Dining Credit into an hp1 voucher", perk?.error ?? "no token");
+  }
+
   const clickedBook = await evalJs(`(() => {
     const tabs = Array.from(document.querySelectorAll('button')).filter((el) =>
       el.textContent.replace(/\\s+/g, ' ').trim() === 'Book');
@@ -299,11 +341,41 @@ async function main() {
       })()`)
     : false;
   if (clickedPasses) {
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
     await check(
       "offline passes surface opens",
       "document.body.innerText.includes('No saved passes yet') || document.body.innerText.includes('Offline')",
     );
+    await check(
+      "perk voucher section lists Dining Credit",
+      "document.body.innerText.includes('Perk vouchers') && document.body.innerText.includes('Dining Credit')",
+    );
+    const openedPerk = await evalJs(`(() => {
+      const buttons = Array.from(document.querySelectorAll('button')).filter((el) =>
+        el.textContent.replace(/\\s+/g, ' ').trim() === 'View pass');
+      const target = buttons.at(-1);
+      if (!target) return false;
+      target.click();
+      return true;
+    })()`);
+    if (openedPerk) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await check(
+        "perk voucher dialog exposes the QR and token copy",
+        "/perk token/i.test(document.body.innerText) && document.body.innerText.includes('Copy token')",
+      );
+      await evalJs(`(() => {
+        const close = document.querySelector('[role="dialog"] button[aria-label="Close"]');
+        if (close) { close.click(); return true; }
+        const footer = Array.from(document.querySelectorAll('[role="dialog"] button')).find((el) =>
+          el.textContent.replace(/\\s+/g, ' ').trim() === 'Close');
+        if (footer) { footer.click(); return true; }
+        return false;
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    } else {
+      logFail("perk voucher dialog exposes the QR and token copy", "View pass not found");
+    }
   } else {
     logFail("offline passes surface opens", "Passes segment not found");
   }
@@ -457,6 +529,27 @@ async function main() {
       "staff has no guest Wallet or Limits tabs",
       "!document.body.innerText.includes('POINTS BALANCE') && !Array.from(document.querySelectorAll('nav button')).some((b) => ['Wallet','Limits','Book'].includes(b.textContent.trim()))",
     );
+    if (perkVoucherToken) {
+      const submittedVoucher = await evalJs(`(() => {
+        const field = document.getElementById('check-in-reservation');
+        const form = field?.closest('form');
+        if (!field || !form) return false;
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, ${JSON.stringify(perkVoucherToken)});
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        form.requestSubmit();
+        return true;
+      })()`);
+      if (submittedVoucher) {
+        await new Promise((resolve) => setTimeout(resolve, 1400));
+        await check(
+          "staff validates the perk voucher in the Desk",
+          "document.body.innerText.includes('Voucher redeemed') && document.body.innerText.includes('Dining Credit')",
+        );
+      } else {
+        logFail("staff validates the perk voucher in the Desk", "voucher field/form not found");
+      }
+    }
     if (await openTab("Events")) {
       await new Promise((resolve) => setTimeout(resolve, 800));
       await check("staff events workspace exposes Host event", "document.body.innerText.includes('Host event')");

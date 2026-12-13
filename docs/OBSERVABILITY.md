@@ -35,15 +35,24 @@ so the exporters are never loaded when tracing is off.
 ## 2. Start it
 
 ```bash
-pnpm observe:up                                   # otel-lgtm only (profile "observe")
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 pnpm stack:up
+pnpm stack:up:observe                             # full stack + otel-lgtm, apps export OTLP
+# or, when the collector is already up next to a running stack:
+pnpm observe:up && pnpm stack:restart             # restart auto-detects the collector
 node scripts/observe-check.mjs                    # 30+ PASS/FAIL checks
 ```
 
+- `scripts/stack.sh` **auto-detects** the observe profile: if the `otel-lgtm`
+  container is already running, `up`/`restart` export
+  `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` into every app process even
+  when the caller forgot `OBSERVE=1`/`--observe`. A bare `pnpm stack:restart`
+  after `pnpm observe:up` therefore keeps the dashboards populated.
+- To start the collector *and* the apps in one command use
+  `pnpm stack:up:observe` (or `OBSERVE=1 pnpm stack:up`). The container profile is
+  brought up and health-checked before the apps start.
 - `pnpm observe:up` also works while the rest of the stack is already running.
-- **Restart the apps after starting the collector** (or export the variable
-  before `stack:up`). Telemetry init reads the env once at boot; a process that
-  started without it stays silent by design.
+- Telemetry init reads the env once at boot; a process started before the
+  collector (or before the variable was set) stays silent by design — restart the
+  apps to pick it up.
 - `pnpm stack:up` without `NO_RESET=1` reseeds the database; `stack:up` with the
   variable keeps existing data.
 - The container is **not** in the default profile, so `pnpm docker:down` (no
@@ -84,10 +93,10 @@ Each booking writes an outbox row; Debezium publishes it to
 
 Async propagation is modelled with **links**, not fake parents: the consumer
 reads `traceparent` from the Kafka header first, then from the outbox payload,
-and adds a producer link when present. **Today it is usually absent**, because
-`packages/core/src/outbox/write.ts` does not inject it yet — see §9, "core hooks
-the manager must apply". `scripts/observe-check.mjs` prints that honestly as a
-WARN instead of pretending the trace is joined.
+and adds a producer link when present. `packages/core/src/outbox/write.ts` now
+injects the active W3C `traceparent`, so the link is normally present; a missing
+context simply yields an unlinked consumer span. `scripts/observe-check.mjs`
+covers this path (34 PASS / 0 WARN / 0 FAIL).
 
 ## 4. Metrics
 
@@ -105,7 +114,7 @@ actually produced (verified with `__name__/values`, not guessed).
 | `sse.clients` | `sse_clients` | gauge, unit `{client}` | `sse-fanout` connect/disconnect + 15 s refresh |
 | `kafka.messages.consumed` | `kafka_messages_consumed_total` | counter, `messaging_consumer_group_name`, `messaging_destination_name` | `runConsumer` |
 | `kafka.event.age` | `kafka_event_age_seconds` | gauge, `messaging_consumer_group_name` | age of the newest consumed event |
-| `cache.hit` / `cache.miss` | `cache_hit_total` / `cache_miss_total` | counter (helper exported; **not emitted yet** — cache lane owns the call site) | — |
+| `cache.hit` / `cache.miss` | `cache_hit_total` / `cache_miss_total` | counter, emitted by `packages/core/src/cache` via `recordCache` | `withCache` |
 
 Business counters are produced by the **`metrics` consumer group**
 (`apps/workers/src/consumers/metrics.ts`), which has no side effects. Counting
@@ -132,7 +141,7 @@ receives OTLP pushes. Restarting a process resets its snapshot.
 | `infra/grafana/provisioning/dashboards/heimdall.yaml` | file provider, folder **Heimdall**, path `/otel-lgtm/heimdall-dashboards` |
 | `infra/grafana/provisioning/alerting/heimdall.yaml` | contact point `heimdall-demo`, both alert rules, notification policy |
 | `infra/grafana/dashboards/heimdall-red.json` | RED: requests/min, p95, 5xx ratio, rate by route, consumer rate, event age |
-| `infra/grafana/dashboards/heimdall-business.json` | points credited, reservations, limit locks, cache (empty until wired), SSE clients, event age |
+| `infra/grafana/dashboards/heimdall-business.json` | points credited, reservations, limit locks, cache hit/miss, SSE clients, event age |
 | `docker-compose.yml` (`otel-lgtm.volumes`) | file-mounts the three provisioning files and the dashboard directory |
 
 The image already ships `prometheus`/`tempo`/`loki` datasources. The repo-owned
@@ -206,21 +215,26 @@ It is read-only and starts nothing. Checks:
 5. Tempo traces for `bff-web|bff-mobile`, the HTTP span names, `kafka.consume`
    spans, producer links and `sse.connection` spans.
 
-Optional cache metrics are WARN, not FAIL, until the cache lane emits them.
+Optional cache metrics are now emitted; the check treats a missing value as WARN, not FAIL.
 
 ## 8. Honest limits
 
-- **No core domain spans yet.** `outbox.write`, `wallet.credit`,
-  `booking.create` and `limit.recordSpend` live in `packages/core`, owned by
-  other lanes. `withSpan`/`injectTraceparent` are exported and tested; §9 has
-  the exact patch the manager can apply. Until then those four spans do not
-  exist and the checker does not claim them.
-- **No producer link by default** for the same reason (outbox `traceparent`).
+- **Core domain spans:** `wallet.credit`, `booking.create`, `booking.check_in` and
+  `booking.cancel` are instrumented; `outbox.write` and `limit.recordSpend` are
+  not yet wrapped in explicit spans. The outbox already injects `traceparent`,
+  so consumer spans carry a producer link even without those two spans.
 - **Duplicate HTTP duration metrics.** OTel's HTTP instrumentation exports
   `http_server_request_duration_seconds_*`; this repo also records
   `http_server_duration_milliseconds_*` with **normalized routes** (the auto
   one cannot know `/api/v1/reservations/:id`). Dashboards use the route-aware
   one. Both are honest; the duplication is documented rather than hidden.
+- **Business counters have one writer.** `booking_reservations_total`,
+  `wallet_points_credited_total` and `limit_lock_events_total` are emitted solely
+  by the `metrics` consumer group in `apps/workers/src/consumers/metrics.ts`
+  (`recordDomainEvent`), which reads the domain event stream. `packages/core`
+  records spans only and never increments these counters directly, so a credit,
+  booking or limit lock is counted exactly once — the same way from web, mobile
+  and the legacy cage ingress.
 - **Single container.** No HA, no Alertmanager, no retention policy beyond the
   image defaults (Prometheus/Tempo local storage on the `grafanadata` volume).
   Losing the container loses the window. That is acceptable for a demo and
@@ -237,91 +251,18 @@ Optional cache metrics are WARN, not FAIL, until the cache lane emits them.
 - macOS/Windows Docker Desktop works unchanged: apps on the host push to
   `localhost:4318`, which the published port forwards.
 
-## 9. Core hooks the manager must apply (not done here — core is another lane)
+## 9. Remaining instrumentation (small, optional)
 
-`packages/observability` already exports the helpers and tests them. Applying
-the following in `packages/core` (one lane, one commit) closes the last two
-honest gaps. No new third-party dependency: `@resort/observability` is a
-workspace package and its root entrypoint contains no SDK code.
+The important pieces are live: both BFFs export server spans and `x-trace-id`, workers
+consume with producer links, the outbox injects `traceparent`, and wallet/booking domain
+spans exist. Two low-risk spans remain:
 
-```jsonc
-// packages/core/package.json → dependencies
-"@resort/observability": "workspace:*",
-```
+- `outbox.write` — wrap the insert so the async hand-off is visible as a child of the request.
+- `limit.recordSpend` — wrap the spend transaction so the lock has its own span.
 
-```ts
-// packages/core/src/outbox/write.ts
-import { injectTraceparent } from "@resort/observability";
-
-export async function writeOutbox(exec: DbOrTx, event: OutboxEvent): Promise<string> {
-  const eventId = randomUUID();
-  const traceparent = injectTraceparent(); // W3C header from the active span
-  await exec.insert(outbox).values({
-    // …unchanged…
-    payload: {
-      ...event.payload,
-      eventId,
-      eventType: event.eventType,
-      occurredAt: new Date().toISOString(),
-      ...(traceparent ? { traceparent } : {}),
-    },
-  });
-  return eventId;
-}
-```
-
-```ts
-// packages/core/src/wallet/service.ts
-import { withSpan } from "@resort/observability";
-
-export async function creditWallet(db: Db, input: CreditInput): Promise<WalletMutation> {
-  return withSpan(
-    "wallet.credit",
-    { "wallet.source": input.source, "wallet.points": input.points },
-    () => db.transaction((tx) => creditWalletTx(tx, input)),
-  );
-}
-```
-
-```ts
-// packages/core/src/booking/service.ts — wrap the existing db.transaction(...)
-return withSpan(
-  "booking.create",
-  { "booking.show_id": input.showId, "booking.seats": input.seats },
-  () => db.transaction(async (tx) => { /* existing body, unchanged */ }),
-);
-```
-
-```ts
-// packages/core/src/limits/service.ts
-import { withSpan } from "@resort/observability";
-
-export async function recordSpend(db: Db, accountId: string, amountCents: number) {
-  return withSpan(
-    "limit.recordSpend",
-    { "limit.amount_cents": amountCents },
-    () => db.transaction((tx) => recordSpendTx(tx, accountId, amountCents)),
-  );
-}
-```
-
-```ts
-// packages/core/src/outbox/write.ts — span around the insert
-import { withSpan } from "@resort/observability";
-
-export async function writeOutbox(exec: DbOrTx, event: OutboxEvent): Promise<string> {
-  return withSpan(
-    "outbox.write",
-    { "outbox.aggregate_type": event.aggregateType, "outbox.event_type": event.eventType },
-    async () => { /* existing body, return eventId */ },
-  );
-}
-```
-
-After this lands: the BFF HTTP span is the parent, `outbox.write` and the
-domain span are children, the outbox row carries `traceparent`, and the worker
-consumer span links back to the request trace. `scripts/observe-check.mjs`
-turns "producer link present" from WARN to PASS without any change to the check.
+Neither is required for the current dashboards/alerts; both are additive and covered by the
+existing `withSpan` helper. If they land, `observe-check` will see the extra spans without a
+checker change.
 
 ## 10. Troubleshooting
 

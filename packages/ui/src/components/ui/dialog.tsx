@@ -16,7 +16,7 @@ export interface DialogProps extends HTMLAttributes<HTMLDivElement> {
  * Modal/sheet. Rendered through a portal onto `document.body` so a card's
  * `transform` can never become the containing block for the fixed overlay
  * (the limits sheet lives inside a card). Falls back to an inline render when
- * there is no DOM (SSR/tests). The scrim is the only blurred surface left.
+ * there is no DOM (SSR/tests). The scrim is a flat overlay with no blur.
  */
 export function Dialog({
   open,

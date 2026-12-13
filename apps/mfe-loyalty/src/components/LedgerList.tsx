@@ -1,17 +1,6 @@
 import { useState } from "react";
 
-import {
-  Badge,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Icon,
-  Separator,
-  ShadcnButton,
-  ShadcnCard,
-  Sheet,
-  Skeleton,
-} from "@resort/ui";
+import { Badge, Icon, Separator, ShadcnButton, Sheet, Skeleton } from "@resort/ui";
 
 import type { LedgerEntry } from "../lib/api.js";
 import { formatDateTime, formatMoney, formatPoints } from "../lib/format.js";
@@ -66,7 +55,11 @@ function LedgerRow({ entry, last }: { entry: LedgerEntry; last: boolean }) {
             {humanize(entry.source)}
           </strong>
           {entry.multiplierBps > 10_000 ? (
-            <Badge variant="yellow" className="hd-tabular" style={{ fontSize: 10, padding: "2px 7px" }}>
+            <Badge
+              variant="yellow"
+              className="hd-tabular"
+              style={{ fontSize: 10, padding: "2px 7px" }}
+            >
               {formatMultiplier(entry.multiplierBps)}
             </Badge>
           ) : null}
@@ -162,58 +155,57 @@ export function LedgerList({ entries, isLoading, errorText }: LedgerListProps) {
   const preview = entries.slice(0, PREVIEW_ROWS);
 
   return (
-    <section aria-labelledby="loyalty-ledger-title" style={{ minWidth: 0 }}>
-      <ShadcnCard>
-        <CardHeader>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: space.sm,
-            }}
+    <section
+      aria-labelledby="loyalty-ledger-title"
+      style={{ display: "grid", gap: space.xs, minWidth: 0 }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: space.sm,
+        }}
+      >
+        <h3 id="loyalty-ledger-title" style={{ ...type.sectionTitle, margin: 0 }}>
+          Activity
+        </h3>
+        {isLoading ? (
+          <Skeleton width={64} height={18} radius={999} />
+        ) : (
+          <Badge variant="quiet" className="hd-tabular">
+            {entries.length > 0 ? `${entries.length} entries` : "No entries"}
+          </Badge>
+        )}
+      </div>
+      {isLoading ? (
+        <div aria-busy="true" role="status">
+          <span style={srOnlyStyle}>Loading activity…</span>
+          <LedgerRowsSkeleton />
+        </div>
+      ) : null}
+      {errorText ? <StateLine tone="error">{errorText}</StateLine> : null}
+      {!isLoading && !errorText && entries.length === 0 ? (
+        <StateLine>No activity yet.</StateLine>
+      ) : null}
+
+      {preview.length > 0 ? <LedgerRows entries={preview} /> : null}
+
+      {entries.length > 0 ? (
+        <>
+          <Separator />
+          <ShadcnButton
+            type="button"
+            variant="quiet"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            style={{ width: "100%", justifyContent: "space-between", padding: "0 4px" }}
           >
-            <CardTitle id="loyalty-ledger-title">Activity</CardTitle>
-            {isLoading ? (
-              <Skeleton width={64} height={18} radius={999} />
-            ) : (
-              <Badge variant="quiet" className="hd-tabular">
-                {entries.length > 0 ? `${entries.length} entries` : "No entries"}
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent style={{ display: "grid", gap: space.xs, paddingTop: space.md }}>
-          {isLoading ? (
-            <div aria-busy="true" role="status">
-              <span style={srOnlyStyle}>Loading activity…</span>
-              <LedgerRowsSkeleton />
-            </div>
-          ) : null}
-          {errorText ? <StateLine tone="error">{errorText}</StateLine> : null}
-          {!isLoading && !errorText && entries.length === 0 ? (
-            <StateLine>No activity yet.</StateLine>
-          ) : null}
-
-          {preview.length > 0 ? <LedgerRows entries={preview} /> : null}
-
-          {entries.length > 0 ? (
-            <>
-              <Separator />
-              <ShadcnButton
-                type="button"
-                variant="quiet"
-                onClick={() => setOpen(true)}
-                aria-haspopup="dialog"
-                style={{ width: "100%", justifyContent: "space-between", padding: "0 4px" }}
-              >
-                <span>View all {entries.length} entries</span>
-                <Icon name="chevron" size={18} />
-              </ShadcnButton>
-            </>
-          ) : null}
-        </CardContent>
-      </ShadcnCard>
+            <span>View all {entries.length} entries</span>
+            <Icon name="chevron" size={18} />
+          </ShadcnButton>
+        </>
+      ) : null}
 
       <Sheet open={open} title="Ledger" onClose={() => setOpen(false)}>
         <p style={type.meta}>Most recent {entries.length} entries.</p>

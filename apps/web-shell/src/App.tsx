@@ -15,9 +15,8 @@ import { Shell } from "./shell/Shell.js";
  * background revalidation still renders the shell, because cached account data
  * is valid until the server explicitly says otherwise.
  *
- * `AmbientBackground` paints the layered CSS gradients at `z-index: 0`; app
- * content is a sibling above it. Surfaces on top are flat and opaque, so the
- * ambient layer is depth, not something cards refract.
+ * `AmbientBackground` paints the solid page colour at `z-index: 0`; app
+ * content is a sibling above it. Surfaces on top are flat and opaque.
  */
 export function App() {
   const { mode } = useTheme();

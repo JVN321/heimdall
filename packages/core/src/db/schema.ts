@@ -18,7 +18,6 @@ import type { Tier } from "@resort/contracts";
 
 /* ────────────────────────── enums ────────────────────────── */
 
-export const tierEnum = pgEnum("tier", ["SILVER", "GOLD", "PLATINUM", "CHAIRMAN"]);
 export const accountRoleEnum = pgEnum("account_role", [
   "GUEST",
   "STAFF",
@@ -56,6 +55,7 @@ export const reservationStatusEnum = pgEnum("reservation_status", [
   "CANCELLED",
 ]);
 export const venueKindEnum = pgEnum("venue_kind", ["SHOW", "DINING", "CABANA", "TABLE"]);
+export const perkRedemptionStatusEnum = pgEnum("perk_redemption_status", ["ISSUED", "REDEEMED"]);
 
 /* ────────────────────── multi-property ───────────────────── */
 
@@ -146,6 +146,28 @@ export const passkeys = pgTable(
 
 /* ───────────────────── loyalty ───────────────────────────── */
 
+/**
+ * The group's loyalty ladder. `tier` on a wallet is derived from these rows:
+ * highest `min_tier_credits` at or below the member's credits wins.
+ */
+export const loyaltyTiers = pgTable(
+  "loyalty_tiers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => resortGroups.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    minTierCredits: integer("min_tier_credits").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("loyalty_tiers_group_name_uq").on(t.groupId, t.name),
+    uniqueIndex("loyalty_tiers_group_threshold_uq").on(t.groupId, t.minTierCredits),
+    check("loyalty_tiers_min_credits_non_negative", sql`${t.minTierCredits} >= 0`),
+  ],
+);
+
 /** One wallet per member, group-wide. Gold at one property is Gold everywhere. */
 export const loyaltyWallets = pgTable(
   "loyalty_wallets",
@@ -157,7 +179,8 @@ export const loyaltyWallets = pgTable(
     tierCredits: integer("tier_credits").notNull().default(0),
     /** Stored value in cents, topped up by the guest. Separate from loyalty points. */
     cashBalanceCents: integer("cash_balance_cents").notNull().default(0),
-    tier: tierEnum("tier").notNull().default("SILVER"),
+    /** Label from `loyalty_tiers`; text so admins can define their own ladder. */
+    tier: text("tier").notNull().default("SILVER"),
     version: bigint("version", { mode: "number" }).notNull().default(1),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -217,6 +240,32 @@ export const walletTopups = pgTable(
     uniqueIndex("wallet_topups_idempotency_uq").on(t.idempotencyKey),
     index("wallet_topups_account_idx").on(t.accountId, t.createdAt),
     check("wallet_topups_amount_positive", sql`${t.amountCents} > 0`),
+  ],
+);
+
+/**
+ * Append-only stored-value history. A top-up, a spend and a refund all land
+ * here; the unique key is the replay guard for money movements.
+ */
+export const walletCashEntries = pgTable(
+  "wallet_cash_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    entryType: entryTypeEnum("entry_type").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    reason: text("reason").notNull(),
+    refType: text("ref_type"),
+    refId: text("ref_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("wallet_cash_entries_idempotency_uq").on(t.idempotencyKey),
+    index("wallet_cash_entries_account_idx").on(t.accountId, t.createdAt),
+    check("wallet_cash_entries_amount_positive", sql`${t.amountCents} > 0`),
   ],
 );
 
@@ -321,6 +370,38 @@ export const perks = pgTable(
   (t) => [check("perk_cost_positive", sql`${t.pointCost} > 0`)],
 );
 
+/**
+ * One row per redeemed perk. The unique `(account_id, perk_id)` pair is the
+ * replay guard that the old ledger-key check used to provide, now enforced by
+ * the database. `property_id` mirrors the perk's own property (NULL = group-wide)
+ * because that is the staff validation scope; the points are booked against the
+ * property the member redeemed at, which lives on the ledger row.
+ */
+export const perkRedemptions = pgTable(
+  "perk_redemptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    perkId: uuid("perk_id")
+      .notNull()
+      .references(() => perks.id, { onDelete: "restrict" }),
+    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "set null" }),
+    pointCost: integer("point_cost").notNull(),
+    status: perkRedemptionStatusEnum("status").notNull().default("ISSUED"),
+    tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }).notNull(),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    redeemedBy: uuid("redeemed_by").references(() => accounts.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("perk_redemptions_account_perk_uq").on(t.accountId, t.perkId),
+    index("perk_redemptions_account_idx").on(t.accountId, t.createdAt),
+    check("perk_redemption_cost_positive", sql`${t.pointCost} > 0`),
+  ],
+);
+
 export const reservations = pgTable(
   "reservations",
   {
@@ -417,12 +498,15 @@ export const processedEvents = pgTable("processed_events", {
 
 export type Property = typeof properties.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
+export type LoyaltyTier = typeof loyaltyTiers.$inferSelect;
 export type LoyaltyWallet = typeof loyaltyWallets.$inferSelect;
 export type LedgerEntry = typeof loyaltyLedger.$inferSelect;
 export type WalletTopup = typeof walletTopups.$inferSelect;
+export type WalletCashEntry = typeof walletCashEntries.$inferSelect;
 export type EarnRuleRow = typeof earnRules.$inferSelect;
 export type BoostBandRow = typeof boostBands.$inferSelect;
 export type EarnThresholdRow = typeof earnThresholds.$inferSelect;
 export type Show = typeof shows.$inferSelect;
 export type Reservation = typeof reservations.$inferSelect;
 export type PlayLimit = typeof playLimits.$inferSelect;
+export type PerkRedemption = typeof perkRedemptions.$inferSelect;

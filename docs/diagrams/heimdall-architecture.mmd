@@ -1,0 +1,98 @@
+%% Heimdall - logical architecture
+%% Source for mermaid.live / mmdc. Layout intentionally left to the editor.
+flowchart TB
+
+  subgraph Clients["Clients"]
+    WEB["Web / PWA<br/>role workspaces"]
+    ANDROID["Android APK<br/>camera + biometric"]
+    IOS["iOS target<br/>generated, needs macOS"]
+  end
+
+  subgraph Frontend["React 19 + Rspack 2 + Module Federation 2.0"]
+    SHELL["web-shell :3000<br/>app bar · tabs · SSE"]
+    LOYALTY["mfe-loyalty :3001<br/>wallet · perks · ledger"]
+    SHOWS["mfe-shows :3002<br/>book · pass · desk · events"]
+    LIMITS["mfe-limits :3003<br/>caps · timer · top-up"]
+  end
+
+  subgraph BFF["BFFs on Hono"]
+    BFFWEB["bff-web :4001<br/>cookie + GraphQL"]
+    BFFMOBILE["bff-mobile :4002<br/>bearer + REST/OpenAPI"]
+  end
+
+  CORE["packages/core<br/>wallet · booking · limits · property · analytics · outbox"]
+  CACHE["Valkey 9<br/>read-through cache"]
+
+  subgraph Data["System of record"]
+    PG["PostgreSQL 18<br/>invariants + outbox"]
+    MONGO["MongoDB 8<br/>event log + audit"]
+  end
+
+  subgraph Stream["Event spine"]
+    DBZ["Debezium 3"]
+    RP["Redpanda<br/>domain.*.v1"]
+    subgraph Workers["workers"]
+      INVALIDATE["cache invalidator"]
+      PROJECT["mongo projector"]
+      FANOUT["SSE fan-out"]
+      SETTLE["legacy settler"]
+      METRICS["metrics"]
+    end
+  end
+
+  SSE["SSE :4010<br/>live fan-out"]
+
+  subgraph Ops["Ops and verification"]
+    OTEL["Grafana / OTel<br/>traces · metrics · 2 alerts"]
+    SECURITY["Semgrep · Gitleaks · Trivy<br/>zizmor · CodeQL"]
+  end
+
+  LEGACY["Legacy cage<br/>simulator + game-play ingress"]
+  SOAP["SOAP stub :8090"]
+
+  WEB --> SHELL
+  ANDROID --> SHELL
+  IOS --> SHELL
+  SHELL --> LOYALTY
+  SHELL --> SHOWS
+  SHELL --> LIMITS
+  SHELL --> BFFWEB
+  ANDROID --> BFFMOBILE
+
+  BFFWEB --> CORE
+  BFFMOBILE --> CORE
+  CORE --> PG
+  CORE --> MONGO
+  BFFWEB -.-> CACHE
+  CACHE -.-> PG
+
+  PG --> DBZ
+  DBZ --> RP
+  RP --> INVALIDATE
+  RP --> PROJECT
+  RP --> FANOUT
+  RP --> SETTLE
+  RP --> METRICS
+
+  INVALIDATE -.-> CACHE
+  PROJECT -.-> MONGO
+  FANOUT --> SSE
+  SSE -.-> WEB
+  SETTLE -.-> SOAP
+  BFFMOBILE -.-> LEGACY
+  METRICS -.-> OTEL
+  BFFWEB -.-> OTEL
+  SECURITY -.-> BFFWEB
+  SECURITY -.-> BFFMOBILE
+
+  classDef client fill:#FFF3EA,stroke:#D9480F,color:#14110D
+  classDef edge fill:#EEF3FF,stroke:#1D4ED8,color:#14110D
+  classDef data fill:#EAF6F2,stroke:#0F766E,color:#14110D
+  classDef async fill:#F1EDE6,stroke:#9A9083,color:#14110D
+  classDef ops fill:#FFFFFF,stroke:#DCD5C8,color:#14110D
+
+  class WEB,ANDROID,IOS client
+  class SHELL,LOYALTY,SHOWS,LIMITS,BFFWEB,BFFMOBILE edge
+  class CORE,CACHE,PG,MONGO data
+  class DBZ,RP,INVALIDATE,PROJECT,FANOUT,SETTLE,METRICS,SSE async
+  class OTEL,SECURITY,LEGACY,SOAP ops

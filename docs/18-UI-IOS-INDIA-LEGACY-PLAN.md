@@ -1,6 +1,8 @@
 # 18 — UI reset, iOS, India data & legacy cage simulator
 
-> **Status:** planned. **Manager:** DeepSeek. **Baseline:** `649699f`.
+> **Status:** complete (2026-12-13). Evidence: `pnpm verify:mobile` 60/60 at 390×844 and
+> 360×800, `docs/CACHE-PROOF.md`, `docs/IOS.md`, `docs/security/SCAN-REPORT.md`,
+> `tools/legacy-cage`, `docs/screens/`. **Manager:** DeepSeek. **Baseline:** `649699f`.
 > **Scope:** visual reset (flat dark, no WebGL), custom quick access, top bar, skeletons,
 > INR/India demo data, Capacitor iOS target, legacy HTML cage simulator.
 > **Companion plan:** [`19-PLATFORM-SCORE-PLAN.md`](./19-PLATFORM-SCORE-PLAN.md) (cache,

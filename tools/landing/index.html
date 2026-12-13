@@ -1,0 +1,1683 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Heimdall — the watchman for your points</title>
+    <meta
+      name="description"
+      content="Heimdall is the resort companion that shows one honest balance, books the show, and holds the limits you set — across every property in the group."
+    />
+    <meta name="theme-color" content="#08080A" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Heimdall — the watchman for your points" />
+    <meta
+      property="og:description"
+      content="One honest balance, show and dining passes, and a daily cap the server enforces — across every property in the group."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120F17'/%3E%3Cg transform='translate(10 8) scale(0.9)'%3E%3Crect x='8' y='12' width='11' height='40' rx='3' fill='%23F97316'/%3E%3Crect x='45' y='12' width='11' height='40' rx='3' fill='%23fff'/%3E%3Crect x='19' y='27' width='26' height='11' rx='2.5' fill='%23fff'/%3E%3Ccircle cx='38' cy='17' r='6' fill='%23F97316'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <style>
+      /* ---------------------------------------------------------------
+         Tokens mirror @resort/ui (packages/ui/src/tokens.ts) — Vice Noir:
+         night abyss #0C0D1B, cream #FFF1DC, coral accent #F76685, sunset ramp.
+         This page is intentionally build-free: one file, no bundler.
+         --------------------------------------------------------------- */
+      :root {
+        --page: #0c0d1b;
+        --surface: #171830;
+        --surface-2: #1f1f38;
+        --field: #0a0b16;
+        --text: #fff1dc;
+        --muted: #a9a3c2;
+        --dim: #8f87a8;
+        --accent: #f76685;
+        --accent-hover: #ff8fa3;
+        --accent-soft: rgba(247, 102, 133, 0.14);
+        --ember: #24074a;
+        --green: #45e3b8;
+        --green-wash: rgba(69, 227, 184, 0.12);
+        --blue: #4cc9f0;
+        --blue-wash: rgba(76, 201, 240, 0.12);
+        --line: rgba(247, 102, 133, 0.30);
+        --line-soft: rgba(255, 241, 220, 0.10);
+        --radius: 10px;
+        --radius-sm: 8px;
+        --sans:
+          "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+          sans-serif;
+        --display: "Archivo", var(--sans);
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --wrap: 1180px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow-x: hidden;
+      }
+      img,
+      svg {
+        display: block;
+        max-width: 100%;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      ::selection {
+        background: var(--accent);
+        color: #1d002e;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent-hover);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: var(--wrap);
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      .skip {
+        position: absolute;
+        left: 16px;
+        top: -60px;
+        z-index: 20;
+        padding: 10px 16px;
+        border-radius: 8px;
+        background: var(--text);
+        color: #111;
+        font-weight: 700;
+        transition: top 0.2s ease;
+      }
+      .skip:focus {
+        top: 16px;
+      }
+
+      .mono {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      /* ------------------------------ nav ------------------------------ */
+      .site-nav {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--page);
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .nav-inner {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        height: 68px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        flex: none;
+      }
+      .brand svg {
+        width: 30px;
+        height: 30px;
+      }
+      .brand-word {
+        font-family: var(--display);
+        font-weight: 700;
+        font-stretch: 106%;
+        font-size: 16px;
+        letter-spacing: 0.22em;
+        line-height: 1;
+        color: var(--accent);
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        margin-left: 18px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .nav-links a {
+        transition: color 0.18s ease;
+      }
+      .nav-links a:hover {
+        color: var(--text);
+      }
+      .nav-spacer {
+        flex: 1;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 46px;
+        padding: 0 20px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        transition:
+          background-color 0.18s ease,
+          border-color 0.18s ease,
+          color 0.18s ease;
+        white-space: nowrap;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #1a0b02;
+      }
+      .btn-primary:hover {
+        background-color: var(--accent-hover);
+      }
+      .btn-ghost {
+        background: transparent;
+        border-color: var(--line-soft);
+        color: var(--text);
+      }
+      .btn-ghost:hover {
+        background-color: var(--surface-2);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      .btn-sm {
+        min-height: 38px;
+        padding: 0 16px;
+        font-size: 13px;
+      }
+
+      /* ------------------------------ hero ------------------------------ */
+      .hero {
+        padding: clamp(56px, 8vw, 104px) 0 clamp(40px, 6vw, 72px);
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+        gap: clamp(36px, 5vw, 72px);
+        align-items: center;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--accent-hover);
+        margin-bottom: 22px;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+        display: block;
+      }
+      h1 {
+        font-family: var(--display);
+        font-weight: 500;
+        font-size: clamp(2.35rem, 5.4vw, 4rem);
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+        margin: 0 0 22px;
+        text-wrap: balance;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--accent-hover);
+      }
+      .lede {
+        margin: 0 0 30px;
+        max-width: 52ch;
+        color: var(--muted);
+        font-size: clamp(1rem, 1.4vw, 1.1rem);
+        line-height: 1.65;
+      }
+      .lede strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin-top: 26px;
+        color: var(--dim);
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .hero-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--green);
+        flex: none;
+      }
+
+      /* -------------------------- hero stage --------------------------- */
+      .stage {
+        position: relative;
+        min-height: 468px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        isolation: isolate;
+        padding: 8px 0;
+      }
+      .card {
+        border: 1px solid var(--line-soft);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .wallet-wrap {
+        position: relative;
+        width: min(344px, 100%);
+      }
+      .wallet-card {
+        position: relative;
+        width: 100%;
+        padding: 22px;
+        z-index: 2;
+      }
+      .wallet-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .wallet-property {
+        color: var(--muted);
+      }
+      .tier {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 5px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--accent-soft);
+        color: var(--accent-hover);
+      }
+      .balance {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+        margin: 22px 0 2px;
+      }
+      .balance .num {
+        font-family: var(--display);
+        font-weight: 500;
+        font-size: 54px;
+        line-height: 1;
+        letter-spacing: -0.045em;
+        font-variant-numeric: tabular-nums;
+      }
+      .balance .unit {
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .balance-sub {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .boost-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 16px 0 18px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line-soft);
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .boost-chip {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent-hover);
+        background: var(--accent-soft);
+        border-radius: 6px;
+        padding: 2px 6px;
+      }
+      .boost-row .ends {
+        margin-left: auto;
+        color: var(--dim);
+        font-size: 10.5px;
+      }
+      .bar {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+      .bar > i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 72%;
+        border-radius: inherit;
+        background: var(--accent);
+      }
+      .wallet-foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .wallet-foot b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .wallet-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      .wallet-actions span {
+        flex: 1;
+        text-align: center;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 700;
+        background: transparent;
+        border: 1px solid var(--line-soft);
+      }
+      .wallet-actions span:first-child {
+        background: var(--accent);
+        border-color: transparent;
+        color: #1a0b02;
+      }
+
+      .next-booking {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line-soft);
+      }
+      .mini-qr {
+        width: 34px;
+        height: 34px;
+        flex: none;
+        border-radius: 5px;
+        background: repeating-conic-gradient(#f5f5f7 0 25%, #111116 0 50%) 0 0 / 5px 5px;
+        border: 1px solid var(--line-soft);
+      }
+      .next-booking .nb-copy {
+        min-width: 0;
+      }
+      .next-booking b {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .next-booking small {
+        color: var(--dim);
+        font-size: 11px;
+      }
+      .next-booking .chev {
+        margin-left: auto;
+        color: var(--dim);
+        font-size: 14px;
+      }
+
+      .float {
+        position: absolute;
+        z-index: 3;
+      }
+
+      .limit-card {
+        position: relative;
+        z-index: 1;
+        width: 240px;
+        margin: 16px 0 0 26px;
+        padding: 14px 16px;
+        border-radius: var(--radius);
+        background: var(--surface-2);
+        border: 1px solid var(--line-soft);
+      }
+      .limit-card .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .limit-card .val {
+        font-size: 17px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .limit-card .val small {
+        color: var(--dim);
+        font-weight: 500;
+        font-size: 11px;
+      }
+      .limit-card .bar {
+        height: 5px;
+        margin-top: 9px;
+      }
+      .limit-card .bar > i {
+        width: 66%;
+        background: var(--green);
+      }
+      .limit-card .foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        color: var(--dim);
+        font-size: 10.5px;
+      }
+
+      /* ----------------------------- stats ----------------------------- */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .stat {
+        padding: 26px 22px 26px 0;
+      }
+      .stat + .stat {
+        padding-left: 26px;
+        border-left: 1px solid var(--line-soft);
+      }
+      .stat .k {
+        font-family: var(--display);
+        font-size: clamp(1.5rem, 2.6vw, 2rem);
+        font-weight: 500;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .k em {
+        font-style: normal;
+        color: var(--accent-hover);
+      }
+      .stat .v {
+        margin-top: 7px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      /* ---------------------------- sections --------------------------- */
+      section {
+        padding: clamp(56px, 7.4vw, 96px) 0;
+        scroll-margin-top: 84px;
+      }
+      .section-head {
+        max-width: 720px;
+        margin-bottom: clamp(32px, 4vw, 52px);
+      }
+      .section-label {
+        color: var(--accent-hover);
+        margin-bottom: 14px;
+        display: block;
+      }
+      h2 {
+        font-family: var(--display);
+        font-weight: 500;
+        font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        margin: 0 0 14px;
+        text-wrap: balance;
+      }
+      .section-head p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 58ch;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .feature {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        padding: 24px 24px 24px 0;
+        border-top: 1px solid var(--line-soft);
+      }
+      .feature .idx {
+        color: var(--dim);
+        margin-bottom: 20px;
+      }
+      .feature h3 {
+        font-family: var(--display);
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 0 0 9px;
+      }
+      .feature p {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 14.5px;
+        line-height: 1.6;
+      }
+      .feature ul {
+        list-style: none;
+        margin: auto 0 0;
+        padding: 0;
+        display: grid;
+        gap: 9px;
+      }
+      .feature li {
+        position: relative;
+        padding-left: 20px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .feature li::before {
+        content: "";
+        position: absolute;
+        left: 1px;
+        top: 8px;
+        width: 5px;
+        height: 5px;
+        transform: rotate(45deg);
+        background: var(--accent);
+      }
+      .feature li b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* ------------------------------ flow ----------------------------- */
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        counter-reset: step;
+      }
+      .step {
+        position: relative;
+        padding: 22px 20px 22px 0;
+        border-top: 1px solid var(--line-soft);
+      }
+      .step .n {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: var(--accent-hover);
+      }
+      .step h4 {
+        margin: 10px 0 6px;
+        font-size: 14.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .step p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      /* ---------------------------- platform --------------------------- */
+      .platform {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: clamp(32px, 5vw, 64px);
+        align-items: center;
+      }
+      .platform-copy p {
+        color: var(--muted);
+        margin: 0 0 26px;
+        max-width: 46ch;
+      }
+      .bullets {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 15px;
+      }
+      .bullets li {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 13px;
+        align-items: start;
+      }
+      .bullets .tick {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--green-wash);
+        color: var(--green);
+        font-size: 13px;
+        font-weight: 800;
+      }
+      .bullets b {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      .bullets span.t {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .ladder {
+        display: grid;
+        gap: 8px;
+      }
+      .rung {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 15px 0;
+        border-top: 1px solid var(--line-soft);
+      }
+      .rung .tag {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 4px 7px;
+        border-radius: 6px;
+        border: 1px solid var(--line-soft);
+        color: var(--dim);
+        flex: none;
+      }
+      .rung .name {
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .rung .name small {
+        display: block;
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .rung.hot {
+        background: var(--surface-2);
+      }
+      .rung.hot .tag {
+        color: var(--accent-hover);
+        border-color: var(--line);
+      }
+      .chevron {
+        text-align: center;
+        color: var(--dim);
+        font-size: 11px;
+        line-height: 1;
+        margin: -2px 0;
+      }
+
+      /* ------------------------------ roles ---------------------------- */
+      .roles {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .role {
+        padding: 22px 20px 22px 0;
+        border-top: 1px solid var(--line-soft);
+      }
+      .role .who {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 14px;
+      }
+      .role .who .led {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+      }
+      .role h3 {
+        font-size: 14.5px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      .role ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 7px;
+      }
+      .role li {
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.45;
+        padding-left: 13px;
+        position: relative;
+      }
+      .role li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 7px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--dim);
+      }
+
+      /* ------------------------------ demo ----------------------------- */
+      .demo {
+        position: relative;
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+        background: var(--page);
+      }
+      .demo-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+        gap: clamp(32px, 5vw, 64px);
+        align-items: center;
+      }
+      .demo-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 26px;
+      }
+      .access {
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .access-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 18px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .access-head .mono {
+        color: var(--dim);
+      }
+      .access-head .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .access-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 11px 18px;
+        font-size: 12.5px;
+      }
+      .access-row + .access-row {
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .access-row .email {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--text);
+      }
+      .access-row .role-name {
+        color: var(--dim);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .access-foot {
+        padding: 12px 18px;
+        border-top: 1px solid var(--line-soft);
+        color: var(--dim);
+        font-size: 11.5px;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .access-foot code {
+        font-family: var(--mono);
+        color: var(--accent-hover);
+        background: var(--accent-soft);
+        border-radius: 6px;
+        padding: 2px 6px;
+        font-size: 11px;
+      }
+
+      /* ----------------------------- footer ---------------------------- */
+      footer {
+        padding: 46px 0 56px;
+      }
+      .foot-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding-bottom: 30px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .foot-brand p {
+        margin: 14px 0 0;
+        color: var(--dim);
+        font-size: 12.5px;
+        max-width: 34ch;
+      }
+      .foot-links {
+        display: flex;
+        gap: clamp(28px, 6vw, 72px);
+        flex-wrap: wrap;
+      }
+      .foot-col h5 {
+        margin: 0 0 12px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--dim);
+        font-weight: 500;
+      }
+      .foot-col a {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        padding: 4px 0;
+        transition: color 0.18s ease;
+      }
+      .foot-col a:hover {
+        color: var(--text);
+      }
+      .foot-base {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        padding-top: 22px;
+        color: var(--dim);
+        font-size: 11.5px;
+      }
+
+      /* ---------------------------- reveal ----------------------------- */
+      .reveal {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      .reveal.in {
+        opacity: 1;
+        transform: none;
+        transition:
+          opacity 0.6s ease,
+          transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .reveal.in:nth-child(2) {
+        transition-delay: 0.06s;
+      }
+      .reveal.in:nth-child(3) {
+        transition-delay: 0.12s;
+      }
+      .reveal.in:nth-child(4) {
+        transition-delay: 0.18s;
+      }
+
+      /* --------------------------- responsive -------------------------- */
+      @media (max-width: 1000px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+        }
+        .stage {
+          min-height: 420px;
+          margin-top: 8px;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .flow {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .platform {
+          grid-template-columns: 1fr;
+        }
+        .roles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .demo-grid {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .stat {
+          padding: 22px 22px 22px 0;
+        }
+        .stat:nth-child(3) {
+          border-left: none;
+          padding-left: 0;
+        }
+        .stat:nth-child(3),
+        .stat:nth-child(4) {
+          border-top: 1px solid var(--line-soft);
+        }
+        .stat:nth-child(2) {
+          padding-right: 0;
+        }
+      }
+      @media (max-width: 860px) {
+        .nav-links {
+          display: none;
+        }
+      }
+      @media (max-width: 640px) {
+        .wrap {
+          padding: 0 20px;
+        }
+        .hero {
+          padding-top: 32px;
+          padding-bottom: 28px;
+        }
+        h1 {
+          font-size: 2.15rem;
+        }
+        .lede {
+          font-size: 0.97rem;
+          line-height: 1.58;
+          margin-bottom: 24px;
+        }
+        .eyebrow {
+          font-size: 9px;
+          letter-spacing: 0.12em;
+          margin-bottom: 16px;
+        }
+        .hero-meta {
+          margin-top: 20px;
+          gap: 6px 14px;
+        }
+        .hero-actions .btn {
+          width: 100%;
+        }
+        .stage {
+          min-height: 0;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+          margin-top: 4px;
+        }
+        .wallet-card {
+          width: 100%;
+          padding: 20px;
+        }
+        .wallet-wrap {
+          width: 100%;
+        }
+        .balance {
+          margin-top: 18px;
+        }
+        .balance .num {
+          font-size: 46px;
+        }
+        .float {
+          position: static;
+          width: 100%;
+        }
+        .limit-card {
+          width: 100%;
+          margin: 0;
+        }
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .roles {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: 1fr;
+        }
+        .stat {
+          padding: 18px 0;
+          border-left: none !important;
+        }
+        .stat + .stat {
+          border-top: 1px solid var(--line-soft);
+        }
+        .stat .k {
+          font-size: 1.45rem;
+        }
+        .foot-grid {
+          flex-direction: column;
+        }
+        .btn {
+          width: 100%;
+        }
+        .nav-inner .btn {
+          width: auto;
+        }
+        section {
+          padding: 56px 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        .reveal {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#top" aria-label="Heimdall home">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="12" width="11" height="40" rx="3" fill="#F76685" />
+            <rect x="45" y="12" width="11" height="40" rx="3" fill="#F5F5F7" />
+            <rect x="19" y="27" width="26" height="11" rx="2.5" fill="#F5F5F7" />
+            <circle cx="38" cy="17" r="6" fill="#F76685" />
+          </svg>
+          <span class="brand-word">HEIMDALL</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#product">Product</a>
+          <a href="#how">How it works</a>
+          <a href="#platform">Platform</a>
+          <a href="#access">Access</a>
+        </nav>
+        <span class="nav-spacer"></span>
+        <a class="btn btn-primary btn-sm" data-app-link href="http://localhost:3000/"
+          >Open the app</a
+        >
+      </div>
+    </header>
+
+    <main id="main">
+      <div id="top"></div>
+
+      <!-- ============================ hero ============================ -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+          <div>
+            <p class="eyebrow mono">Resort loyalty · Show booking · Play limits</p>
+            <h1 id="hero-title">The watchman for your points — <em>and your limits.</em></h1>
+            <p class="lede">
+              One honest balance across every property in the group. Book the show, hold the quote,
+              walk in with a pass that works offline. Set a daily cap and Heimdall enforces it on
+              the server — <strong>even when the app is closed.</strong>
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" data-app-link href="http://localhost:3000/">
+                Open the guest app
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3 8h10M9 4l4 4-4 4"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
+              <a class="btn btn-ghost" data-api-link href="http://localhost:4002/docs"
+                >Explore the API</a
+              >
+            </div>
+            <p class="hero-meta">
+              <span><i class="dot"></i> Web · Android · iOS</span>
+              <span>Offline passes included</span>
+              <span>Biometric step-up</span>
+            </p>
+          </div>
+
+          <div class="stage" aria-hidden="true">
+            <div class="wallet-wrap">
+              <div class="card wallet-card">
+                <div class="wallet-top">
+                  <span class="mono wallet-property">Palm Cove</span>
+                  <span class="tier">Gold</span>
+                </div>
+                <div class="balance">
+                  <span class="num">12,400</span>
+                  <span class="unit">pts</span>
+                </div>
+                <div class="balance-sub">Redeemable at 3 properties · coins ×1</div>
+                <div class="boost-row">
+                  <span class="boost-chip">1.5×</span>
+                  <span>Points boost · non-gaming</span>
+                  <span class="ends">tonight</span>
+                </div>
+                <div class="bar"><i></i></div>
+                <div class="wallet-foot">
+                  <span><b>2,600</b> pts to Platinum</span>
+                  <span>72%</span>
+                </div>
+                <div class="next-booking">
+                  <span class="mini-qr" aria-hidden="true"></span>
+                  <span class="nb-copy">
+                    <b>Riverbend · 8:30 PM</b>
+                    <small>Row C · 2 guests · pass saved</small>
+                  </span>
+                  <span class="chev" aria-hidden="true">›</span>
+                </div>
+                <div class="wallet-actions">
+                  <span>Redeem</span>
+                  <span>Top up</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="float limit-card">
+              <div class="row">
+                <span class="mono" style="color: var(--dim)">Daily limit</span>
+                <span class="val">₹4,000 <small>/ 6,000</small></span>
+              </div>
+              <div class="bar"><i></i></div>
+              <div class="foot">
+                <span>Session 16:40 left</span>
+                <span>Locked at cap</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ stats ============================ -->
+      <div class="wrap">
+        <div class="stats" role="list">
+          <div class="stat" role="listitem">
+            <div class="k">3 <em>properties</em></div>
+            <div class="v">One wallet, one tier, one history across the group.</div>
+          </div>
+          <div class="stat" role="listitem">
+            <div class="k">1.5–3<em>×</em></div>
+            <div class="v">Earn boost on rooms, dining and shows. Never on gaming.</div>
+          </div>
+          <div class="stat" role="listitem">
+            <div class="k">13.6 <em>MB</em></div>
+            <div class="v">Android app with offline passes and the camera bridge.</div>
+          </div>
+          <div class="stat" role="listitem">
+            <div class="k">Once</div>
+            <div class="v">A pass credits once. A replayed code is rejected.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================== product ========================== -->
+      <section id="product" aria-labelledby="product-title">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="section-label mono">The product</span>
+            <h2 id="product-title">Three questions. One quiet surface.</h2>
+            <p>
+              What am I worth, what did I book, and how much is left tonight. Heimdall answers all
+              three without a carousel, a countdown or a nudge to spend more.
+            </p>
+          </div>
+
+          <div class="cards">
+            <article class="feature reveal">
+              <span class="idx mono">01 — Loyalty</span>
+              <h3>Points that behave like money</h3>
+              <p>
+                Live balance, tier progress and every earn and burn in a ledger you can read. Redeem
+                perks without a queue.
+              </p>
+              <ul>
+                <li><b>Group-wide wallet</b> with coin and ₹ conversion</li>
+                <li><b>Boost badges</b> when a property is quiet</li>
+                <li><b>Idempotent ledger</b> — no duplicate credits</li>
+              </ul>
+            </article>
+
+            <article class="feature reveal">
+              <span class="idx mono">02 — Bookings</span>
+              <h3>Book it. Hold the quote. Walk in.</h3>
+              <p>
+                Shows, dining and cabanas with the earn preview itemised before you commit, then a
+                real QR pass in the wallet.
+              </p>
+              <ul>
+                <li><b>Frozen quote</b> carried on the pass</li>
+                <li><b>Offline copy</b> that still opens at the door</li>
+                <li><b>One scan, one credit</b> at staff check-in</li>
+              </ul>
+            </article>
+
+            <article class="feature reveal">
+              <span class="idx mono">03 — Limits</span>
+              <h3>The only app that wants you to leave</h3>
+              <p>
+                Set a daily cap and a session length once. The server enforces both, not the screen
+                you happen to be looking at.
+              </p>
+              <ul>
+                <li><b>Group-wide cap</b> that top-ups cannot exceed</li>
+                <li><b>Session timer</b> with a calm countdown</li>
+                <li><b>Biometric step-up</b> before any change</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ flow ============================ -->
+      <section id="how" aria-labelledby="how-title">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="section-label mono">How it works</span>
+            <h2 id="how-title">From tap to ledger in one transaction</h2>
+            <p>
+              A booking is a promise about points. Heimdall freezes that promise when you book it,
+              and settles it exactly once when the gate scans you.
+            </p>
+          </div>
+
+          <div class="flow">
+            <div class="step reveal">
+              <span class="n">01 / QUOTE</span>
+              <h4>Price the night</h4>
+              <p>Earn is itemised before you commit — no surprises after the show.</p>
+            </div>
+            <div class="step reveal">
+              <span class="n">02 / PASS</span>
+              <h4>Issue the pass</h4>
+              <p>A signed QR lands in the wallet, with an offline copy for bad signal.</p>
+            </div>
+            <div class="step reveal">
+              <span class="n">03 / GATE</span>
+              <h4>Scan once</h4>
+              <p>Staff check-in credits the frozen quote; a replay is refused.</p>
+            </div>
+            <div class="step reveal">
+              <span class="n">04 / LEDGER</span>
+              <h4>Settle the balance</h4>
+              <p>One transaction, one outbox row, and the cache is invalidated group-wide.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================== platform ========================== -->
+      <section id="platform" aria-labelledby="platform-title">
+        <div class="wrap platform">
+          <div class="platform-copy reveal">
+            <span class="section-label mono">Under the surface</span>
+            <h2 id="platform-title">The calm is load-bearing</h2>
+            <p>
+              Every state change is one Postgres transaction with an outbox row. Everything else —
+              the cache, the activity feed, the audit log — is a projection that can be rebuilt.
+            </p>
+            <ul class="bullets">
+              <li>
+                <span class="tick">✓</span>
+                <span>
+                  <b>One source of truth</b>
+                  <span class="t"
+                    >Never a dual write. The outbox is the contract between the database and the
+                    world.</span
+                  >
+                </span>
+              </li>
+              <li>
+                <span class="tick">✓</span>
+                <span>
+                  <b>Five idempotent consumers</b>
+                  <span class="t"
+                    >Every projection dedupes on the event id, with a dead-letter queue for the
+                    rest.</span
+                  >
+                </span>
+              </li>
+              <li>
+                <span class="tick">✓</span>
+                <span>
+                  <b>Cache that knows when it is stale</b>
+                  <span class="t"
+                    >Valkey read-through in front, CDC invalidation behind. Live updates arrive over
+                    SSE.</span
+                  >
+                </span>
+              </li>
+              <li>
+                <span class="tick">✓</span>
+                <span>
+                  <b>GraphQL for screens, REST for the app</b>
+                  <span class="t"
+                    >Two Hono BFFs, one schema contract, OpenAPI 3.1 docs for every endpoint.</span
+                  >
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="ladder reveal" aria-label="Request path">
+            <div class="rung">
+              <span class="tag">Edge</span>
+              <span class="name"
+                >React 19 shell · Module Federation<small
+                  >Wallet, shows and limits as independent remotes</small
+                ></span
+              >
+            </div>
+            <div class="chevron" aria-hidden="true">▾</div>
+            <div class="rung">
+              <span class="tag">BFF</span>
+              <span class="name"
+                >Hono · GraphQL + REST<small
+                  >Cookie and bearer auth on separate surfaces</small
+                ></span
+              >
+            </div>
+            <div class="chevron" aria-hidden="true">▾</div>
+            <div class="rung hot">
+              <span class="tag">Truth</span>
+              <span class="name"
+                >Postgres 18 + transactional outbox<small
+                  >The only place a balance is allowed to change</small
+                ></span
+              >
+            </div>
+            <div class="chevron" aria-hidden="true">▾</div>
+            <div class="rung">
+              <span class="tag">CDC</span>
+              <span class="name"
+                >Debezium → Redpanda<small
+                  >Domain events, dead-letter queue, replay-safe</small
+                ></span
+              >
+            </div>
+            <div class="chevron" aria-hidden="true">▾</div>
+            <div class="rung">
+              <span class="tag">Read</span>
+              <span class="name"
+                >Valkey · Mongo · SSE<small>Cache, audit projection and the live feed</small></span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ roles =========================== -->
+      <section aria-labelledby="roles-title">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="section-label mono">Who signs in</span>
+            <h2 id="roles-title">Four roles, four different rooms</h2>
+            <p>
+              The same account model, scoped to what the person at the desk actually needs. No
+              dashboard leaks into a guest wallet.
+            </p>
+          </div>
+
+          <div class="roles">
+            <div class="role reveal">
+              <div class="who">
+                <span class="led"></span>
+                <h3>Guest</h3>
+              </div>
+              <ul>
+                <li>Wallet, tier and full ledger</li>
+                <li>Shows, dining and cabana passes</li>
+                <li>Daily cap and session timer</li>
+                <li>Profile, password, preferences</li>
+              </ul>
+            </div>
+            <div class="role reveal">
+              <div class="who">
+                <span class="led"></span>
+                <h3>Staff</h3>
+              </div>
+              <ul>
+                <li>Arrivals desk for the property</li>
+                <li>QR check-in on the gate</li>
+                <li>Host and settle events</li>
+                <li>Desk and events only</li>
+              </ul>
+            </div>
+            <div class="role reveal">
+              <div class="who">
+                <span class="led"></span>
+                <h3>Property admin</h3>
+              </div>
+              <ul>
+                <li>Occupancy and revenue dashboard</li>
+                <li>Venue creation and editing</li>
+                <li>Team management and audit</li>
+                <li>Live occupancy override</li>
+              </ul>
+            </div>
+            <div class="role reveal">
+              <div class="who">
+                <span class="led"></span>
+                <h3>Group admin</h3>
+              </div>
+              <ul>
+                <li>Portfolio view across properties</li>
+                <li>Low-revenue flags</li>
+                <li>Property create, edit, retire</li>
+                <li>Group-wide audit trail</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ access ========================== -->
+      <section id="access" class="demo" aria-labelledby="access-title">
+        <div class="wrap demo-grid">
+          <div class="reveal">
+            <span class="section-label mono">Open it now</span>
+            <h2 id="access-title">Walk in as anyone</h2>
+            <p class="lede" style="margin-bottom: 0">
+              The full platform is running locally. Pick a role, sign in and follow one booking from
+              quote to ledger.
+            </p>
+            <div class="demo-actions">
+              <a class="btn btn-primary" data-app-link href="http://localhost:3000/"
+                >Open the app</a
+              >
+              <a class="btn btn-ghost" data-api-link href="http://localhost:4002/docs"
+                >API reference</a
+              >
+              <a class="btn btn-ghost" data-grafana-link href="http://localhost:3005/"
+                >Observability</a
+              >
+            </div>
+          </div>
+
+          <div class="access reveal" aria-label="Demo accounts">
+            <div class="access-head">
+              <span class="mono">Demo accounts</span>
+              <span class="live"><i class="dot"></i> Running</span>
+            </div>
+            <div class="access-row">
+              <span class="email">guest@demo.resort</span>
+              <span class="role-name">Guest · Gold</span>
+            </div>
+            <div class="access-row">
+              <span class="email">vip@demo.resort</span>
+              <span class="role-name">Guest · Silver</span>
+            </div>
+            <div class="access-row">
+              <span class="email">staff@demo.resort</span>
+              <span class="role-name">Staff</span>
+            </div>
+            <div class="access-row">
+              <span class="email">padmin@demo.resort</span>
+              <span class="role-name">Property admin</span>
+            </div>
+            <div class="access-row">
+              <span class="email">admin@demo.resort</span>
+              <span class="role-name">Group admin</span>
+            </div>
+            <div class="access-foot">
+              <span>Password for every account</span>
+              <code>demo1234</code>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="foot-grid">
+          <div class="foot-brand">
+            <a class="brand" href="#top" aria-label="Heimdall home">
+              <svg viewBox="0 0 64 64" aria-hidden="true" style="width: 26px; height: 26px">
+                <rect x="8" y="12" width="11" height="40" rx="3" fill="#F76685" />
+                <rect x="45" y="12" width="11" height="40" rx="3" fill="#F5F5F7" />
+                <rect x="19" y="27" width="26" height="11" rx="2.5" fill="#F5F5F7" />
+                <circle cx="38" cy="17" r="6" fill="#F76685" />
+              </svg>
+              <span class="brand-word">HEIMDALL</span>
+            </a>
+            <p>Resort loyalty, show booking and play-limit platform. Built for Brief #06.</p>
+          </div>
+          <div class="foot-links">
+            <div class="foot-col">
+              <h5>Product</h5>
+              <a href="#product">Loyalty</a>
+              <a href="#product">Bookings</a>
+              <a href="#product">Play limits</a>
+              <a href="#access">Demo access</a>
+            </div>
+            <div class="foot-col">
+              <h5>Platform</h5>
+              <a href="#platform">Architecture</a>
+              <a data-api-link href="http://localhost:4002/docs">REST · OpenAPI</a>
+              <a data-app-link href="http://localhost:3000/">Web app</a>
+              <a data-grafana-link href="http://localhost:3005/">Grafana</a>
+            </div>
+            <div class="foot-col">
+              <h5>Operations</h5>
+              <a href="#how">Event pipeline</a>
+              <a href="#access">Accounts</a>
+              <a href="#top">Back to top</a>
+            </div>
+          </div>
+        </div>
+        <div class="foot-base">
+          <span>© 2026 Heimdall</span>
+          <span>Agentic AI &amp; Skills Hackathon · Brief #06</span>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        // The page is served beside the stack, so point every app link at the
+        // same host the landing page was opened on (localhost, LAN or tunnel).
+        var host = location.hostname || "localhost";
+        var links = {
+          "data-app-link": "http://" + host + ":3000/",
+          "data-api-link": "http://" + host + ":4002/docs",
+          "data-grafana-link": "http://" + host + ":3005/",
+        };
+        Object.keys(links).forEach(function (attr) {
+          document.querySelectorAll("[" + attr + "]").forEach(function (el) {
+            el.setAttribute("href", links[attr]);
+          });
+        });
+
+        // Progressive reveal — content is visible without JS unless the
+        // observer actually runs, so a blocked script never hides the page.
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+        var items = document.querySelectorAll(".reveal");
+        if (!("IntersectionObserver" in window) || reduce.matches) {
+          items.forEach(function (el) {
+            el.classList.add("in");
+          });
+          return;
+        }
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("in");
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+        );
+        items.forEach(function (el) {
+          observer.observe(el);
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -9,7 +9,6 @@ import {
   Wordmark,
   color,
   font,
-  radius,
 } from "@resort/ui";
 
 import { fetchProperties, logout, shellQueryKeys, type Account, type Property } from "../lib/auth.js";
@@ -28,6 +27,7 @@ import { LogsPanel } from "../screens/LogsPanel.js";
 import { PropertiesPanel } from "../screens/PropertiesPanel.js";
 import { PropertyDashboardScreen } from "../screens/PropertyDashboardScreen.js";
 import { TeamPanel } from "../screens/TeamPanel.js";
+import { TiersPanel } from "../screens/TiersPanel.js";
 import { ShellProvider, useShell } from "./context.js";
 import { tabsForRole, useHashTab, type TabId } from "./nav.js";
 import type { ShellScope } from "./scope.js";
@@ -103,6 +103,9 @@ function RoleMainContent({
     if (tab === "events") {
       return <EventsPanel property={selectedProperty} />;
     }
+    if (tab === "tiers") {
+      return <TiersPanel />;
+    }
     if (tab === "logs") {
       return <LogsPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
     }
@@ -115,6 +118,9 @@ function RoleMainContent({
     }
     if (tab === "team") {
       return <TeamPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
+    }
+    if (tab === "tiers") {
+      return <TiersPanel />;
     }
     if (tab === "logs") {
       return <LogsPanel role={role} propertyId={selectedPropertyId} properties={properties} />;
@@ -166,10 +172,13 @@ function RailNav({
                 gap: 10,
                 minHeight: 46,
                 padding: "0 12px",
-                border: "1px solid transparent",
-                borderRadius: radius.soft,
-                background: activeTab ? "var(--hd-accent)" : "transparent",
-                color: activeTab ? "#0B0B0D" : color.ink900,
+                border: "none",
+                borderLeft: activeTab
+                  ? "3px solid var(--hd-accent)"
+                  : "3px solid transparent",
+                borderRadius: 0,
+                background: "transparent",
+                color: activeTab ? "var(--hd-accent)" : color.ink900,
                 fontFamily: font.body,
                 fontSize: 14,
                 fontWeight: activeTab ? 700 : 500,
@@ -269,8 +278,11 @@ function ShellFrame({ propertiesError, propertiesRetrying, onRetryProperties }: 
               justifyContent: "space-between",
               gap: 10,
               marginBottom: 14,
-              borderColor: color.red,
-              background: color.redWash,
+              border: "none",
+              borderLeft: `2px solid ${color.red}`,
+              borderRadius: 0,
+              background: "transparent",
+              padding: "4px 0 4px 12px",
             }}
           >
             <AlertDescription>

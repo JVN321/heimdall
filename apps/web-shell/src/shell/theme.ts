@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { color, font, palette, radius, shadow, themeCss } from "@resort/ui";
+import { color, font, palette, themeCss } from "@resort/ui";
 
 /**
  * Shell theme bridge.
@@ -56,7 +56,7 @@ export const inputStyle: CSSProperties = {
   boxSizing: "border-box",
   minHeight: 48,
   padding: "11px 14px",
-  borderRadius: radius.soft,
+  borderRadius: 8,
   border: "1px solid var(--input)",
   background: "var(--hd-field)",
   color: color.ink900,
@@ -70,10 +70,9 @@ export const selectStyle: CSSProperties = {
 };
 
 export const cardStyle: CSSProperties = {
-  border: `1px solid ${color.lineSoft}`,
-  borderRadius: radius.card,
-  background: color.surface,
-  boxShadow: shadow.raised,
+  border: "none",
+  borderRadius: 0,
+  background: "transparent",
   padding: 18,
 };
 
@@ -87,9 +86,9 @@ export const mutedStyle: CSSProperties = {
 export const paletteValues = palette;
 
 /**
- * Layout rules that cannot be expressed with inline styles: the ambient
- * background layer, the flat app bar, the mobile dock, the desktop rail and
- * safe-area insets. Glass is limited to the dock; everything else is opaque.
+ * Layout rules that cannot be expressed with inline styles: the flat app bar,
+ * the mobile dock, the desktop rail and safe-area insets. Every shell surface
+ * is opaque and flat; separation comes from hairlines, not elevation.
  */
 export const shellCss = `
 .hd-app-root {
@@ -166,8 +165,8 @@ export const shellCss = `
   height: 40px;
   padding: 0 10px;
   border: 1px solid var(--hd-hairline);
-  border-radius: 10px;
-  background: var(--hd-surface);
+  border-radius: 8px;
+  background: var(--hd-surface-2);
   color: var(--hd-text);
   font-family: var(--hd-font-body);
   font-size: 12px;
@@ -205,22 +204,20 @@ export const shellCss = `
 .hd-avatar:hover { border-color: var(--hd-input-hover); }
 .hd-tabbar {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 30;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  border: 1px solid var(--hd-hairline);
-  border-radius: 22px;
-  background: rgba(17, 17, 22, 0.86);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  padding-bottom: env(safe-area-inset-bottom);
+  border: none;
+  border-top: 1px solid var(--hd-hairline);
+  border-radius: 0;
+  background: var(--hd-page);
   overflow: hidden;
 }
-[data-theme="light"] .hd-tabbar { background: rgba(255, 255, 255, 0.82); }
 .hd-tab {
   min-height: 58px;
   border: none;
@@ -239,19 +236,20 @@ export const shellCss = `
   padding: 7px 2px;
   transition: color 140ms;
 }
-.hd-tab[aria-current="page"] { color: var(--hd-ink-900); }
+.hd-tab[aria-current="page"] { color: var(--hd-accent); }
 .hd-tab[aria-current="page"] .hd-tab-mark {
-  background: var(--hd-accent);
-  color: #0B0B0D;
+  background: transparent;
+  color: var(--hd-accent);
 }
 .hd-tab-mark {
   display: grid;
   place-items: center;
   width: 40px;
   height: 26px;
-  border-radius: 10px;
+  border-radius: 0;
+  background: transparent;
   color: inherit;
-  transition: background 140ms;
+  transition: color 140ms;
 }
 .hd-rail { display: none; }
 .hd-grid { display: grid; gap: 16px; }
@@ -306,7 +304,7 @@ export const shellCss = `
   .hd-shell-main { padding: 8px 12px calc(70px + env(safe-area-inset-bottom)); }
   .hd-appbar-inner { padding: 6px 10px; min-height: 52px; gap: 8px; }
   .hd-appbar-left { gap: 6px; }
-  .hd-tabbar { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: 18px; }
+  .hd-tabbar { left: 0; right: 0; bottom: 0; border-radius: 0; }
   .hd-tab { min-height: 48px; padding: 5px 2px; gap: 2px; font-size: 9.5px; }
   .hd-tab-mark { width: 34px; height: 22px; }
   .hd-grid { gap: 10px; }
@@ -351,7 +349,9 @@ export const shellCss = `
     left: auto;
     right: auto;
     bottom: auto;
-    margin: 0 10px calc(8px + env(safe-area-inset-bottom));
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 0;
   }
 }
 @media (min-width: 900px) {

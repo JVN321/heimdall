@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { CardContent, Icon, ShadcnCard } from "@resort/ui";
+import { Icon } from "@resort/ui";
 
 import { formatClock } from "../lib/format.js";
-import { hintStyle, palette, sectionLabelStyle, titleStyle } from "../theme.js";
+import { hintStyle, palette, sectionLabelStyle, sectionStyle, titleStyle } from "../theme.js";
 
 const RING_SIZE = 68;
 const RING_RADIUS = 26;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 /**
- * Compact local reminder that starts when this card mounts. The server stores
+ * Compact local reminder that starts when this section mounts. The server stores
  * the session limit but has no clock for it, so the copy says "reminder" and
- * never implies the timer is an enforced lock.
+ * never implies the timer is an enforced lock. Flat section, no card shell.
  */
 export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) {
   const [startedAt] = useState(() => Date.now());
@@ -25,8 +25,8 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
 
   if (limitMinutes === null) {
     return (
-      <ShadcnCard className="hd-ui-card-flat" aria-labelledby="limits-no-timer">
-        <CardContent style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <section aria-labelledby="limits-no-timer" style={sectionStyle}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <Icon name="clock" size={26} color={palette.inkFaint} />
           <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
             <p style={sectionLabelStyle}>Session timer</p>
@@ -35,8 +35,8 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
             </h3>
             <p style={hintStyle}>Set a session limit to start the timer.</p>
           </div>
-        </CardContent>
-      </ShadcnCard>
+        </div>
+      </section>
     );
   }
 
@@ -57,8 +57,8 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
       : `Limit of ${formatClock(limitSeconds)}`;
 
   return (
-    <ShadcnCard className="hd-ui-card-flat" aria-labelledby="limits-timer-heading">
-      <CardContent style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+    <section aria-labelledby="limits-timer-heading" style={sectionStyle}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
         <div style={{ position: "relative", width: RING_SIZE, height: RING_SIZE, flexShrink: 0 }}>
           <svg
             width={RING_SIZE}
@@ -116,7 +116,7 @@ export function SessionTimer({ limitMinutes }: { limitMinutes: number | null }) 
           </h3>
           <p style={hintStyle}>{note}</p>
         </div>
-      </CardContent>
-    </ShadcnCard>
+      </div>
+    </section>
   );
 }

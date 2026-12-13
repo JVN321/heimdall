@@ -193,7 +193,7 @@ function PropertyRow({
               {ratioLabel(row.revenueSharePct)}% of group
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => setEditing((next) => !next)}>
+          <Button variant="secondary" size="sm" onClick={() => setEditing((next) => !next)} style={{ flexShrink: 0 }}>
             {editing ? "Close" : "Boost coins / ₹1"}
           </Button>
         </div>

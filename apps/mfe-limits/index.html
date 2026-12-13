@@ -3,92 +3,92 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#08080A" />
+    <meta name="theme-color" content="#0c0d1b" />
     <title>Heimdall · Play Limits</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@300;400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Archivo:wdth,wght@62..125,100..900&display=swap"
     />
     <!-- Compact mirror of packages/ui/src/tokens.ts themeCss for standalone dev. -->
     <style>
       :root,
       [data-theme="dark"] {
         color-scheme: dark;
-        --hd-page: #08080a;
-        --hd-surface: #111116;
-        --hd-surface-2: #17171e;
-        --hd-field: #0c0c10;
-        --hd-text: #f5f5f7;
-        --hd-muted: #a8a8b3;
-        --hd-accent: #f97316;
-        --hd-accent-soft: rgba(249, 115, 22, 0.14);
-        --hd-hairline: rgba(255, 255, 255, 0.08);
-        --hd-paper-0: #08080a;
-        --hd-paper-1: #111116;
-        --hd-paper-2: #17171e;
-        --hd-ink-900: #f5f5f7;
-        --hd-ink-600: #e4e4e9;
-        --hd-ink-400: #a8a8b3;
-        --hd-line: rgba(249, 115, 22, 0.3);
-        --hd-line-soft: rgba(255, 255, 255, 0.08);
-        --hd-glass: rgba(17, 17, 22, 0.88);
-        --hd-glass-strong: rgba(23, 23, 30, 0.96);
-        --hd-gold-bright: #fed7aa;
-        --hd-red: #f87171;
-        --hd-red-wash: rgba(248, 113, 113, 0.13);
-        --hd-blue: #60a5fa;
-        --hd-blue-wash: rgba(96, 165, 250, 0.12);
-        --hd-yellow: #f97316;
-        --hd-yellow-wash: rgba(249, 115, 22, 0.14);
-        --hd-green: #4ade80;
-        --hd-green-wash: rgba(74, 222, 128, 0.12);
-        --hd-scrim: rgba(4, 4, 6, 0.72);
-        --hd-sheet-bg: linear-gradient(180deg, #17171e 0%, #111116 100%);
-        --hd-sheet-border: rgba(255, 255, 255, 0.1);
-        --hd-hover: rgba(255, 255, 255, 0.06);
-        --hd-track: rgba(255, 255, 255, 0.06);
-        --hd-skeleton: rgba(255, 255, 255, 0.06);
-        --hd-skeleton-shine: rgba(255, 255, 255, 0.07);
+        --hd-page: #0c0d1b;
+        --hd-surface: #171830;
+        --hd-surface-2: #1f1f38;
+        --hd-field: #0a0b16;
+        --hd-text: #fff1dc;
+        --hd-muted: #a9a3c2;
+        --hd-accent: #f76685;
+        --hd-accent-soft: rgba(247, 102, 133, 0.14);
+        --hd-hairline: rgba(255, 241, 220, 0.10);
+        --hd-paper-0: #0c0d1b;
+        --hd-paper-1: #171830;
+        --hd-paper-2: #1f1f38;
+        --hd-ink-900: #fff1dc;
+        --hd-ink-600: #f3e3cc;
+        --hd-ink-400: #a9a3c2;
+        --hd-line: rgba(247, 102, 133, 0.30);
+        --hd-line-soft: rgba(255, 241, 220, 0.10);
+        --hd-glass: #171830;
+        --hd-glass-strong: #1f1f38;
+        --hd-gold-bright: #ffc98a;
+        --hd-red: #ff5a6e;
+        --hd-red-wash: rgba(255, 90, 110, 0.13);
+        --hd-blue: #4cc9f0;
+        --hd-blue-wash: rgba(76, 201, 240, 0.12);
+        --hd-yellow: #f76685;
+        --hd-yellow-wash: rgba(247, 102, 133, 0.14);
+        --hd-green: #45e3b8;
+        --hd-green-wash: rgba(69, 227, 184, 0.12);
+        --hd-scrim: rgba(6, 4, 16, 0.74);
+        --hd-sheet-bg: #1f1f38;
+        --hd-sheet-border: rgba(255, 241, 220, 0.10);
+        --hd-hover: rgba(255, 241, 220, 0.06);
+        --hd-track: #1f1f38;
+        --hd-skeleton: rgba(255, 241, 220, 0.06);
+        --hd-skeleton-shine: rgba(255, 241, 220, 0.09);
       }
       [data-theme="light"] {
         color-scheme: light;
-        --hd-page: #faf8f5;
+        --hd-page: #fff7ee;
         --hd-surface: #ffffff;
-        --hd-surface-2: #f3efe9;
+        --hd-surface-2: #f8e9db;
         --hd-field: #ffffff;
-        --hd-text: #17141c;
-        --hd-muted: #615a6b;
-        --hd-accent: #ea580c;
-        --hd-accent-soft: rgba(249, 115, 22, 0.12);
-        --hd-hairline: rgba(27, 21, 33, 0.1);
-        --hd-paper-0: #faf8f5;
+        --hd-text: #1d002e;
+        --hd-muted: #6b5a78;
+        --hd-accent: #a81e72;
+        --hd-accent-soft: rgba(168, 30, 114, 0.12);
+        --hd-hairline: rgba(29, 0, 46, 0.12);
+        --hd-paper-0: #fff7ee;
         --hd-paper-1: #ffffff;
-        --hd-paper-2: #f3efe9;
-        --hd-ink-900: #17141c;
-        --hd-ink-600: #453e50;
-        --hd-ink-400: #615a6b;
-        --hd-line: rgba(194, 65, 12, 0.28);
-        --hd-line-soft: rgba(27, 21, 33, 0.1);
-        --hd-glass: rgba(255, 255, 255, 0.92);
+        --hd-paper-2: #f8e9db;
+        --hd-ink-900: #1d002e;
+        --hd-ink-600: #4a2f5c;
+        --hd-ink-400: #6b5a78;
+        --hd-line: rgba(168, 30, 114, 0.26);
+        --hd-line-soft: rgba(29, 0, 46, 0.12);
+        --hd-glass: #ffffff;
         --hd-glass-strong: #ffffff;
-        --hd-gold-bright: #c2410c;
-        --hd-red: #dc2626;
-        --hd-red-wash: rgba(220, 38, 38, 0.1);
-        --hd-blue: #2563eb;
-        --hd-blue-wash: rgba(37, 99, 235, 0.1);
-        --hd-yellow: #c2410c;
-        --hd-yellow-wash: rgba(234, 88, 12, 0.12);
-        --hd-green: #15803d;
-        --hd-green-wash: rgba(21, 128, 61, 0.1);
-        --hd-scrim: rgba(23, 20, 28, 0.32);
-        --hd-sheet-bg: linear-gradient(180deg, #ffffff 0%, #faf8f5 100%);
-        --hd-sheet-border: rgba(27, 21, 33, 0.1);
-        --hd-hover: rgba(27, 21, 33, 0.05);
-        --hd-track: rgba(27, 21, 33, 0.08);
-        --hd-skeleton: rgba(27, 21, 33, 0.07);
-        --hd-skeleton-shine: rgba(255, 255, 255, 0.6);
+        --hd-gold-bright: #a81e72;
+        --hd-red: #c81e3c;
+        --hd-red-wash: rgba(200, 30, 60, 0.10);
+        --hd-blue: #0b6e99;
+        --hd-blue-wash: rgba(11, 110, 153, 0.10);
+        --hd-yellow: #a81e72;
+        --hd-yellow-wash: rgba(168, 30, 114, 0.12);
+        --hd-green: #0b7d63;
+        --hd-green-wash: rgba(11, 125, 99, 0.10);
+        --hd-scrim: rgba(29, 0, 46, 0.30);
+        --hd-sheet-bg: #ffffff;
+        --hd-sheet-border: rgba(29, 0, 46, 0.12);
+        --hd-hover: rgba(29, 0, 46, 0.05);
+        --hd-track: #f8e9db;
+        --hd-skeleton: rgba(29, 0, 46, 0.07);
+        --hd-skeleton-shine: rgba(29, 0, 46, 0.07);
       }
       html,
       body {
@@ -99,20 +99,10 @@
         margin: 0;
         padding: 16px;
         min-height: 100dvh;
-        background-image:
-          radial-gradient(52% 44% at 82% -8%, rgba(249, 115, 22, 0.16), rgba(249, 115, 22, 0) 70%),
-          radial-gradient(44% 36% at 10% 4%, rgba(154, 52, 18, 0.22), rgba(154, 52, 18, 0) 72%),
-          linear-gradient(180deg, #0b0b10 0%, #08080a 46%, #0a0809 100%);
-        background-repeat: no-repeat;
+        background: var(--hd-page);
         font-family: "Manrope", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
-      }
-      [data-theme="light"] body {
-        background-image:
-          radial-gradient(54% 44% at 82% -8%, rgba(249, 115, 22, 0.12), rgba(249, 115, 22, 0) 70%),
-          radial-gradient(44% 36% at 8% 0%, rgba(254, 215, 170, 0.55), rgba(254, 215, 170, 0) 72%),
-          linear-gradient(180deg, #fffdfa 0%, #faf8f5 52%, #f6f0e8 100%);
       }
       *,
       *::before,
@@ -121,7 +111,7 @@
       }
       :focus-visible {
         outline: 2px solid var(--hd-accent);
-        outline-offset: 3px;
+        outline-offset: 2px;
       }
       ::selection {
         background: var(--hd-accent);
@@ -137,7 +127,7 @@
       h2,
       h3,
       h4 {
-        font-family: "Sora", "Manrope", Arial, sans-serif;
+        font-family: "Archivo", "Manrope", Arial, sans-serif;
         font-style: normal;
       }
       em,
@@ -164,15 +154,15 @@
         font-family: "Manrope", "Inter", Arial, sans-serif;
       }
       .hd-display {
-        font-family: "Sora", "Manrope", Arial, sans-serif;
+        font-family: "Archivo", "Manrope", Arial, sans-serif;
         letter-spacing: -0.035em;
         font-style: normal;
       }
       .hd-card {
-        border: 1px solid var(--hd-hairline);
-        border-radius: 14px;
+        border: none;
+        border-radius: 10px;
         background: var(--hd-surface);
-        box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.8);
+        box-shadow: none;
       }
       .hd-hairline {
         border: 1px solid var(--hd-line-soft);

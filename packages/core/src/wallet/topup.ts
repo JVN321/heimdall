@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 
 import { InvalidStateError } from "../booking/service.js";
-import { loyaltyWallets, playLimits, walletTopups } from "../db/schema.js";
+import { loyaltyWallets, playLimits, walletCashEntries, walletTopups } from "../db/schema.js";
 import type { Db, DbOrTx } from "../outbox/write.js";
 import { writeOutbox } from "../outbox/write.js";
 
@@ -100,6 +100,18 @@ export async function topUpWalletTx(exec: DbOrTx, input: TopUpInput): Promise<To
     .where(eq(loyaltyWallets.accountId, input.accountId))
     .returning();
   if (!updated) throw new InvalidStateError("Wallet not found");
+
+  // Complete cash history: the top-up and its stored-value credit share one
+  // idempotency key, so the wallet ledger explains every balance change.
+  await exec.insert(walletCashEntries).values({
+    accountId: input.accountId,
+    entryType: "CREDIT",
+    amountCents: input.amountCents,
+    reason: "stored-value top-up",
+    refType: "topup",
+    refId: topup.id,
+    idempotencyKey: input.idempotencyKey,
+  });
 
   await writeOutbox(exec, {
     aggregateType: "wallet",

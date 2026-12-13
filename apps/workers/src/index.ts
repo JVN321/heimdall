@@ -19,6 +19,8 @@ export const DOMAIN_TOPICS = [
   "domain.cage.v1",
   "domain.show.v1",
   "domain.property.v1",
+  "domain.tier.v1",
+  "domain.perk.v1",
   "domain.dlq.v1",
 ] as const;
 

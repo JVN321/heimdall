@@ -1,71 +1,71 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import {
   Badge,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   ShadcnButton,
-  ShadcnCard,
   color,
   font,
-  radius,
 } from "@resort/ui";
 import type { BadgeProps } from "@resort/ui";
 
 import type { OfflinePass } from "../lib/passes.js";
+import { passViewFromOfflinePass, passViewStatus, type PassViewStatus } from "../lib/passView.js";
 import { formatDateTime, shortId } from "../lib/format.js";
 import { panelSurface, eyebrowStyle, sectionHeadingStyle, mutedTextStyle } from "../lib/theme.js";
-import { PassMatrix } from "./PassMatrix.js";
+import { PassDetails } from "./PassDetails.js";
 
 type OfflinePassesProps = {
   passes: readonly OfflinePass[];
   online: boolean;
   onRemove: (reservationId: string) => void;
-  /** Dense rows for the Desk/Book sidebars instead of the full QR grid. */
+  /** Tighter row padding for the Desk/Book sidebars. */
   compact?: boolean;
 };
 
-type PassState = {
-  expired: boolean;
-  label: string;
-  tone: BadgeProps["variant"];
+const STATUS_META: Record<PassViewStatus, { label: string; tone: BadgeProps["variant"] }> = {
+  valid: { label: "Valid", tone: "success" },
+  expired: { label: "Expired · refresh", tone: "destructive" },
+  unsigned: { label: "Unsigned", tone: "yellow" },
+  used: { label: "Used", tone: "quiet" },
 };
 
-function passState(pass: OfflinePass): PassState {
-  if (pass.passExpiresAt) {
-    const expires = new Date(pass.passExpiresAt);
-    if (Number.isNaN(expires.getTime())) {
-      return { expired: false, label: "Valid once", tone: "success" };
-    }
-    if (expires.getTime() < Date.now()) {
-      return { expired: true, label: "Expired · refresh", tone: "destructive" };
-    }
-    return { expired: false, label: `Valid · ${formatDateTime(pass.passExpiresAt)}`, tone: "success" };
-  }
-  // Legacy cached passes predate signed tokens; staff can still type the id.
-  return { expired: false, label: "Unsigned · type the id", tone: "yellow" };
-}
+/** The selected pass plus which token snapshot the dialog is showing. */
+type PassViewer = {
+  reservationId: string;
+  previewExpired: boolean;
+};
 
 function expiredPreview(pass: OfflinePass): OfflinePass {
   return {
     ...pass,
-    passToken: pass.expiredPassToken ?? pass.passToken,
+    passToken: pass.expiredPassToken ?? pass.passToken ?? null,
     passExpiresAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   };
 }
 
 export function OfflinePasses({ passes, online, onRemove, compact = false }: OfflinePassesProps) {
-  const [previewing, setPreviewing] = useState<ReadonlySet<string>>(new Set());
+  const [viewer, setViewer] = useState<PassViewer | null>(null);
+  const dialogTitleId = useId();
+  const dialogDescriptionId = useId();
+
+  const selected = viewer
+    ? (passes.find((pass) => pass.reservationId === viewer.reservationId) ?? null)
+    : null;
+  const previewExpired = viewer?.previewExpired === true && selected?.expiredPassToken != null;
+  const displayPass = selected && previewExpired ? expiredPreview(selected) : selected;
+  const displayView = displayPass ? passViewFromOfflinePass(displayPass) : null;
 
   return (
-    <section
-      aria-labelledby="offline-passes"
-      style={{
-        ...panelSurface,
-        border: `1px solid ${color.lineSoft}`,
-        borderRadius: radius.card,
-        padding: 18,
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
+    <section aria-labelledby="offline-passes" style={{ ...panelSurface, minWidth: 0 }}>
+      <div
+        style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}
+      >
         <div>
           <p style={eyebrowStyle}>On this device</p>
           <h2 id="offline-passes" style={sectionHeadingStyle}>
@@ -86,126 +86,179 @@ export function OfflinePasses({ passes, online, onRemove, compact = false }: Off
         <p style={{ ...mutedTextStyle, marginTop: 12, color: color.ink400 }}>
           No saved passes yet. Book a venue to issue one.
         </p>
-      ) : compact ? (
-        <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+      ) : (
+        <ul style={{ listStyle: "none", margin: "8px 0 0", padding: 0, minWidth: 0 }}>
           {passes.map((pass) => {
-            const state = passState(pass);
+            const state = STATUS_META[passViewStatus(passViewFromOfflinePass(pass))];
             return (
-              <ShadcnCard
+              <li
                 key={pass.reservationId}
                 style={{
-                  display: "flex",
-                  gap: 12,
-                  alignItems: "center",
-                  padding: 8,
-                  boxShadow: "none",
+                  listStyle: "none",
+                  display: "grid",
+                  gap: 6,
+                  alignContent: "start",
+                  padding: compact ? "10px 0" : "12px 0",
+                  borderBottom: `1px solid ${color.lineSoft}`,
+                  minWidth: 0,
                 }}
               >
-                <PassMatrix pass={pass} size={76} caption={false} />
-                <div style={{ display: "grid", gap: 4, flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "start",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    minWidth: 0,
+                  }}
+                >
                   <span
                     style={{
+                      minWidth: 0,
                       fontFamily: font.display,
-                      fontSize: 15,
+                      fontSize: 15.5,
                       fontWeight: 600,
+                      lineHeight: 1.25,
                       color: color.ink900,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
+                      overflowWrap: "anywhere",
                     }}
                   >
                     {pass.title}
                   </span>
-                  <span style={{ fontSize: 11, color: color.ink600 }}>
-                    {pass.propertyName} · {shortId(pass.reservationId)}
-                  </span>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                    <Badge variant={state.tone}>{state.label}</Badge>
-                    <span style={{ fontSize: 10, color: color.ink400 }}>
-                      Saved {formatDateTime(pass.createdAt)}
-                    </span>
-                  </div>
+                  <Badge variant={state.tone} style={{ flexShrink: 0 }}>
+                    {state.label}
+                  </Badge>
                 </div>
-                <ShadcnButton
-                  type="button"
-                  variant="quiet"
-                  size="sm"
-                  onClick={() => onRemove(pass.reservationId)}
-                  aria-label={`Remove pass for ${pass.title}`}
+
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    lineHeight: 1.4,
+                    color: color.ink600,
+                    overflowWrap: "anywhere",
+                  }}
                 >
-                  Remove
-                </ShadcnButton>
-              </ShadcnCard>
-            );
-          })}
-        </div>
-      ) : (
-        <div
-          style={{
-            marginTop: 12,
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
-            gap: 12,
-          }}
-        >
-          {passes.map((pass) => {
-            const preview = Boolean(previewing.has(pass.reservationId) && pass.expiredPassToken);
-            const displayPass = preview ? expiredPreview(pass) : pass;
-            const state = passState(displayPass);
-            return (
-              <ShadcnCard
-                key={pass.reservationId}
-                style={{
-                  display: "grid",
-                  gap: 8,
-                  justifyItems: "center",
-                  alignContent: "start",
-                  padding: 12,
-                  boxShadow: "none",
-                }}
-              >
-                <PassMatrix pass={displayPass} size={132} />
-                <Badge variant={state.tone}>{state.label}</Badge>
-                <span style={{ fontSize: 10, color: color.ink400 }}>
-                  {pass.propertyName} · saved {formatDateTime(pass.createdAt)}
+                  {pass.propertyName} · {shortId(pass.reservationId)}
                 </span>
-                {state.expired ? (
-                  <span style={{ fontSize: 10, color: color.red }}>
-                    The door will reject this pass. Refresh it in Bookings.
-                  </span>
-                ) : null}
-                {pass.expiredPassToken ? (
+
+                <span style={{ fontSize: 11, color: color.ink400 }}>
+                  Saved {formatDateTime(pass.createdAt)}
+                </span>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    gap: 8,
+                    paddingTop: 2,
+                  }}
+                >
                   <ShadcnButton
                     type="button"
-                    variant="quiet"
+                    variant="secondary"
                     size="sm"
                     onClick={() =>
-                      setPreviewing((current) => {
-                        const next = new Set(current);
-                        if (next.has(pass.reservationId)) next.delete(pass.reservationId);
-                        else next.add(pass.reservationId);
-                        return next;
-                      })
+                      setViewer({ reservationId: pass.reservationId, previewExpired: false })
                     }
-                    aria-pressed={preview}
+                    style={{ minHeight: 44 }}
                   >
-                    {preview ? "Hide expired" : "Preview expired"}
+                    View pass
                   </ShadcnButton>
-                ) : null}
-                <ShadcnButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onRemove(pass.reservationId)}
-                  aria-label={`Remove pass for ${pass.title}`}
-                >
-                  Remove
-                </ShadcnButton>
-              </ShadcnCard>
+                  <ShadcnButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onRemove(pass.reservationId)}
+                    aria-label={`Remove pass for ${pass.title}`}
+                    style={{ minHeight: 44 }}
+                  >
+                    Remove
+                  </ShadcnButton>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
+
+      <Dialog
+        open={selected != null}
+        onOpenChange={(next) => {
+          if (!next) setViewer(null);
+        }}
+      >
+        {selected ? (
+          <DialogContent
+            aria-labelledby={dialogTitleId}
+            aria-describedby={dialogDescriptionId}
+            style={{ maxWidth: 420 }}
+          >
+            <DialogHeader>
+              <DialogTitle id={dialogTitleId}>{selected.title}</DialogTitle>
+              <DialogDescription id={dialogDescriptionId}>
+                {selected.propertyName} · saved {formatDateTime(selected.createdAt)}
+              </DialogDescription>
+            </DialogHeader>
+
+            {selected.expiredPassToken ? (
+              <div
+                role="group"
+                aria-label="Pass preview"
+                style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}
+              >
+                <ShadcnButton
+                  type="button"
+                  size="sm"
+                  variant={previewExpired ? "outline" : "primary"}
+                  aria-pressed={!previewExpired}
+                  onClick={() =>
+                    setViewer((current) =>
+                      current ? { ...current, previewExpired: false } : current,
+                    )
+                  }
+                  style={{ flex: "1 1 120px", minHeight: 44 }}
+                >
+                  Live pass
+                </ShadcnButton>
+                <ShadcnButton
+                  type="button"
+                  size="sm"
+                  variant={previewExpired ? "primary" : "outline"}
+                  aria-pressed={previewExpired}
+                  onClick={() =>
+                    setViewer((current) =>
+                      current ? { ...current, previewExpired: true } : current,
+                    )
+                  }
+                  style={{ flex: "1 1 120px", minHeight: 44 }}
+                >
+                  Expired pass
+                </ShadcnButton>
+              </div>
+            ) : null}
+
+            {displayView ? (
+              <PassDetails
+                key={`${displayView.reservationId}:${displayView.token ?? "unsigned"}`}
+                view={displayView}
+              />
+            ) : null}
+
+            <DialogFooter>
+              <ShadcnButton
+                type="button"
+                variant="ghost"
+                onClick={() => setViewer(null)}
+                style={{ width: "100%", minHeight: 44 }}
+              >
+                Close
+              </ShadcnButton>
+            </DialogFooter>
+          </DialogContent>
+        ) : null}
+      </Dialog>
     </section>
   );
 }

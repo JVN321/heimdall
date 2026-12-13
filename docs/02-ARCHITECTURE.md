@@ -1,5 +1,9 @@
 # 02 — Architecture
 
+> **Historical design pack (pre-build).** It describes the generic scaffold, not the shipped
+> Heimdall build (it still says Expo and two MFEs). The authoritative design + as-built is
+> [`ARCHITECTURE.md`](../ARCHITECTURE.md); current state is [`PROGRESS.md`](../PROGRESS.md).
+
 Domain-agnostic on purpose: replace `Order` / `Customer` with whatever the brief
 hands you, and nothing else in this document changes.
 

@@ -24,6 +24,14 @@ try {
     .returning();
   if (!group) throw new Error("group insert returned nothing");
 
+  // The default ladder; the 0003 backfill seeds the same rows for existing groups.
+  await db.insert(schema.loyaltyTiers).values([
+    { groupId: group.id, name: "SILVER", minTierCredits: 0 },
+    { groupId: group.id, name: "GOLD", minTierCredits: 25_000 },
+    { groupId: group.id, name: "PLATINUM", minTierCredits: 75_000 },
+    { groupId: group.id, name: "CHAIRMAN", minTierCredits: 200_000 },
+  ]);
+
   const properties = await db
     .insert(schema.properties)
     .values([
@@ -199,12 +207,47 @@ try {
   await db.insert(schema.loyaltyWallets).values(
     accounts.map((account) =>
       account.id === guest.id
-        ? { accountId: account.id, points: 12_400, tierCredits: 62_000, tier: "GOLD" as const }
+        ? {
+            accountId: account.id,
+            points: 12_400,
+            tierCredits: 62_000,
+            tier: "GOLD" as const,
+            cashBalanceCents: 500_000,
+          }
         : account.id === vip.id
-          ? { accountId: account.id, points: 4_145, tierCredits: 20_725, tier: "SILVER" as const }
+          ? {
+              accountId: account.id,
+              points: 4_145,
+              tierCredits: 20_725,
+              tier: "SILVER" as const,
+              cashBalanceCents: 250_000,
+            }
           : { accountId: account.id, points: 0, tierCredits: 0 },
     ),
   );
+
+  // Opening stored value: ₹5,000 for the Gold guest, ₹2,500 for the VIP. The
+  // matching CREDIT rows are the same shape a real top-up writes.
+  await db.insert(schema.walletCashEntries).values([
+    {
+      accountId: guest.id,
+      entryType: "CREDIT" as const,
+      amountCents: 500_000,
+      reason: "Opening stored-value balance",
+      refType: "seed",
+      refId: "seed-cash-guest",
+      idempotencyKey: "seed:cash:guest",
+    },
+    {
+      accountId: vip.id,
+      entryType: "CREDIT" as const,
+      amountCents: 250_000,
+      reason: "Opening stored-value balance",
+      refType: "seed",
+      refId: "seed-cash-vip",
+      idempotencyKey: "seed:cash:vip",
+    },
+  ]);
 
   // Ledger must sum to the wallet: 10,000 + 2,400 points, 50,000 + 12,000 credits.
   // The vip rows mirror the seeded check-ins so points issued per property are
@@ -564,7 +607,7 @@ try {
   ]);
 
   console.log(
-    `✔ seeded ${properties.length} properties (INR), ${accounts.length} accounts, ${shows.length} venues, 3 perks, 7 ledger rows, 6 reservations`,
+    `✔ seeded ${properties.length} properties (INR), ${accounts.length} accounts, ${shows.length} venues, 3 perks, 4 tiers, 7 ledger rows, 6 reservations`,
   );
 } finally {
   await sql.end();

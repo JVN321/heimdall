@@ -1,19 +1,21 @@
 /**
  * Step-up authentication for sensitive wallet actions.
  *
- * Order of preference:
- *   1. The APK's native `BiometricBridge` (real OS prompt, device-credential
- *      fallback) exposed on `window.HeimdallNative` by the injected bridge.
- *   2. WebAuthn's platform authenticator, which is a genuine OS prompt in a
- *      plain browser but is origin-bound inside a WebView.
- *   3. An honest `{ ok: false, method: "unsupported" }` — never a fake success.
+ * The only prompt is the APK's native `BiometricBridge` (real OS dialog,
+ * device-credential fallback), exposed on `window.HeimdallNative` by the
+ * injected bridge. A plain browser has no bridge and reports an honest
+ * `{ ok: false, method: "unsupported" }` — never a fake success — and the
+ * caller proceeds with the write. Web deliberately does not gate perk
+ * redemption or limit saves behind a WebAuthn passkey prompt: `create()` was
+ * only ever a local gesture whose challenge is never verified server-side, and
+ * it registered a fresh discoverable credential on every click.
  *
  * Every path resolves; nothing here may throw into a click handler.
  */
 
 export type StepUpResult = {
   ok: boolean;
-  /** `biometric | webauthn-platform | cancelled | unavailable | unsupported | failed` */
+  /** `biometric | cancelled | unavailable | unsupported | failed` */
   method: string;
   reason?: string;
 };
@@ -55,95 +57,17 @@ function normalizeNativeResult(raw: unknown): StepUpResult {
   return typeof reason === "string" && reason.length > 0 ? { ok, method, reason } : { ok, method };
 }
 
-function supportsWebAuthn(): boolean {
-  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
-  // WebAuthn only exists in a secure context (https:// or localhost).
-  if (window.isSecureContext !== true) return false;
-  if (typeof navigator.credentials === "undefined") return false;
-  return typeof PublicKeyCredential !== "undefined";
-}
-
-function randomBytes(length: number): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(new ArrayBuffer(length));
-  crypto.getRandomValues(bytes);
-  return bytes;
-}
-
-async function webauthnStepUp(): Promise<StepUpResult> {
-  if (!supportsWebAuthn()) {
-    return { ok: false, method: "unsupported", reason: "WebAuthn is not available here" };
-  }
-
-  if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
-    try {
-      const available =
-        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      if (!available) {
-        return {
-          ok: false,
-          method: "unsupported",
-          reason: "No platform authenticator is enrolled on this device",
-        };
-      }
-    } catch {
-      return { ok: false, method: "unsupported", reason: "Platform authenticator probe failed" };
-    }
-  }
-
-  try {
-    const credential = await navigator.credentials.create({
-      publicKey: {
-        challenge: randomBytes(32),
-        rp: { name: "Heimdall" },
-        user: {
-          id: randomBytes(16),
-          name: "guest@heimdall.local",
-          displayName: "Heimdall guest",
-        },
-        pubKeyCredParams: [
-          { type: "public-key", alg: -7 }, // ES256
-          { type: "public-key", alg: -257 }, // RS256
-        ],
-        authenticatorSelection: {
-          authenticatorAttachment: "platform",
-          userVerification: "required",
-          residentKey: "required",
-        },
-        attestation: "none",
-        timeout: 60_000,
-      },
-    });
-
-    if (credential === null) {
-      return { ok: false, method: "cancelled", reason: "Biometric prompt dismissed" };
-    }
-    return { ok: true, method: "webauthn-platform" };
-  } catch (error) {
-    if (
-      error instanceof DOMException &&
-      (error.name === "NotAllowedError" ||
-        error.name === "AbortError" ||
-        error.name === "InvalidStateError")
-    ) {
-      return { ok: false, method: "cancelled", reason: error.message };
-    }
-    return {
-      ok: false,
-      method: "failed",
-      reason: error instanceof Error ? error.message : "WebAuthn step-up failed",
-    };
-  }
-}
-
 /** Prompts for a step-up gesture and reports the outcome in-band. Never throws. */
 export async function stepUp(reason: string): Promise<StepUpResult> {
   const label = reason.trim().length > 0 ? reason.trim() : DEFAULT_REASON;
   try {
     const native = getNativeBridge();
-    if (native !== null && typeof native.authenticate === "function") {
-      return normalizeNativeResult(await native.authenticate(label));
+    if (native === null || typeof native.authenticate !== "function") {
+      // Browser build: no device prompt, and no passkey fallback. The caller
+      // treats `unsupported` as "go ahead", so redemptions stay one click.
+      return { ok: false, method: "unsupported", reason: "No device check in this browser" };
     }
-    return await webauthnStepUp();
+    return normalizeNativeResult(await native.authenticate(label));
   } catch (error) {
     return {
       ok: false,
@@ -154,16 +78,10 @@ export async function stepUp(reason: string): Promise<StepUpResult> {
 }
 
 /**
- * True when some real prompt is likely to work: the native bridge, or a
- * WebAuthn platform authenticator in a secure browser context.
+ * True only inside the APK, where the native bridge can show a real prompt.
+ * Always `false` on the web build, which never asks for a passkey.
  */
 export async function isStepUpAvailable(): Promise<boolean> {
   const native = getNativeBridge();
-  if (native !== null && typeof native.authenticate === "function") return true;
-  if (!supportsWebAuthn()) return false;
-  try {
-    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-  } catch {
-    return false;
-  }
+  return native !== null && typeof native.authenticate === "function";
 }

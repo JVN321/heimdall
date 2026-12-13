@@ -28,13 +28,19 @@ current navigation; older C/D details are retained as server-behaviour checks.
 | Team management: list, create, edit, suspend, soft delete | Admin **Team** tab | `pnpm smoke:features`, `pnpm smoke:admin` |
 | Property-admin demo login | `padmin@demo.resort` | UI + `pnpm smoke:features` |
 | Venue/event creation, edit, delete | Property/Staff **Events** | `pnpm smoke:features`, `pnpm smoke:admin` |
-| Role-isolated workspaces | Guest 4 tabs · Staff Desk/Events · Property Dashboard/Team/Events/Logs · Group Overview/Properties/Team/Logs | `pnpm smoke:ui` |
-| Coins/$1, boost multiplier, offer title | Guest property picker / Home · Group Overview / Properties | `pnpm smoke:admin` |
+| Role-isolated workspaces | Guest 4 tabs · Staff Desk/Events · Property Dashboard/Team/Events/Tiers/Logs · Group Overview/Properties/Team/Tiers/Logs | `pnpm smoke:ui` |
+| Coins/₹1, boost multiplier, offer title | Guest property picker / Home · Group Overview / Properties | `pnpm smoke:admin` |
+| Configurable loyalty ladder (add/rename/retier/remove) | Property/Group admin **Tiers** | `pnpm smoke:features` |
+| Perk voucher: redeem → signed `hp1:` QR → staff validates once | Wallet **Perks** → Passes → Staff **Desk** | `pnpm smoke:features`, `pnpm smoke:ui` |
+| Cash debit on simulated spend + bookings, refund on cancel | Limits / Book / Wallet | `pnpm smoke:features`, `pnpm smoke:ui` |
+| Staff unlock: clear a guest lock and today's spend | Staff **Desk → Member locks** | `pnpm smoke:features` |
 | Property & group revenue dashboards | Property Dashboard / Group Overview | `pnpm smoke:admin` |
 | Audit logs (Mongo + outbox) | Admin **Logs** tab | `pnpm smoke:ui`; Mongo count |
 | Staff arrivals + attendee check-in | Staff **Desk** / **Events** | `pnpm smoke:ui` |
 | Real model-2 QR + signed `hd1:` one-time pass | Book → confirmation / **Passes** | `pnpm test:pass`, `pnpm smoke:pass` |
-| Camera scan: live / still capture / manual id | Staff **Desk** | `pnpm smoke:pass` + device |
+| On-demand pass viewer: QR + full token + copy | Bookings / Passes → **View pass** | UI/CDP; `pnpm smoke:ui` |
+| Predictive pace forecast: cap clock, points/tier, visits | Limits → **Pace forecast** | `pnpm smoke:features`, `pnpm smoke:ui` |
+| Camera scan **or** gallery upload, plus manual id | Staff **Desk** | `pnpm smoke:pass` + device |
 | Native bridge (`scanQr`, `authenticate`, `getApiBase`, resume) | Served by the shell + injected into `www` | `pnpm verify:wiring`; APK Desk scan + Limits prompt |
 | Bearer login + CORS for the APK | `loginWithToken`, mobile BFF | `pnpm verify:wiring` (19/19) |
 | Biometric step-up gates limit saves + perk redemption | Limits save / Perk redeem (APK) | real OS prompt; cancel blocks the write |
@@ -53,9 +59,9 @@ current navigation; older C/D details are retained as server-behaviour checks.
 | Email-based “forgot password” (no current password) | ⛔ Self-service change requires the current password; an admin can reset a team member's password. No mail delivery. |
 | Delete a team member | 🟡 Soft delete only: status `DELETED`, email suffixed, session blocked; there is no hard purge. |
 | Admin earn-rate / boost-band editor | 🟡 `coins/$1`, boost multiplier and offer title are editable on Group Overview/Properties. Per-category base rates and the boost-band ladder remain read-only/derived. |
-| Biometric step-up on desktop | 🟡 It only appears when the browser exposes a platform authenticator (Touch ID/Windows Hello). On Linux desktop Chrome it usually reports `unsupported`; limit saves then proceed without a prompt and perks redeem without one, by design. The real prompt is verified on the Android APK. |
+| Biometric step-up on desktop | ⛔ By design: step-up is native-only (APK). The web build shows no prompt — perk redeems and limit saves write directly. There is no WebAuthn/passkey request on the web. |
 | Team role changes | 🟡 Only a **GROUP_ADMIN** can change a member's role. A **PROPERTY_ADMIN** can edit name and reset password for staff/property admins at its own property, but the role is fixed. |
-| Top-up cash balance on the Wallet screen | 🟡 After a successful top-up the **Wallet top-up** panel shows the new cash balance, but the Wallet hero still shows loyalty points only; navigating away remounts the panel and hides the cash figure (the DB keeps it). |
+| Top-up cash balance on the Wallet screen | 🟡 The **Wallet** hero still shows loyalty points only. The cash figure lives on the **Limits** page: the **Your balances** card shows points *and* cash from the same wallet row, and it refreshes after a top-up. |
 | Push notifications, real card payments, multi-currency | ⛔ Not built. |
 | Edit the account email | ⛔ Profile edits the display name only; the email is immutable in the UI. |
 | Edit self via Team | ⛔ The Team row hides Edit/Suspend/Delete for yourself; use **Profile & security** for your own name/password. |
@@ -78,10 +84,10 @@ current navigation; older C/D details are retained as server-behaviour checks.
   ```
 - [ ] **1.4** Confirm the new features end-to-end before touching the UI:
   ```bash
-  pnpm smoke:features     # signup → top-up/guard → team → venue → book → check-in (30)
+  pnpm smoke:features     # forecast + vouchers + tiers + cash + unlock + signup → top-up → team → venue → book → check-in (60)
   pnpm test:pass          # QR + HMAC unit proof (18)
   pnpm smoke:pass         # booking → scan token → replay/tamper/expired/scope (16)
-  pnpm smoke:ui           # guest/staff/property/group workspaces + top-up + lock (37)
+  pnpm smoke:ui           # guest/staff/property/group workspaces + forecast + vouchers + top-up + lock (44)
   pnpm smoke:admin        # dashboard, team CRUD, venue CRUD, profile/password, group (14)
   pnpm verify:wiring      # cookie + bearer + CORS + remotes (19)
   ```
@@ -264,20 +270,25 @@ seats ($660) adds **250**.
 
 ### B3. Perk redemption and idempotency
 
-- [ ] **B3.1** Redeem **$50 Dining Credit**.
-  Expected: "Redeeming…" → success notice ("redeemed · 3,000 pts · balance 9,400 pts");
-  wallet, activity and perks refresh; a **−3,000** DEBIT row appears.
+- [ ] **B3.1** Redeem **Dining Credit**.
+  Expected: "Redeeming…" → “Dining Credit redeemed · voucher added to Passes.”; the wallet drops
+  by 3,000 points, a **−3,000** DEBIT row appears, and the **Passes → Perk vouchers** card shows the
+  7-day **Valid** voucher. **View pass** opens the `hp1:` QR + token.
 - [ ] **B3.2** Try to redeem a perk costing more than the remaining balance.
   Expected: button disabled, "N short"; no request.
 - [ ] **B3.3** Double-click Redeem / retry the same perk.
-  Expected: one debit; a repeat attempt is rejected as already redeemed.
+  Expected: one debit and one voucher; a repeat attempt is rejected as already redeemed.
 - [ ] **B3.4** Watch the live toast.
   Expected: "Points redeemed · −3,000 points" (SSE) and the wallet changes without reload.
-- [ ] **B3.5** Device check on redemption.
-  Expected: on the APK / a device with a platform authenticator, **Redeem** first shows the OS
-  prompt ("Confirm your perk redemption"). Cancel → "Device check cancelled — nothing was
-  redeemed." and the balance is unchanged. On a browser with no platform authenticator, the
-  code reports `unsupported` and proceeds without a fake prompt (honest fallback).
+- [ ] **B3.5** Staff validates the perk voucher at the Desk.
+  Expected: scan/upload/paste the `hp1:` token → **Voucher redeemed** (`perkName · memberName`);
+  the same token again → **Voucher already used**; the guest’s Passes card shows **Used**.
+  Tampered token → `perk_invalid`; expired → `perk_expired`.
+- [ ] **B3.6** Device check on redemption.
+  Expected: on the APK, **Redeem** first shows the OS biometric prompt ("Confirm your perk
+  redemption"). Cancel → "Device check cancelled — nothing was redeemed." and the balance is
+  unchanged. In a browser (web/PWA) there is no prompt at all: **Redeem** debits immediately,
+  because step-up is native-only.
   > 🎙 "A redemption is a ledger row plus an outbox event in one transaction; the key makes a
   > retry a replay, not a second debit."
 
@@ -349,7 +360,9 @@ seats ($660) adds **250**.
 
 - [ ] **B7.1** Open **Limits**.
   Expected: eyebrow **Play limits · group-wide**; pill **Within limit**; headline
-  "$315.00 of $500.00 left today"; **Daily cap 37% used**, value "$185.00 of $500.00";
+  "$315.00 of $500.00 left today"; **Your balances** card with the tier badge, **Points**
+  (e.g. 7,400) and **Cash balance** (e.g. ₹1,175.00) — the same wallet row the cap protects;
+  **Daily cap 37% used**, value "$185.00 of $500.00";
   remaining $315; **Session timer** with ~1:30:00.
 - [ ] **B7.2** Click **Adjust limit**.
   Expected: bottom sheet with **Your group-wide limits**, Daily cap (USD), Session limit
@@ -362,13 +375,27 @@ seats ($660) adds **250**.
   Expected: **Stored value**, amount prefilled **25**, button **Add $25.00**, status **Allowed**.
 - [ ] **B7.6** Add **$25**.
   Expected: "Adding…" → notice "Added $25.00. Cash balance $25.00."; the panel shows **Cash
-  balance**; loyalty points and the ledger do **not** change (cash is separate).
+  balance** and the **Your balances** card on the same screen updates its cash figure; loyalty
+  points and the ledger do **not** change (cash is separate).
 - [ ] **B7.7** Amount validation: `0.5`, `0`, blank, `5000.01` → **Add** disabled; `5000` is
   allowed (the server range is **$1–$5,000**).
 - [ ] **B7.8** Double-click **Add** / retry.
   Expected: one `wallet_topups` row and one credit; a replay returns the same balance.
-- [ ] **B7.9** **Simulate spend $100**.
-  Expected: spend $285; bar updates from the mutation response, not a local counter.
+- [ ] **B7.9** **Simulate spend ₹100**.
+  Expected: spend rises by ₹100 and the **Cash balance** in **Your balances** drops by ₹100 from
+  the server refetch; the bar updates from the mutation response, not a local counter. The quick
+  amounts above the remaining cash are disabled with "Top up to spend …".
+- [ ] **B7.9a** Repeat the same spend request with the same Idempotency-Key.
+  Expected: spend and cash stay where they were — no double debit.
+- [ ] **B7.9b** Spend more than the cash balance.
+  Expected: **Not enough cash balance for ₹…**; nothing moves (the server rolled the transaction back).
+- [ ] **B7.9c** Book a show with cash.
+  Expected: the confirmation succeeds and **Cash balance** drops by the ticket amount; cancelling
+  the booking restores it. Booking above the balance says "Top up in Limits, then try again."
+- [ ] **B7.9d** Read the **Pace forecast** card after a spend.
+  Expected: the last-hour rate, a projected cap clock ("around 21:40 — about 2h 10m"), the
+  points-at-cap line ("+188 … Gold") and the visits-to-next-tier line. With no recent spend it
+  says "Record a floor spend to see your pace"; after the lock it says the daily limit is reached.
 - [ ] **B7.10** Spend to ≥80% (e.g. +$100 twice, +$250).
   Expected: pill **Near cap**, yellow bar.
 - [ ] **B7.11** Cross the cap.
@@ -377,6 +404,11 @@ seats ($660) adds **250**.
 - [ ] **B7.12** Try **Top up wallet** while locked.
   Expected: the amount input and button are disabled, the status line gives the blocked reason,
   and no cash is credited.
+- [ ] **B7.12a** As `staff@demo.resort`, open **Desk → Member locks**.
+  Expected: the locked guest appears with spent/cap and lock time; **Unlock** clears the lock and
+  today's spend (`limit.unlocked` on the live feed). Reload the guest: **Within limit**, spent ₹0.
+- [ ] **B7.12b** As a guest, call `memberLocks` / `unlockMember`.
+  Expected: `forbidden` — support is staff/admin only.
 - [ ] **B7.13** Raise the cap above the spend and save.
   Expected: the limit updates; the **lock remains**; copy says raising the cap does not clear it.
 - [ ] **B7.14** Switch property.
@@ -390,13 +422,32 @@ seats ($660) adds **250**.
   blocked immediately; the server only writes `locked` on the next recorded spend.
 - [ ] **B7.18** **How limits work** sheet → **Refresh from server**.
   Expected: explains the server transaction + idempotency; refresh re-reads.
-- [ ] **B7.19** Save a changed limit while a platform authenticator is available.
-  Expected: device check first; cancel leaves the sheet open with "Device check cancelled — the
-  limits were not changed." Unsupported browser: an info line says changes save without a prompt.
+- [ ] **B7.19** Save a changed limit on the web build.
+  Expected: the save applies immediately — the web build shows no device prompt and no passkey
+  request. (On the APK, see **F2.5**: the OS biometric prompt gates the write and cancel leaves
+  the sheet open with "Device check cancelled — the limits were not changed.")
   > 🎙 "The server writes `locked` inside the spend transaction, so the numbers and the lock
   > can never drift apart."
 
-### B8. Live updates
+### B8. Tier program (admin)
+
+- [ ] **B8.1** As `admin@demo.resort`, open **Tiers**.
+  Expected: **Loyalty tiers** with the four seeded rungs ascending, each with a tier-credit
+  threshold, **Base** on Silver, and a live member count. Copy: "Tier credits are lifetime
+  qualifying points, separate from the spendable balance. Members hold the highest tier whose
+  threshold their credits have reached, and higher tiers can earn bonus points on eligible spend.
+  A change reclassifies every member immediately."
+- [ ] **B8.2** Add **RUBY** at **100,000** points.
+  Expected: row appears between Platinum and Chairman; duplicate threshold/name is rejected.
+- [ ] **B8.3** Edit **RUBY** → **OBSIDIAN**, threshold **120,000**; save.
+  Expected: row updates; the guest wallet still shows Gold because 62,000 credits is below it.
+- [ ] **B8.4** Delete **OBSIDIAN**.
+  Expected: confirmation modal; delete succeeds. Deleting **Silver** (0 credits) is refused with
+  "The 0-credit base tier cannot be deleted."
+- [ ] **B8.5** As a guest or property admin, call `createLoyaltyTier` or `updateLoyaltyTier`.
+  Expected: `forbidden`; the group-wide ladder is group-admin only.
+
+### B9. Live updates
 
 - [ ] **B8.1** App bar shows **Live** (green).
 - [ ] **B8.2** Trigger an event (book/redeem/cancel) → bottom-right toast with the event label
@@ -422,7 +473,7 @@ Sign out and use **Staff** (or the incognito window).
   Expected: landing tab **Desk**; only **Desk** and **Events** in the rail/tab bar. No Home,
   Wallet, Book or Limits. Property pinned to Marina Bay.
 - [ ] **C0.2** Desk: arrival roster for Marina (guest name/email, seats, status, quoted/earned
-  points) plus **Scan pass**.
+  points), **Scan with camera** + **Upload image**, and the **Member locks** support card.
 - [ ] **C0.3** Events: **Host event** form (title, type, starts, capacity, price per seat),
   property venue list, **Edit**, **Guests**, and per-guest **Check in**.
 - [ ] **C0.4** Staff cannot **Delete** a venue and cannot act on another property; the server
@@ -432,21 +483,25 @@ Sign out and use **Staff** (or the incognito window).
 
 - [ ] **C1.1** Confirm the current tabs are **Desk + Events** (the older Home + Desk layout is
   gone) and the property is **PINNED** Marina Bay.
-- [ ] **C1.2** Desk shows "Desk · Marina Bay Resort", **Scan a pass**, and the helper sentence
-  matching the environment ("Opens the device camera" / "Opens the live camera, or capture a
-  still" / "Capture a photo of the pass, or type the id below").
+- [ ] **C1.2** Desk shows "Desk · Marina Bay Resort", **Scan with camera** and **Upload image**,
+  plus the typed-id form.
 
 ### C2. Scan paths (Desktop Chromium)
 
-- [ ] **C2.1** Click **Scan pass**.
-  Expected: if `BarcodeDetector` exists, live camera frame; otherwise the still-capture panel
-  with **Capture photo** + **Cancel**. On Linux desktop, the still path is normal.
-- [ ] **C2.2** Use **Capture photo** and pick a photo/screenshot of the guest's QR.
-  Expected: jsQR decodes it, the sheet closes, and check-in runs immediately.
+- [ ] **C2.1** Click **Scan with camera**.
+  Expected: if `BarcodeDetector` exists, the live camera frame; otherwise an honest
+  "camera is not available on this device" notice pointing at **Upload image**.
+- [ ] **C2.2** Click **Upload image** and pick a photo/screenshot of the guest's QR.
+  Expected: the gallery/file picker opens (no forced camera), jsQR decodes it, and check-in runs.
 - [ ] **C2.3** Deny camera permission.
-  Expected: honest notice + still/manual fallback; no crash.
+  Expected: honest notice + upload/manual fallback; no crash.
 - [ ] **C2.4** Open **Enter the reservation id by hand** and paste the full reservation id.
   Expected: manual check-in works (no token is sent; the token is optional).
+- [ ] **C2.5** Guest **Bookings** or **Passes** → **View pass**.
+  Expected: no QR is visible in the list; the centered dialog shows the QR, the full `hd1:` token
+  (wrapped, selectable) and **Copy token** → **Copied**. Cancelled bookings have no pass button;
+  checked-in passes read **Used**. On a 390px phone the dialog is centered and cannot scroll
+  horizontally.
 - [ ] **C2.5** Paste a `hd1:` payload into the manual id field.
   Expected: it is treated as an id and fails as "Reservation not found" — the signed path is
   the QR scan, not the text field.
@@ -744,8 +799,9 @@ APK: `apps/mobile-capacitor/android/app/build/outputs/apk/debug/app-debug.apk`
 - [ ] **G11. Invalid QR** — non-Heimdall, tampered, expired. Expected: honest rejection cards;
   no credit.
 - [ ] **G12. Validation** — limits, signup, team, venue, top-up. Expected: client blocks first.
-- [ ] **G12a. Device-check cancel** — cancel the biometric/WebAuthn prompt on a limit save and on
-  a perk redeem. Expected: nothing is written, and the honest cancelled notice is shown.
+- [ ] **G12a. Device-check cancel** — on the APK, cancel the biometric prompt on a limit save and on
+  a perk redeem. Expected: nothing is written, and the honest cancelled notice is shown. (On web
+  there is no prompt, so this test is APK-only.)
 - [ ] **G12b. Top-up guard** — top up while locked/at cap. Expected: server rejects; cash and
   points unchanged.
 - [ ] **G12c. Venue delete guard** — delete a booked venue. Expected: refused; history intact.
@@ -841,7 +897,13 @@ password). Do not cut the QR scan, the limit lock, or the live occupancy proof.
 | Bookings, cancel, pass cleanup | ☐ | |
 | Limits adjust, timer, lock, top-up guard | ☐ | |
 | Stored-value top-up + idempotency + cap block | ☐ | |
-| Staff Desk: scan/capture/manual/replay/reject | ☐ | |
+| Pace forecast: rate, cap clock, points/tier, visits | ☐ | |
+| Cash debit on spend + booking; refund on cancel | ☐ | |
+| On-demand pass viewer + copy token (Bookings + Passes) | ☐ | |
+| Perk voucher redeem → `hp1:` QR → staff validates once | ☐ | |
+| Staff Desk: camera **or** upload / manual / replay / reject | ☐ | |
+| Staff Desk: locked-member list + unlock clears spend | ☐ | |
+| Tiers: add / rename / retier / delete + reclassification | ☐ | |
 | Staff Events: host/edit, attendees, check-in | ☐ | |
 | Property Dashboard: KPIs, revenue by kind, occupancy | ☐ | |
 | Group Overview: revenue, low-revenue flag, Boost Coins/$1 | ☐ | |

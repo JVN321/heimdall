@@ -1,272 +1,173 @@
-# 05 — Demo Script
+# 05 — Demo Script (current build)
 
-The handbook is explicit about order:
-
-> *"The recording must begin by presenting the PowerPoint deck with a clear
-> walkthrough explaining each slide, followed by a live application demo
-> featuring the presenter's voice explaining both what the application is doing
-> on screen and what is happening behind the scenes across the architecture."*
-
-So: **deck first, then live demo.** Two parts, one recording, target **15 minutes**.
-
-Two things the panel is scoring that are easy to forget:
-
-- **"what is happening behind the scenes"** — narration must say *why* something
-  happens, not just *what* appears. "This is a cache hit; the BFF never touched
-  Postgres" is the sentence that earns the point.
-- **Continuity** — one speaker, one voice, no music over the explanation. The
-  requirement literally says "capture your voice".
+> **Status:** rewritten 2026-12-13 against the running build. The old draft described a
+> different app (Expo/iOS, two remotes, delta sync, a Valkey cache that did not exist, SigNoz,
+> security gates and a legacy adapter that were not implemented). Do not use it.
+>
+> **Format:** deck first, then live app; one voice; 15 minutes. The rubric is ten 10-point
+> claims, so the deck has one slide per row and the live demo proves the product.
+>
+> **Evidence owners:** `PROGRESS.md`, `ARCHITECTURE.md` §8, `docs/CACHE-PROOF.md`,
+> `docs/PERF-PROOF.md`, `docs/OBSERVABILITY.md`, `docs/security/SCAN-REPORT.md`,
+> `docs/14-FEATURE-COMPLETION-PLAN.md`, `docs/state/RUBRIC-CHECK-2026-12-13.md`.
 
 ---
 
-## Recording setup (30 minutes, do it the night before)
+## Recording setup
 
 | Item | Setting |
-|---|---|
-| Resolution | 1920×1080, 30 fps, one monitor |
-| Voice | USB mic or headset, −12 dB peaks, no noise gate pumping |
-| Cursor | Highlight clicks, hide desktop icons |
+| --- | --- |
+| Resolution / fps | 1920×1080, 30 fps |
+| Voice | USB/headset, −12 dB peaks, no music over speech |
+| Browser | one window, no extensions, bookmarks hidden, zoom 110% |
 | Terminal | 18 pt, dark, no transparency |
-| Browser | One window, no extensions, bookmarks bar hidden, zoom 110% |
-| Tabs pre-opened | app, GraphiQL, OpenAPI docs, Redpanda Console, SigNoz, GitHub PR, deck |
-| Notifications | Do Not Disturb, phone on silent, Slack closed |
-| Recorder | OBS scene 1 = deck, scene 2 = app, scene 3 = terminal, scene 4 = dashboard |
+| Tabs pre-opened | app `:3000`, GraphiQL `:4001/graphql`, Scalar `:4002/docs`, Redpanda `:8080`, Grafana `:3005`, legacy cage `:8095`, GitHub/security report, deck |
+| Notifications | Do Not Disturb, phone silent |
+| Recorder | OBS: deck / app / terminal / Grafana scenes |
 
-Record **segment by segment**, then assemble. One 15-minute take will have a
-mistake at minute 11 and you will not have time to redo it.
-
----
-
-## Part A — Deck walkthrough (≈8:30)
-
-Ten slides, ~50 seconds each, one rubric row per slide. Lead every slide with the
-**claim**, then the **proof**.
-
-| Time | Slide | Say this (almost verbatim) | Show |
-|---|---|---|---|
-| 0:00 | **0. Cold open** | "This is a solo build: three platforms, two micro-frontends, two BFFs, two databases, a CDC pipeline, a security gate and an observability stack. Every claim in the next 15 minutes is backed by something running." | Architecture diagram, slowly zooming |
-| 0:30 | **1. Problem & scope** | One sentence on the brief. One sentence on the constraint: "one person, 32 hours, so the architecture had to be pre-built and the domain swapped in." | Brief → domain nouns table |
-| 1:15 | **2. Cross-platform** | "One product, two thin shells, one shared core. Expo for iOS and Android, Rspack for web, and `packages/ui` renders the same component file on all three through react-native-web." | Side-by-side: web, iOS sim, Android emulator, same screen |
-| 2:05 | **3. MFE** | "Two remotes, composed at runtime. Each has its own CI job and its own deploy URL — the shell does not know their build. If a remote fails, the shell degrades to a skeleton instead of a white screen." | Two deploy badges + runtime manifest + the fallback |
-| 2:55 | **4. BFF** | "Two BFFs, because the clients are different. Web gets a cookie session and GraphQL aggregation; mobile gets bearer tokens, REST resources and a delta-sync endpoint. That is the BFF pattern, not a gateway." | Two folders, two `/healthz`, two contracts |
-| 3:40 | **5. Protocol** | "GraphQL with persisted queries and DataLoader on web; OpenAPI 3.1 on mobile with a generated client. Structured contracts, versioned, validated with Zod at the boundary." | GraphiQL + Scalar docs |
-| 4:25 | **6. Caching** | "Three tiers: TanStack Query on the client, ETag and CDN at the edge, Valkey cache-aside behind the BFF. Invalidation comes from the CDC stream, not from TTL guesswork. Steady-state hit ratio is 9x percent." | Hit-ratio chart + `x-cache` headers |
-| 5:10 | **7. Polyglot** | "Postgres owns invariants — money, state machines, the outbox. Mongo owns shape-shifting documents — feeds, external payloads, agent transcripts. They are joined by an idempotent projector, never a dual write." | One request, two stores, one trace |
-| 5:55 | **8. Streaming + CDC** | "The write path commits the row and the outbox event in one transaction. Debezium reads the WAL, Redpanda fans out, and four consumers act: invalidate cache, project the read model, push to the browser, write the audit trail. End to end, under 500 milliseconds." | The pipeline diagram, then the live number |
-| 6:40 | **9. Security** | "Every PR runs Semgrep, CodeQL, Trivy, Gitleaks, zizmor and a ZAP baseline, plus an AI reviewer that reads our architecture rules. Required checks, signed commits, branch protection." | The red PR (still image here, live later) |
-| 7:20 | **10. Observability** | "OpenTelemetry everywhere, one trace across HTTP, Postgres and Kafka, logs joined by trace ID, and five alerts with runbooks. The async hop joins the same trace because we propagate `traceparent` in the message headers." | One 8-span waterfall |
-| 8:00 | **11. Scaling & legacy** | "Two slides the rubric calls theoretical — but the load numbers are measured, and the legacy adapter is not a drawing." | k6 output, HPA event log, legacy diagram |
-| 8:30 | **Handoff** | "Now the application, live, in the same order as the rubric." | Cut to app |
-
-> If you must cut deck time, cut slides 1 and 2. Never cut 8, 9 or 10.
+Record segment by segment. Reset the seed before the final take:
+`pnpm db:reset && pnpm db:seed`.
 
 ---
 
-## Part B — Live demo (≈6:30)
+## Part A — Deck walkthrough (≈8:00)
 
-Rehearse this exact sequence **three times**. It is the part that can fail.
+Lead with the **claim**, then point at the **artifact**. Do not read the slide.
 
-### B1. Three platforms, one component (0:45)
+| Time | Slide | Say | Show |
+| --- | --- | --- | --- |
+| 0:00 | **0. Cold open** | "Heimdall is one resort product across web, Android and a generated iOS target: three micro-frontends, two BFFs, Postgres + Mongo, a CDC spine, a read-through cache, security scans and Grafana alerts. Every claim has a command." | Architecture map |
+| 0:30 | **1. Problem & scope** | "Guests do not know their points or perks, and operators need self-set spend/time limits. The domain is loyalty, booking and responsible play — not a generic CRUD app." | Brief → domain nouns |
+| 1:05 | **2. Cross-platform** | "One React/TS codebase: web shell + three federated remotes, a verified Android APK, and a generated Capacitor iOS Xcode target. Shared UI/domain packages; platform code only for camera, biometrics and storage." | Phone + desktop side by side; APK; iOS project tree. Say **iOS target generated, not compiled** unless you have a Mac run. |
+| 2:00 | **3. MFE + BFF** | "Three remotes load at runtime from `remoteEntry.js`; the shell survives a dead remote with an error boundary. Two BFFs because the clients differ: cookie/GraphQL on web, bearer/REST/OpenAPI on mobile." | Network tab: `:3001–:3003`, shell `:3000`; two `/healthz`; remote fallback |
+| 2:50 | **4. API protocol** | "GraphQL Yoga/Pothos with DataLoader and a persisted-query plugin; REST OpenAPI 3.1 with Scalar and Zod at the boundary. Structured contracts, stable error codes." | GraphiQL + Scalar; one persisted hash |
+| 3:35 | **5. Caching** | "This is a real read-through cache, not just an invalidator: six catalogue/analytics surfaces in Valkey, 30/20 s TTLs, singleflight, fail-open. A property update deletes the key through CDC in under a second." | `pnpm test:cache` output: 1 miss + 9 hits, ~756 ms invalidation, next read miss; `docs/CACHE-PROOF.md` |
+| 4:25 | **6. Polyglot** | "Postgres owns money, limits and the outbox; Mongo owns the append-only event log read by the audit and analytics surfaces. The projector is idempotent on `eventId`; there is no dual write." | `psql` wallet/ledger; `mongosh` `resort_event_logs`; audit panel |
+| 5:10 | **7. Streaming + CDC** | "One transaction writes the state change and the outbox row. Debezium reads the WAL, Redpanda fans out to five consumers: invalidate cache, project Mongo, push SSE, settle legacy, count metrics. The smoke is 3/3 hops at ~527 ms." | `pnpm cdc:smoke`; Redpanda topic; live occupancy toast |
+| 6:00 | **8. Security** | "Five scan jobs — Semgrep with ten repo rules, Gitleaks, Trivy, zizmor, CodeQL — plus CodeRabbit config. Locally: zero blocking findings. The blocked branch is `security-demo/sql-injection`." | `docs/security/SCAN-REPORT.md`; local Semgrep output on the branch. **Do not claim a GitHub PR** unless pushed. |
+| 6:45 | **9. Observability** | "OTel traces and metrics from both BFFs and workers; HTTP spans, Kafka consumer spans with producer links from the outbox `traceparent`, two Grafana dashboards and two alert rules. Both alerts were fired on demand." | Grafana `:3005` RED/business; Tempo trace; alert state; `observe-check` 34 PASS |
+| 7:30 | **10. Scaling + legacy** | "The AWS/HPA/KEDA design is the target; the measured part is a k6 read-path smoke at p95 ~272 ms. On legacy, the cage simulator posts a real game-play event into one idempotent Postgres transaction; the JSON⇄SOAP adapter and MCP gateway remain target design." | k6 summary; topology slide; legacy cage `:8095` response |
+| 8:00 | **Handoff** | "Now the application, live, in the same order as the rubric." | Cut to app |
 
-**Do**
-1. Web: open the operations screen.
-2. iOS simulator: same screen, side by side.
-3. Android emulator: same screen.
-4. Show `packages/ui/StatusCard.tsx` in the editor — one file.
-
-**Say**
-> "Same component file, three renderers. The only platform branches are the ones
-> you see commented here: camera and push. Everything else is shared."
-
-**Evidence:** three windows in one frame. Do not cut between them; the panel
-must see them simultaneously.
-
----
-
-### B2. MFE composition + graceful failure (0:50)
-
-**Do**
-1. DevTools → Network → filter `remoteEntry.js`. Reload. Show two different
-   origins loading.
-2. In `remotes.json`, point `operations` at a dead port. Reload.
-3. Shell renders, `operations` shows the skeleton + "unavailable" chip.
-4. Restore. Reload. It comes back without a shell rebuild.
-
-**Say**
-> "The shell fetches the manifest at runtime. Watch what happens when a remote is
-> gone: the host survives, the boundary catches it, and the rest of the product
-> is still usable. That is the difference between a micro-frontend and a folder."
-
-**Evidence:** two origins in the network panel + the fallback state.
+**Never cut:** the cache proof, the QR/limit flow, the live CDC/SSE change, or the honest
+security/observability evidence.
 
 ---
 
-### B3. BFF protocol (0:40)
+## Part B — Live application (≈6:30)
 
-**Do**
-1. GraphiQL: run one query with a persisted-query hash. Then send a bogus hash →
-   rejected with a structured error.
-2. `/docs`: show the OpenAPI page. Expand one operation, show the schema.
-3. Show one Zod validation failure returning a 422 with field paths.
+### B1. Guest: home, rate and wallet (0:50)
 
-**Say**
-> "Two clients, two protocols, both schema-first. Persisted queries mean the
-> browser sends a hash, not a document — smaller payloads, no arbitrary queries
-> in production."
+1. Sign in as `guest@demo.resort` (Gold, 12,400 pts).
+2. Tap the property pill: Palm Cove Goa / Godavari Grand Hyderabad / Himalayan Crest Manali,
+   each with **coins/₹1**, occupancy, status and offer.
+3. Home: points, tier bar, next booking, limits strip.
+4. Wallet: hero, perks, ledger, "how points work".
 
----
+**Say:** "The rate the guest sees is the rate the quote uses; the tier bonus and occupancy boost
+are itemised before the commit."
 
-### B4. Cache hit, then invalidation (1:00)
+### B2. Book, QR and offline pass (1:10)
 
-**Do**
-1. Hit the read endpoint twice. DevTools: first `x-cache: MISS`, second `HIT`.
-2. Open the cache dashboard: hit ratio number, p50/p95 by prefix.
-3. Open a second browser window on the same feed.
-4. In terminal, run the update (see B5) — **without** moving to B5 yet.
-5. Back in window 1, refresh: `MISS` then fresh data.
+1. Book → *Sunset Ragas* → seats → **Book seats**.
+2. Confirmation shows the real QR with a signed `hd1:` payload and the frozen earn breakdown.
+3. Passes segment: the same pass; disconnect the network → the pass still renders; reconnect.
+4. Bookings → cancel one; the offline pass is removed.
 
-**Say**
-> "The second read never reached Postgres. Then the invalidation you are about to
-> see is not a TTL expiring — it is an event. The cache consumer evicted the tag
-> within a second of the database commit."
+**Say:** "The pass is a signed one-time token bound to reservation, member and property; replay,
+tamper and cross-property are rejected server-side."
 
-**Evidence:** `x-cache` headers + hit ratio + eviction log line.
+### B3. Limits, top-up and the server lock (1:00)
 
----
+1. Limits tab: seeded ₹500 cap, ₹185 spent, 90-minute timer.
+2. Before the lock, **Spend simulator → Wallet top-up** → add ₹25; show the cash balance.
+3. Simulate spend past the cap (₹250 twice → ₹685). The server sets `locked=true`; the banner
+   appears and the top-up input disables.
+4. Raise the cap: the lock remains until support resets it.
 
-### B5. The money shot: CDC → UI (1:10)
+**Say:** "The lock is written inside the spend transaction, so the numbers and the lock cannot
+drift. The top-up re-checks the same group-wide row."
 
-**Do**
-1. Browser window A: the operations list, visible.
-2. Terminal, split-screen, typed live:
-   ```bash
-   psql $DATABASE_URL -c \
-     "update orders set status='shipped', shipped_at=now() where id='…';"
-   ```
-   Add `\timing on` first so the panel sees the commit time.
-3. Without touching the browser: the row updates, a toast appears, the counter
-   increments.
-4. Switch to Redpanda Console: show the message with `traceparent` in headers.
-5. Switch to SigNoz: open the trace. Walk the spans: `postgres → debezium →
-   redpanda → projector → cache-invalidate → sse`.
+### B4. Staff: Desk and Events (0:50)
 
-**Say**
-> "One SQL update. The application did not poll. The event went through the
-> outbox, Debezium read the write-ahead log, Redpanda fanned out to four
-> consumers, and the browser got it over SSE. This trace is one trace, including
-> the asynchronous hop, because we propagate the trace context in the Kafka
-> headers."
+1. Sign in as `staff@demo.resort`; only **Desk** and **Events**.
+2. Desk: arrivals roster + **Scan pass**; scan the guest QR (or manual id), verdict credits the
+   frozen quote; replay says already checked in.
+3. Events: host/edit an event; guests list; check in an attendee.
 
-**Evidence:** the UI changing with no refresh + the trace waterfall. This is the
-single most important 70 seconds of the submission.
+**Say:** "Role workspaces, not hidden tabs: staff cannot reach a guest wallet or an admin console."
 
----
+### B5. Property admin dashboard (0:50)
 
-### B6. Polyglot persistence (0:35)
+1. `padmin@demo.resort`: Dashboard KPI tiles, revenue by venue, earn rate, occupancy override,
+   recent activity.
+2. Team: create/edit/suspend/delete staff; Events: edit/delete venue with guards; Logs: audit.
+3. Change occupancy 32 → 80 in one window; the guest's ×3 pill disappears live in the other.
 
-**Do**
-1. Run one query in psql: `select * from orders where id=…`.
-2. Run one in `mongosh`: the feed document for the same aggregate.
-3. In the trace, show both spans under one request.
+**Say:** "Occupancy → outbox → Debezium → Redpanda → SSE → query invalidation. No polling."
 
-**Say**
-> "Postgres has the invariant. Mongo has the document that changes shape — the
-> feed item with the actor, the rendered text and the external payload. The
-> projector is keyed by event id, so replaying the topic is free."
+### B6. Group admin and the low-revenue boost (0:50)
 
----
+1. `admin@demo.resort`: Overview totals, per-property share, **Himalayan Crest Manali** flagged
+   **Low Revenue**.
+2. Boost coins/₹1 + multiplier + offer title; return to the guest picker and show the new rate.
+3. Properties: edit/pause/archive; a property with history must be archived, not deleted.
 
-### B7. Security gate, live (0:55)
+**Say:** "The offer is a real write to the earn rules and `property_metrics`; the guest quote picks
+it up on the next read."
 
-**Do**
-1. GitHub: open the pre-made PR `demo/planted-vulnerability`.
-2. Show 4 red checks: Gitleaks (secret), Semgrep (SQL injection), CodeQL
-   (dataflow), Trivy (vulnerable base image).
-3. Click one annotation → the exact line.
-4. Scroll to the AI reviewer comment: it cites the architecture rule file.
-5. Show "Merging is blocked" + the branch protection rule.
+### B7. Proofs in the terminal (0:50)
 
-**Say**
-> "This is the workflow, not a badge. A secret, an injection, a vulnerable image
-> and an unpinned action all fail the build, and the merge button is disabled by
-> policy."
+```bash
+pnpm test:cache
+pnpm cdc:smoke
+pnpm security:scan
+pnpm observe:up && node scripts/observe-check.mjs
+pnpm k6:smoke
+pnpm legacy:cage      # :8095, play one hand
+```
 
-**Evidence:** red checks, annotations, blocked merge. Pre-open this PR; do not
-create it live.
+Show the cache miss/hit/invalidation, the 3/3 CDC hops, the zero-finding scan summary, the
+Grafana dashboards / alert state, the k6 p95, and the cage response (points, games, spend,
+remaining).
 
 ---
 
-### B8. Observability and alerting (0:55)
+## Honest claim boundaries
 
-**Do**
-1. SigNoz: services list, error rate, p95.
-2. Terminal: `docker stop projector`.
-3. Wait ~40 s. The alert appears in Slack/Telegram with the runbook link.
-4. SigNoz: consumer-lag panel spikes.
-5. `docker start projector`. Lag returns to zero.
+Say this if asked; it builds more trust than overclaiming.
 
-**Say**
-> "The alert is not CPU. It is consumer lag, which is the thing that actually
-> breaks this system. It carries a runbook link, and the dashboard shows recovery"
-
-**Evidence:** the notification. If the webhook is flaky, pre-record this segment
-and say "recorded a moment ago" — honesty beats a dead 40-second pause.
-
----
-
-### B9. Legacy integration (0:40)
-
-**Do**
-1. Terminal: `curl` the adapter endpoint that calls the SOAP simulator.
-2. Show the SOAP XML request and the JSON response side by side.
-3. Show the MCP tool list: `legacy.getCustomer`, `legacy.listInvoices`
-   (read-only), `legacy.createTicket` (requires approval).
-4. Show the approval prompt in the agent panel.
-
-**Say**
-> "The legacy system has no API for agents and no cloud scale. We put a facade in
-> front of it, an anti-corruption layer that speaks SOAP, CDC for the read path
-> so we never hammer the mainframe, and an MCP gateway that exposes exactly three
-> tools. Writes require human approval — the agent cannot mutate the legacy
-> system on its own."
-
-**Evidence:** a real SOAP round trip + the tool policy.
+| Topic | Say |
+| --- | --- |
+| iOS | "Target generated and typechecked; compile/simulator needs macOS. Web/PWA and Android are verified." |
+| Security CI | "Workflows and local scans are in the repo and pass; there is no remote, so no GitHub PR/branch-protection run is claimed." |
+| Cache | "Read-through Valkey with CDC invalidation and measured hit/miss; no `x-cache` header yet." |
+| Observability | "Two dashboards and two alerts, both fired on demand; Sentry is not installed. Async uses producer links, not one parent span." |
+| k6 | "Read-path smoke at 10 VUs; HPA/KEDA sizing and the cost model are target design." |
+| Legacy | "Cage ingress + simulator + idempotent transaction are built; the JSON⇄SOAP adapter, circuit breaker and MCP gateway are target design." |
+| MFE deploy | "Runtime composition is real; the production PWA/APK assembles remotes same-origin." |
+| Pace Coach / agent | "Not built; the rubric does not require them." |
 
 ---
 
-### B10. Close (0:20)
+## Failure playbook
 
-**Do**
-1. Back to the architecture diagram.
-2. One line per rubric row on screen as a checklist.
+| Failure | Do | Say |
+| --- | --- | --- |
+| Worker/broker down | Show the recorded `cdc:smoke`/SSE clip, then the fallback | "The event spine is down; here is the recorded proof and the fallback path." |
+| Remote 404 | Let the shell show the error-boundary skeleton | "This is the failure mode I designed for." |
+| Alert does not fire | Use `observe-drill.mjs` / show the captured firing state | "I recorded this firing on demand." |
+| Emulator unavailable | Show the APK artifact + earlier device capture | "Native is on the device here; the build and wiring are verified." |
+| Security scanner unavailable | Show `docs/security/SCAN-REPORT.md` and the local summary | "Docker was unavailable here; the pinned local run is in the report." |
 
-**Say**
-> "Ten requirements, ten working artifacts, one person. The repo, the deck and the
-> traces are linked in the submission."
-
----
-
-## Failure playbook (rehearse these)
-
-| Failure | Say | Do |
-|---|---|---|
-| Broker won't start | "The event spine is down, so I'll show the recorded trace and the fallback path." | Cut to pre-recorded B5 clip, then show the fallback with `LISTEN/NOTIFY` |
-| Remote 404s | "This is the failure mode I designed for." | Show the skeleton, then restore and continue — turn it into B2 |
-| Alert doesn't fire | "I recorded this firing 10 minutes ago." | Play the clip |
-| Emulator won't boot | "Native build is on the device here." | Show the physical phone recording, pre-recorded |
-| Network dies | nothing | Everything except GitHub is local; GitHub tab pre-loaded |
-
-**Rule:** never debug live. Narrate the fallback, move on. The panel scores
-composure as much as correctness.
+Never debug live. Narrate the fallback and move on.
 
 ---
 
-## Post-production checklist
+## Post-production
 
-- [ ] Audio normalized to −16 LUFS, no clipping, no music over speech
-- [ ] 1080p, < 1.5 GB, unlisted YouTube or Drive link with "anyone with link"
-- [ ] Chapters: 00:00 Deck · 08:30 Demo
-- [ ] Captions on (auto is fine, fix technical terms)
-- [ ] Deck PDF exported with fonts embedded
-- [ ] Repo README has: one-liner, architecture image, `make up`, demo link, video link
-- [ ] Every rubric row has a timestamp in the video description
+- [ ] 1080p, audio normalised, no music over speech
+- [ ] Deck PDF with fonts embedded; chapters at deck/demo
+- [ ] Video description maps every rubric row to a timestamp
+- [ ] README links the video and deck
+- [ ] Reset the seed and remove test accounts before the final take

@@ -8,23 +8,24 @@ import {
   ShadcnButton,
   Input,
   Label,
-  ShadcnCard,
   Skeleton,
   color,
   font,
-  radius,
 } from "@resort/ui";
 
 import {
   checkInReservation,
+  describePerkVoucherError,
   fetchPropertyReservations,
   queryKeys,
+  redeemPerkVoucher,
   type CheckInResult,
   type PropertyReservation,
+  type RedeemPerkVoucherResult,
 } from "../lib/api.js";
 import { GraphQLRequestError, describeError, isUnauthorizedError } from "../lib/graphql.js";
 import { formatDateTime, formatPoints, formatSeats, isToday, shortId } from "../lib/format.js";
-import { decodeQrFromDataUrl, parsePassPayload } from "../lib/qr.js";
+import { PERK_PREFIX, decodeQrFromDataUrl, parsePassPayload, parsePerkPayload } from "../lib/qr.js";
 import {
   eyebrowStyle,
   mutedTextStyle,
@@ -32,6 +33,7 @@ import {
   sectionHeadingStyle,
   srOnlyStyle,
 } from "../lib/theme.js";
+import { MemberLocks } from "./MemberLocks.js";
 
 type BarcodeDetectorLike = {
   detect(source: CanvasImageSource): Promise<unknown>;
@@ -47,8 +49,11 @@ type NativeScanOptions = { quality?: number; targetWidth?: number };
 
 type NativeScanQr = (options?: NativeScanOptions) => Promise<string | null>;
 
-/** Which fallback the panel is currently offering. */
-type ScanPanel = "closed" | "live" | "capture";
+/** Which scan surface the desk currently has open. */
+type ScanPanel = "closed" | "live";
+
+/** The action that owns the busy state, so each button reports its own progress. */
+type ScanAction = "camera" | "upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -82,8 +87,8 @@ function liveScannerSupported(): boolean {
 /**
  * The Capacitor wrapper may install `window.HeimdallNative` (see
  * `apps/mobile-capacitor/src/native/bridge.ts`). It is optional: a plain browser
- * has no bridge, and the component then falls back to live detection or a still
- * capture, so a missing bridge must never be an error path.
+ * has no bridge, and the component then falls back to live detection or an
+ * uploaded image, so a missing bridge must never be an error path.
  */
 function nativeScanQr(): NativeScanQr | null {
   if (typeof window === "undefined") return null;
@@ -114,9 +119,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("The captured photo was empty"));
+      else reject(new Error("That image was empty"));
     };
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read the captured photo"));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read that image"));
     reader.readAsDataURL(file);
   });
 }
@@ -155,7 +160,9 @@ function CameraScanner({
       const factory = resolveBarcodeDetectorFactory();
       const media = cameraApi();
       if (!factory || !media) {
-        setError("Live scanning is not available here. Capture a photo or type the reservation id.");
+        setError(
+          "Live scanning is not available here. Upload an image of the pass or voucher, or type the code below.",
+        );
         return;
       }
       try {
@@ -198,10 +205,12 @@ function CameraScanner({
             });
         }, 350);
       } catch {
-        // A denied permission is a normal outcome: show the manual fallback,
-        // never re-throw into the render tree.
+        // A denied permission is a normal outcome: show the fallback, never
+        // re-throw into the render tree.
         if (!cancelled) {
-          setError("Camera permission was denied. Capture a photo or type the reservation id.");
+          setError(
+            "Camera permission was denied. Upload an image of the pass or voucher, or type the code below.",
+          );
         }
       }
     })();
@@ -218,10 +227,6 @@ function CameraScanner({
         marginTop: 12,
         display: "grid",
         gap: 8,
-        padding: 12,
-        borderRadius: radius.soft,
-        border: `1px solid ${color.lineSoft}`,
-        background: color.surface2,
       }}
     >
       <video
@@ -229,13 +234,15 @@ function CameraScanner({
         autoPlay
         muted
         playsInline
-        aria-label="Camera preview for pass check-in"
+        aria-label="Camera preview for pass or voucher check-in"
         style={{
           width: "100%",
           maxHeight: 260,
-          borderRadius: radius.soft,
+          borderRadius: 8,
+          border: `1px solid ${color.lineSoft}`,
           background: "#000000",
           objectFit: "cover",
+          boxSizing: "border-box",
         }}
       />
       {error ? (
@@ -244,7 +251,7 @@ function CameraScanner({
         </p>
       ) : (
         <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
-          Hold the guest&apos;s QR pass inside the frame.
+          Hold the guest&apos;s pass or voucher QR inside the frame.
         </p>
       )}
       <div>
@@ -280,6 +287,43 @@ function VerdictCard({ result, onNext }: { result: CheckInResult; onNext: () => 
         </AlertDescription>
       </div>
       <Badge variant={already ? "yellow" : "success"}>{already ? "No new credit" : "Credited"}</Badge>
+      <ShadcnButton type="button" variant="ghost" size="sm" onClick={onNext}>
+        Next guest
+      </ShadcnButton>
+    </Alert>
+  );
+}
+
+function VoucherVerdictCard({
+  result,
+  onNext,
+}: {
+  result: RedeemPerkVoucherResult;
+  onNext: () => void;
+}) {
+  const already = result.alreadyRedeemed;
+  const voucher = result.voucher;
+  const summary = [voucher.perkName, voucher.memberName, shortId(voucher.id)]
+    .filter((part) => part.length > 0)
+    .join(" · ");
+
+  return (
+    <Alert
+      role="status"
+      style={{
+        ...noticeSurface(already ? color.yellow : color.green),
+        marginTop: 12,
+        alignItems: "center",
+        flexWrap: "wrap",
+      }}
+    >
+      <div className="hd-ui-alert-body" style={{ flex: 1, minWidth: 0 }}>
+        <AlertTitle>{already ? "Voucher already used" : "Voucher redeemed"}</AlertTitle>
+        <AlertDescription>{summary}</AlertDescription>
+      </div>
+      <Badge variant={already ? "yellow" : "success"}>
+        {already ? "Already used" : "Redeemed"}
+      </Badge>
       <ShadcnButton type="button" variant="ghost" size="sm" onClick={onNext}>
         Next guest
       </ShadcnButton>
@@ -397,10 +441,10 @@ export function StaffCheckIn({
   const [passToken, setPassToken] = useState<string | null>(null);
   const [panel, setPanel] = useState<ScanPanel>("closed");
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<ScanAction | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [liveSupported] = useState<boolean>(() => liveScannerSupported());
-  const [nativeSupported] = useState<boolean>(() => nativeScanQr() !== null);
+  const busy = busyAction !== null;
 
   const invalidateDesk = (): void => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.staffReservationsRoot });
@@ -408,10 +452,25 @@ export function StaffCheckIn({
     void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
   };
 
+  const invalidateVoucherDesk = (): void => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.perkVouchersRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+  };
+
   const checkIn = useMutation({
     mutationFn: (input: { id: string; passToken: string | null }) =>
       checkInReservation(input.id, input.passToken ?? undefined),
     onSuccess: invalidateDesk,
+  });
+
+  const redeemVoucher = useMutation({
+    mutationFn: (token: string) => redeemPerkVoucher(token),
+    onSuccess: () => {
+      invalidateVoucherDesk();
+      // The verdict card owns the result; clearing the box keeps the manual
+      // Check in button from re-submitting a token that is now spent.
+      setReservationId("");
+    },
   });
 
   const rosterCheckIn = useMutation({
@@ -451,123 +510,193 @@ export function StaffCheckIn({
   const pendingCount = rosterRows.filter((row) => row.status !== "CHECKED_IN").length;
   const checkedInCount = rosterRows.length - pendingCount;
 
+  const pending = checkIn.isPending || redeemVoucher.isPending;
   const trimmedId = reservationId.trim();
+
+  /** A scanned or typed voucher: never sent to the reservation check-in path. */
+  const useVoucherPayload = (raw: string): void => {
+    const parsed = parsePerkPayload(raw);
+    if (!parsed) {
+      setNotice("That voucher is not valid.");
+      return;
+    }
+    setNotice(null);
+    setPanel("closed");
+    setReservationId(parsed.token);
+    setPassToken(null);
+    checkIn.reset();
+    redeemVoucher.mutate(parsed.token);
+  };
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (trimmedId.length === 0 || checkIn.isPending) return;
-    checkIn.mutate({ id: trimmedId, passToken });
+    const value = reservationId.trim();
+    if (value.length === 0 || pending) return;
+    if (value.startsWith(`${PERK_PREFIX}:`)) {
+      useVoucherPayload(value);
+      return;
+    }
+    checkIn.mutate({ id: value, passToken });
   };
 
   const usePayload = (raw: string): void => {
+    if (raw.trim().startsWith(`${PERK_PREFIX}:`)) {
+      useVoucherPayload(raw);
+      return;
+    }
     const parsed = parsePassPayload(raw);
     if (!parsed) {
-      setNotice("That code is not a Heimdall pass. Frame the whole QR code, or type the reservation id.");
+      setNotice(
+        "That code is not a Heimdall pass or voucher. Frame the whole QR code, or type the code below.",
+      );
       return;
     }
     setNotice(null);
     setPanel("closed");
     setReservationId(parsed.reservationId);
     setPassToken(parsed.passToken);
+    redeemVoucher.reset();
     checkIn.mutate({ id: parsed.reservationId, passToken: parsed.passToken });
   };
 
-  const decodeStill = async (dataUrl: string): Promise<void> => {
+  const decodeImage = async (dataUrl: string): Promise<void> => {
     try {
       const value = await decodeQrFromDataUrl(dataUrl);
       if (!value) {
-        setNotice("No QR code found in that photo. Move closer, keep the pass flat, and try again.");
+        setNotice(
+          "No QR code found in that image. Move closer, keep the pass or voucher flat, and try again.",
+        );
         return;
       }
       usePayload(value);
     } catch {
-      setNotice("That photo could not be read. Try again, or type the reservation id.");
+      setNotice("That image could not be read. Try again, or type the code below.");
     }
   };
 
   const scanWithBridge = async (scanQr: NativeScanQr): Promise<void> => {
     setNotice(null);
-    setBusy(true);
+    setBusyAction("camera");
     try {
       const dataUrl = await scanQr();
       if (!dataUrl) {
-        // Cancelled or camera unavailable: keep the desk moving with capture.
-        setNotice("The camera closed without a photo. Capture a still, or type the reservation id.");
-        setPanel("capture");
+        // Cancellation and a denied permission both resolve null; the upload
+        // path is the honest next step either way.
+        setNotice(
+          "The camera closed without a photo. Try again, or upload an image of the pass or voucher.",
+        );
         return;
       }
-      await decodeStill(dataUrl);
+      await decodeImage(dataUrl);
     } catch {
-      setNotice("The native camera could not open. Capture a still, or type the reservation id.");
-      setPanel("capture");
+      setNotice(
+        "The native camera could not open. Upload an image of the pass or voucher instead.",
+      );
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
-  const startScan = (): void => {
-    if (busy || checkIn.isPending) return;
+  const openCamera = (): void => {
+    if (busy || pending) return;
     setNotice(null);
     const scanQr = nativeScanQr();
     if (scanQr) {
       void scanWithBridge(scanQr);
       return;
     }
-    setPanel(liveSupported ? "live" : "capture");
+    if (liveSupported) {
+      setPanel("live");
+      return;
+    }
+    setNotice("The camera is not available on this device. Upload an image instead.");
   };
 
-  const captureStill = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+  const pickImage = (): void => {
+    if (busy || pending) return;
+    setNotice(null);
+    // Stop a live preview first: the picker must not race the camera stream.
+    setPanel("closed");
+    fileInputRef.current?.click();
+  };
+
+  const importImage = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     setNotice(null);
-    setBusy(true);
+    setBusyAction("upload");
     try {
-      await decodeStill(await readFileAsDataUrl(file));
+      await decodeImage(await readFileAsDataUrl(file));
     } catch {
-      setNotice("That photo could not be read. Try again, or type the reservation id.");
+      setNotice("That image could not be read. Try again, or type the code below.");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const resetForNextGuest = (): void => {
     checkIn.reset();
+    redeemVoucher.reset();
     setReservationId("");
     setPassToken(null);
     setNotice(null);
     setPanel("closed");
   };
 
+  /** Dismissing a voucher verdict also clears a token left in the manual box. */
+  const dismissVoucher = (): void => {
+    redeemVoucher.reset();
+    if (reservationId.trim().startsWith(`${PERK_PREFIX}:`)) setReservationId("");
+  };
+
   const verdictError = checkIn.isError ? errorVerdict(checkIn.error) : null;
+  const voucherVerdictError = redeemVoucher.isError
+    ? describePerkVoucherError(redeemVoucher.error)
+    : null;
 
   return (
     <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
-      <ShadcnCard aria-labelledby="staff-check-in" style={{ padding: 20 }}>
+      <section aria-labelledby="staff-check-in" style={{ minWidth: 0 }}>
         <p style={eyebrowStyle}>Desk · {propertyName ?? "Assigned property"}</p>
         <h2 id="staff-check-in" style={{ ...sectionHeadingStyle, fontSize: 22 }}>
-          Scan a pass
+          Scan a pass or voucher
         </h2>
         <p style={{ ...mutedTextStyle, marginTop: 4 }}>
-          Check a guest in with a QR pass, a photo of it, or the reservation id. Points credit at
-          the quoted rate.
+          Check in a pass or validate a perk voucher with the camera, an uploaded image, or the code
+          below.
         </p>
 
-        <ShadcnButton
-          type="button"
-          onClick={startScan}
-          disabled={busy || checkIn.isPending}
-          style={{ width: "100%", minHeight: 56, fontSize: 16, marginTop: 16 }}
-        >
-          {busy ? "Reading pass…" : "Scan pass"}
-        </ShadcnButton>
-        <p style={{ margin: "4px 0 0", fontSize: 11, color: color.ink400, textAlign: "center" }}>
-          {nativeSupported
-            ? "Device camera."
-            : liveSupported
-              ? "Live camera or still capture."
-              : "Still capture."}
-        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
+          <ShadcnButton
+            type="button"
+            onClick={openCamera}
+            disabled={busy || pending}
+            style={{ flex: "1 1 220px", minWidth: 0, minHeight: 56, fontSize: 16 }}
+          >
+            {busyAction === "camera" ? "Reading code…" : "Scan with camera"}
+          </ShadcnButton>
+          <ShadcnButton
+            type="button"
+            variant="secondary"
+            onClick={pickImage}
+            disabled={busy || pending}
+            style={{ flex: "1 1 220px", minWidth: 0, minHeight: 56, fontSize: 16 }}
+          >
+            {busyAction === "upload" ? "Reading image…" : "Upload image"}
+          </ShadcnButton>
+        </div>
+        {/* No `capture` attribute: the OS must offer the gallery/file picker, not the camera. */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={(event) => {
+            void importImage(event);
+          }}
+          aria-label="Upload an image of the QR pass or voucher"
+          style={{ display: "none" }}
+        />
 
         {notice ? (
           <Alert
@@ -591,49 +720,6 @@ export function StaffCheckIn({
           />
         ) : null}
 
-        {panel === "capture" ? (
-          <div
-            style={{
-              marginTop: 12,
-              display: "grid",
-              gap: 8,
-              padding: 12,
-              borderRadius: radius.soft,
-              border: `1px solid ${color.lineSoft}`,
-              background: color.surface2,
-            }}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={(event) => {
-                void captureStill(event);
-              }}
-              aria-label="Capture a photo of the QR pass"
-              style={{ display: "none" }}
-            />
-            <p style={{ margin: 0, fontSize: 12, color: color.ink600 }}>
-              Take a photo of the pass.
-            </p>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <ShadcnButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
-              >
-                Capture photo
-              </ShadcnButton>
-              <ShadcnButton type="button" variant="quiet" size="sm" onClick={() => setPanel("closed")}>
-                Cancel
-              </ShadcnButton>
-            </div>
-          </div>
-        ) : null}
-
         {verdictError ? (
           <Alert
             style={{
@@ -646,6 +732,35 @@ export function StaffCheckIn({
               <AlertDescription>{verdictError.detail}</AlertDescription>
             </div>
           </Alert>
+        ) : null}
+
+        {voucherVerdictError ? (
+          <Alert
+            style={{
+              ...noticeSurface(color.red),
+              marginTop: 12,
+              alignItems: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <div className="hd-ui-alert-body" style={{ flex: 1, minWidth: 0 }}>
+              <AlertTitle>{voucherVerdictError.title}</AlertTitle>
+              <AlertDescription>{voucherVerdictError.detail}</AlertDescription>
+            </div>
+            <ShadcnButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={dismissVoucher}
+              style={{ minHeight: 44 }}
+            >
+              Dismiss
+            </ShadcnButton>
+          </Alert>
+        ) : null}
+
+        {redeemVoucher.data ? (
+          <VoucherVerdictCard result={redeemVoucher.data} onNext={resetForNextGuest} />
         ) : null}
 
         {checkIn.data ? <VerdictCard result={checkIn.data} onNext={resetForNextGuest} /> : null}
@@ -663,7 +778,7 @@ export function StaffCheckIn({
           }}
         >
           <div style={{ display: "grid", gap: 4, flex: "1 1 220px" }}>
-            <Label htmlFor="check-in-reservation">Reservation ID</Label>
+            <Label htmlFor="check-in-reservation">Reservation ID or voucher</Label>
             <Input
               id="check-in-reservation"
               value={reservationId}
@@ -672,20 +787,35 @@ export function StaffCheckIn({
                 // A hand-typed id carries no signed token; never reuse a stale one.
                 setPassToken(null);
               }}
-              placeholder="Paste the reservation id"
+              placeholder="Reservation id or code"
               autoComplete="off"
               spellCheck={false}
               style={{ fontFamily: font.mono, fontSize: 13 }}
             />
           </div>
-          <ShadcnButton type="submit" variant="ghost" disabled={trimmedId.length === 0 || checkIn.isPending}>
-            {checkIn.isPending ? "Checking in…" : "Check in"}
+          <ShadcnButton
+            type="submit"
+            variant="secondary"
+            disabled={trimmedId.length === 0 || pending}
+            style={{ flexShrink: 0, minWidth: 96 }}
+          >
+            {redeemVoucher.isPending
+              ? "Validating…"
+              : checkIn.isPending
+                ? "Checking in…"
+                : "Check in"}
           </ShadcnButton>
         </form>
-      </ShadcnCard>
+      </section>
 
       {propertyId ? (
-        <ShadcnCard style={{ padding: 18 }}>
+        <section
+          style={{
+            minWidth: 0,
+            paddingTop: 16,
+            borderTop: `1px solid ${color.lineSoft}`,
+          }}
+        >
           <div
             style={{
               display: "flex",
@@ -790,7 +920,7 @@ export function StaffCheckIn({
               </ShadcnButton>
             </Alert>
           ) : null}
-        </ShadcnCard>
+        </section>
       ) : (
         <Alert>
           <div className="hd-ui-alert-body">
@@ -801,6 +931,8 @@ export function StaffCheckIn({
           </div>
         </Alert>
       )}
+
+      <MemberLocks />
     </div>
   );
 }

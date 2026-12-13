@@ -9,7 +9,6 @@ import {
   Input,
   Label,
   Select,
-  ShadcnCard,
   Skeleton,
   SkeletonCard,
   color,
@@ -439,7 +438,7 @@ export function StaffEventsPanel({
         </Alert>
       ) : null}
 
-      <ShadcnCard style={{ padding: 18 }}>
+      <section style={{ minWidth: 0 }}>
         <h3 style={{ ...sectionHeadingStyle, marginTop: 0, fontSize: 17 }}>Host event</h3>
         <div style={{ marginTop: 12 }}>
           <EventForm
@@ -461,9 +460,15 @@ export function StaffEventsPanel({
             }
           />
         </div>
-      </ShadcnCard>
+      </section>
 
-      <ShadcnCard style={{ padding: 18 }}>
+      <section
+        style={{
+          minWidth: 0,
+          paddingTop: 16,
+          borderTop: `1px solid ${color.lineSoft}`,
+        }}
+      >
         <div
           style={{
             display: "flex",
@@ -512,7 +517,7 @@ export function StaffEventsPanel({
         ) : shows.length === 0 ? (
           <p style={{ ...mutedTextStyle, marginTop: 10 }}>No events yet.</p>
         ) : (
-          <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
+          <div style={{ marginTop: 10, display: "grid", gap: 0 }}>
             {shows.map((show) => {
               const bookings = bookingsByShow.get(show.id) ?? 0;
               const seatsSold = Math.max(0, show.capacity - show.remaining);
@@ -521,9 +526,14 @@ export function StaffEventsPanel({
               const viewing = viewingId === show.id;
 
               return (
-                <ShadcnCard
+                <div
                   key={show.id}
-                  style={{ padding: 14, display: "grid", gap: 10, boxShadow: "none" }}
+                  style={{
+                    padding: "14px 0",
+                    display: "grid",
+                    gap: 10,
+                    borderBottom: `1px solid ${color.lineSoft}`,
+                  }}
                 >
                   <div style={{ display: "flex", alignItems: "start", gap: 10, flexWrap: "wrap" }}>
                     <div style={{ display: "grid", gap: 4, minWidth: 0, flex: "1 1 220px" }}>
@@ -741,12 +751,12 @@ export function StaffEventsPanel({
                       ) : null}
                     </div>
                   ) : null}
-                </ShadcnCard>
+                </div>
               );
             })}
           </div>
         )}
-      </ShadcnCard>
+      </section>
     </div>
   );
 }

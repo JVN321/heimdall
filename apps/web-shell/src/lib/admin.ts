@@ -102,6 +102,15 @@ export type GroupDashboard = {
   properties: PropertyDashboard[];
 };
 
+/** One rung of the group-wide loyalty ladder. A tier is the highest configured
+ * `minTierCredits` at or below a member's tier credits. */
+export type LoyaltyTier = {
+  id: string;
+  name: string;
+  minTierCredits: number;
+  memberCount: number;
+};
+
 /** Root keys match `INVALIDATED_ROOTS` in `events.ts` (lowercased). */
 export const adminQueryKeys = {
   propertyEarnings: (propertyId: string) => ["propertyEarnings", propertyId] as const,
@@ -111,6 +120,7 @@ export const adminQueryKeys = {
   auditLogs: (propertyId: string | null) => ["auditlogs", propertyId ?? "group"] as const,
   groupDashboard: ["groupdashboard"] as const,
   properties: ["properties", "include-archived"] as const,
+  tiers: ["tiers"] as const,
 };
 
 const TEAM_FIELDS = "id email displayName role propertyId status createdAt";
@@ -153,6 +163,10 @@ const PROPERTY_RESERVATIONS_QUERY = `query PropertyReservations($propertyId: ID)
 }`;
 
 const PROPERTIES_QUERY = `query AdminProperties { properties(includeArchived: true) { ${PROPERTY_FIELDS} } }`;
+
+const LOYALTY_TIER_FIELDS = "id name minTierCredits memberCount";
+
+const LOYALTY_TIERS_QUERY = `query LoyaltyTiers { loyaltyTiers { ${LOYALTY_TIER_FIELDS} } }`;
 
 const CREATE_TEAM_MEMBER_MUTATION = `mutation CreateTeamMember($email: String!, $password: String!, $displayName: String!, $role: AccountRole!, $propertyId: ID) {
   createTeamMember(email: $email, password: $password, displayName: $displayName, role: $role, propertyId: $propertyId) { ${TEAM_FIELDS} }
@@ -206,6 +220,18 @@ const DELETE_PROPERTY_MUTATION = `mutation DeleteProperty($propertyId: ID!) {
 
 const SET_PROPERTY_COINS_OFFER_MUTATION = `mutation SetPropertyCoinsOffer($propertyId: ID!, $coinsPerDollar: Float!, $boostMultiplier: Float, $offerTitle: String) {
   setPropertyCoinsOffer(propertyId: $propertyId, coinsPerDollar: $coinsPerDollar, boostMultiplier: $boostMultiplier, offerTitle: $offerTitle) { ${PROPERTY_FIELDS} }
+}`;
+
+const CREATE_LOYALTY_TIER_MUTATION = `mutation CreateLoyaltyTier($name: String!, $minTierCredits: Int!) {
+  createLoyaltyTier(name: $name, minTierCredits: $minTierCredits) { ${LOYALTY_TIER_FIELDS} }
+}`;
+
+const UPDATE_LOYALTY_TIER_MUTATION = `mutation UpdateLoyaltyTier($tierId: ID!, $name: String, $minTierCredits: Int) {
+  updateLoyaltyTier(tierId: $tierId, name: $name, minTierCredits: $minTierCredits) { ${LOYALTY_TIER_FIELDS} }
+}`;
+
+const DELETE_LOYALTY_TIER_MUTATION = `mutation DeleteLoyaltyTier($tierId: ID!) {
+  deleteLoyaltyTier(tierId: $tierId)
 }`;
 
 export async function fetchPropertyEarnings(propertyId: string | null): Promise<PropertyEarnings> {
@@ -405,4 +431,106 @@ export async function setPropertyCoinsOffer(input: {
     input,
   );
   return data.setPropertyCoinsOffer;
+}
+
+export async function fetchLoyaltyTiers(): Promise<LoyaltyTier[]> {
+  const data = await graphqlRequest<{ loyaltyTiers: LoyaltyTier[] }>(LOYALTY_TIERS_QUERY);
+  return data.loyaltyTiers;
+}
+
+export async function createLoyaltyTier(input: {
+  name: string;
+  minTierCredits: number;
+}): Promise<LoyaltyTier> {
+  const data = await graphqlRequest<{ createLoyaltyTier: LoyaltyTier }>(
+    CREATE_LOYALTY_TIER_MUTATION,
+    input,
+  );
+  return data.createLoyaltyTier;
+}
+
+export async function updateLoyaltyTier(input: {
+  tierId: string;
+  name?: string;
+  minTierCredits?: number;
+}): Promise<LoyaltyTier> {
+  const data = await graphqlRequest<{ updateLoyaltyTier: LoyaltyTier }>(
+    UPDATE_LOYALTY_TIER_MUTATION,
+    input,
+  );
+  return data.updateLoyaltyTier;
+}
+
+export async function deleteLoyaltyTier(tierId: string): Promise<boolean> {
+  const data = await graphqlRequest<{ deleteLoyaltyTier: boolean }>(
+    DELETE_LOYALTY_TIER_MUTATION,
+    { tierId },
+  );
+  return data.deleteLoyaltyTier;
+}
+
+const memberCountFormat = new Intl.NumberFormat("en-IN");
+
+/** Ascending ladder order; the name tiebreak keeps a pre-save row stable. */
+export function sortTiersAscending(tiers: readonly LoyaltyTier[]): LoyaltyTier[] {
+  return [...tiers].sort(
+    (left, right) =>
+      left.minTierCredits - right.minTierCredits || left.name.localeCompare(right.name),
+  );
+}
+
+/** `GOLD` → `Gold`, `chairman's circle` → `Chairman's Circle`. */
+export function tierTitle(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export function tierMemberCountLabel(count: number): string {
+  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  return `${memberCountFormat.format(safe)} ${safe === 1 ? "member" : "members"}`;
+}
+
+export type TierValidation =
+  | { ok: true; name: string; minTierCredits: number }
+  | { ok: false; nameError: string | null; thresholdError: string | null };
+
+/**
+ * Name and threshold rules shared by the add form and inline row edits.
+ * `ignoreTierId` stops a row from colliding with the values it already holds.
+ */
+export function validateTierDraft(
+  draft: { name: string; threshold: string },
+  tiers: readonly LoyaltyTier[],
+  ignoreTierId?: string,
+): TierValidation {
+  const name = draft.name.trim().replace(/\s+/g, " ");
+  const others = tiers.filter((tier) => tier.id !== ignoreTierId);
+
+  const nameError =
+    name.length < 2 || name.length > 32
+      ? "Name must be 2–32 characters."
+      : others.some((tier) => tier.name.trim().toLowerCase() === name.toLowerCase())
+        ? "Another tier already uses this name."
+        : null;
+
+  const raw = draft.threshold.trim();
+  const parsed = Number(raw);
+  let thresholdError: string | null = null;
+  if (!/^-?\d+$/.test(raw) || !Number.isInteger(parsed)) {
+    thresholdError = "Threshold must be a whole number of points.";
+  } else if (parsed < 0) {
+    thresholdError = "Threshold can't be negative.";
+  } else if (parsed > 2_147_483_647) {
+    thresholdError = "Threshold is too high.";
+  } else if (others.some((tier) => tier.minTierCredits === parsed)) {
+    thresholdError = "Another tier already starts at this threshold.";
+  }
+
+  if (nameError !== null || thresholdError !== null) {
+    return { ok: false, nameError, thresholdError };
+  }
+  return { ok: true, name, minTierCredits: parsed };
 }

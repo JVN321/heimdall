@@ -18,6 +18,7 @@ export type TabId =
   | "events"
   | "properties"
   | "team"
+  | "tiers"
   | "logs";
 
 export type TabDef = {
@@ -52,13 +53,19 @@ const PROPERTIES: TabDef = {
   title: "Properties",
 };
 const TEAM: TabDef = { id: "team", label: "Team", icon: "user", title: "Team" };
+const TIERS: TabDef = {
+  id: "tiers",
+  label: "Tiers",
+  icon: "sparkles",
+  title: "Loyalty tiers",
+};
 const LOGS: TabDef = { id: "logs", label: "Logs", icon: "logs", title: "Audit log" };
 
 const TABS_BY_ROLE: Readonly<Record<AccountRole, readonly TabDef[]>> = {
   GUEST: [GUEST_HOME, WALLET, BOOK, LIMITS],
   STAFF: [DESK, EVENTS],
-  PROPERTY_ADMIN: [ADMIN_HOME, TEAM, EVENTS, LOGS],
-  GROUP_ADMIN: [GROUP_HOME, PROPERTIES, TEAM, LOGS],
+  PROPERTY_ADMIN: [ADMIN_HOME, TEAM, EVENTS, TIERS, LOGS],
+  GROUP_ADMIN: [GROUP_HOME, PROPERTIES, TEAM, TIERS, LOGS],
 };
 
 export function tabsForRole(role: AccountRole): readonly TabDef[] {

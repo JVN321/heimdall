@@ -2,6 +2,13 @@
 
 > **Status:** complete. **Updated:** 2026-12-13 IST.
 > **ADR:** [`docs/adr/0002-shadcn-and-reactbits-ui.md`](./adr/0002-shadcn-and-reactbits-ui.md)
+>
+> **Palette & type superseded (2026-12-13):** obsidian `#08080A` + orange `#F97316` + Sora are
+> replaced by **Vice Noir** — night abyss `#0C0D1B`, cream `#FFF1DC`, one coral accent
+> `#F76685`, sunset gradient tokens, Archivo display. See
+> [`20-VICE-NOIR-THEME.md`](./20-VICE-NOIR-THEME.md) and `ADR-0003`. Everything else in this
+> file (roles, features, shadcn contracts, backgrounds) still stands; the ambient layer is now
+> `AmbientBackground` (CSS-only), not the WebGL shader.
 
 ---
 

@@ -38,6 +38,39 @@ declare -A CMDS=(
 
 say() { printf '  %s\n' "$*"; }
 
+# Optional CLI/env selectors:
+#   OBSERVE=1 / --observe   also start otel-lgtm and point the apps at :4318
+#   NO_RESET=1 / --no-reset keep the existing database
+#   ONLY=bff-web,workers / --only=bff-web,workers start only those app processes
+OBSERVE="${OBSERVE:-0}"
+NO_RESET="${NO_RESET:-0}"
+ONLY="${ONLY:-}"
+CMD="${1:-}"
+shift || true
+for arg in "$@"; do
+  case "$arg" in
+    --observe) OBSERVE=1 ;;
+    --no-reset) NO_RESET=1 ;;
+    --only=*) ONLY="${arg#--only=}" ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+# Auto-detect the observe profile. If the otel-lgtm collector is already running
+# (e.g. it was started by `pnpm observe:up` earlier), keep the apps exporting OTLP
+# even when the caller forgot `OBSERVE=1`/`--observe`. This is what makes a bare
+# `pnpm stack:restart` after `pnpm observe:up` keep the dashboards populated.
+# Only relevant to commands that start apps; status/logs/down don't need it.
+if [[ "$CMD" == "up" || "$CMD" == "restart" ]] && [[ "$OBSERVE" != "1" ]] \
+  && docker ps --filter "name=^/resort-otel-lgtm$" --format '{{.Names}}' 2>/dev/null | grep -qx resort-otel-lgtm; then
+  OBSERVE=1
+  say "observe profile auto-detected (resort-otel-lgtm already running)"
+fi
+
+want_app() {
+  [[ -z "$ONLY" ]] || [[ ",$ONLY," == *",$1,"* ]]
+}
+
 port_in_use() { curl -sf --max-time 1 "$1" >/dev/null 2>&1; }
 
 wait_http() {
@@ -114,9 +147,15 @@ up() {
   wait_ports_free
 
   echo "→ containers"
-  docker compose up -d --wait
+  if [[ "$OBSERVE" == "1" ]]; then
+    docker compose --profile observe up -d --wait
+    export OTEL_EXPORTER_OTLP_ENDPOINT="${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}"
+    say "observe profile on → Grafana http://localhost:3005"
+  else
+    docker compose up -d --wait
+  fi
 
-  if [[ "${NO_RESET:-0}" != "1" ]]; then
+  if [[ "$NO_RESET" != "1" ]]; then
     echo "→ database (reset + seed)"
     pnpm db:reset
     pnpm db:seed
@@ -126,24 +165,22 @@ up() {
   pnpm cdc:register
 
   echo "→ workers + BFFs"
-  start_app workers
-  start_app bff-web
-  start_app bff-mobile
-  wait_http workers "${URLS[workers]}" 30
-  wait_http bff-web "${URLS[bff-web]}" 30
-  wait_http bff-mobile "${URLS[bff-mobile]}" 30
+  for name in workers bff-web bff-mobile; do
+    want_app "$name" && start_app "$name"
+  done
+  for name in workers bff-web bff-mobile; do
+    want_app "$name" && wait_http "$name" "${URLS[$name]}" 30
+  done
 
   echo "→ web shell + remotes"
-  start_app web-shell
-  start_app mfe-loyalty
-  start_app mfe-shows
-  start_app mfe-limits
-  wait_http web-shell "${URLS[web-shell]}" 60
-  wait_http mfe-loyalty "${URLS[mfe-loyalty]}" 60
-  wait_http mfe-shows "${URLS[mfe-shows]}" 60
-  wait_http mfe-limits "${URLS[mfe-limits]}" 60
+  for name in web-shell mfe-loyalty mfe-shows mfe-limits; do
+    want_app "$name" && start_app "$name"
+  done
+  for name in web-shell mfe-loyalty mfe-shows mfe-limits; do
+    want_app "$name" && wait_http "$name" "${URLS[$name]}" 60
+  done
 
-  cat <<'BANNER'
+  cat <<BANNER
 
   Heimdall is up
   ────────────────────────────────────────────────
@@ -152,16 +189,28 @@ up() {
   REST docs  http://localhost:4002/docs
   SSE        http://localhost:4010/events
   Redpanda   http://localhost:8080
-  Logs       .run/logs/<name>.log
-  Stop       bash scripts/stack.sh down
+  Logs       .run/logs/<name>.log  ·  pnpm stack:logs
+  Stop       pnpm stack:down
+  Keep data  NO_RESET=1 pnpm stack:up
+  Observe    OBSERVE=1 pnpm stack:up  (Grafana :3005)
+  Subset     ONLY=bff-web,workers pnpm stack:up
 BANNER
 }
 
 down() {
   stop_all
   if [[ "${1:-}" == "--all" ]]; then
-    docker compose down
+    docker compose --profile observe down
     say "containers stopped (volumes kept)"
+  fi
+}
+
+logs() {
+  local name="${1:-}"
+  if [[ -n "$name" ]]; then
+    tail -n 100 -f "$LOG_DIR/$name.log"
+  else
+    tail -n 30 -f "$LOG_DIR"/*.log
   fi
 }
 
@@ -176,16 +225,17 @@ status() {
     fi
   done
   echo "containers:"
-  docker compose ps --format '  {{.Service}}  {{.State}}  {{.Health}}' 2>/dev/null || true
+  docker compose --profile observe ps --format '  {{.Service}}  {{.State}}  {{.Health}}' 2>/dev/null || true
 }
 
-case "${1:-}" in
+case "$CMD" in
   up) up ;;
-  down) down "${2:-}" ;;
+  down) down "${1:-}" ;;
   restart) down; up ;;
   status) status ;;
+  logs) logs "${1:-}" ;;
   *)
-    echo "usage: $0 {up|down [--all]|restart|status}" >&2
+    echo "usage: $0 {up [--observe] [--no-reset] [--only=name,...]|down [--all]|restart|status|logs [name]}" >&2
     exit 2
     ;;
 esac

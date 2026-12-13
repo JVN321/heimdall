@@ -25,7 +25,7 @@ function applyTheme(mode: ThemeMode): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", mode === "dark" ? "#08080A" : "#FAF8F5");
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#0C0D1B" : "#FFF7EE");
 }
 
 /** Apply the resolved theme before React paints (call from main.tsx). */
@@ -104,7 +104,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         height: compact ? 44 : 48,
         padding: 0,
         border: `1px solid ${color.hairline}`,
-        borderRadius: 12,
+        borderRadius: 8,
         background: color.surface2,
         color: color.text,
         cursor: "pointer",

@@ -1,5 +1,6 @@
 import {
   EarnRuleMissingError,
+  InsufficientFundsError,
   InsufficientPointsError,
   InvalidStateError,
   NotFoundError,
@@ -18,9 +19,12 @@ export type ApiErrorCode =
   | "invalid_state"
   | "sold_out"
   | "insufficient_points"
+  | "insufficient_funds"
   | "earn_rule_missing"
   | "pass_invalid"
   | "pass_expired"
+  | "perk_invalid"
+  | "perk_expired"
   | "persisted_query_required"
   | "persisted_query_not_found";
 
@@ -65,6 +69,12 @@ export function mapDomainError(error: unknown): never {
   }
   if (error instanceof InsufficientPointsError) {
     throw apiError("insufficient_points", error.message, {
+      balance: error.balance,
+      requested: error.requested,
+    });
+  }
+  if (error instanceof InsufficientFundsError) {
+    throw apiError("insufficient_funds", error.message, {
       balance: error.balance,
       requested: error.requested,
     });

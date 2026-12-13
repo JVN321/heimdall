@@ -5,8 +5,6 @@ import {
   AlertDescription,
   Badge,
   BrandMark,
-  Card,
-  CardContent,
   DropdownMenu,
   Input,
   Label,
@@ -16,7 +14,6 @@ import {
   Wordmark,
   color,
   font,
-  radius,
   type DropdownMenuGroup,
 } from "@resort/ui";
 
@@ -54,80 +51,41 @@ const QUICK_ACCESS_GROUPS: DropdownMenuGroup[] = DEMO_GROUPS.map((group) => ({
     })),
 }));
 
-function EmberGlow() {
-  return (
-    <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      <div
-        style={{
-          position: "absolute",
-          right: -90,
-          top: -110,
-          width: 320,
-          height: 320,
-          borderRadius: radius.pill,
-          background:
-            "radial-gradient(circle, rgba(249, 115, 22, 0.22) 0%, rgba(154, 52, 18, 0.12) 38%, transparent 72%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: -100,
-          bottom: -140,
-          width: 340,
-          height: 340,
-          borderRadius: radius.pill,
-          background:
-            "radial-gradient(circle, rgba(254, 215, 170, 0.14) 0%, rgba(249, 115, 22, 0.07) 36%, transparent 72%)",
-        }}
-      />
-    </div>
-  );
-}
-
 function Poster({ compact }: { compact: boolean }) {
   if (compact) {
     return (
-      <Card style={{ position: "relative", overflow: "hidden" }}>
-        <EmberGlow />
-        <CardContent
-          style={{
-            position: "relative",
-            padding: "8px 12px",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <BrandMark size={26} />
-          <Wordmark size={16} />
-        </CardContent>
-      </Card>
+      <div
+        style={{
+          padding: "8px 2px",
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+        }}
+      >
+        <BrandMark size={26} />
+        <Wordmark size={16} />
+      </div>
     );
   }
 
   return (
-    <Card
+    <section
       aria-labelledby="login-brand"
       style={{
-        position: "relative",
-        overflow: "hidden",
         minHeight: 240,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
       }}
     >
-      <EmberGlow />
-      <CardContent
+      <div
         style={{
-          position: "relative",
           flex: 1,
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
           gap: 20,
-          padding: "26px 24px",
+          padding: "26px 4px",
         }}
       >
         <div style={{ display: "grid", gap: 18 }}>
@@ -173,8 +131,8 @@ function Poster({ compact }: { compact: boolean }) {
           <Badge variant="secondary">Instant passes</Badge>
           <Badge variant="secondary">Group-wide limits</Badge>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -320,8 +278,8 @@ export function LoginScreen() {
           <div className="hd-login-full">
             <Poster compact={isSignup} />
           </div>
-          <Card aria-labelledby="login-form-title">
-            <CardContent
+          <section aria-labelledby="login-form-title">
+            <div
               style={{
                 padding: isSignup ? 14 : 16,
                 display: "flex",
@@ -451,7 +409,15 @@ export function LoginScreen() {
                     placeholder="••••••••"
                   />
                   {formError ? (
-                    <Alert style={{ borderColor: color.red, background: color.redWash }}>
+                    <Alert
+                      style={{
+                        border: "none",
+                        borderLeft: `2px solid ${color.red}`,
+                        borderRadius: 0,
+                        background: "transparent",
+                        padding: "4px 0 4px 10px",
+                      }}
+                    >
                       <AlertDescription>{formError}</AlertDescription>
                     </Alert>
                   ) : null}
@@ -463,7 +429,7 @@ export function LoginScreen() {
                     variant="ghost"
                     disabled={signUpMutation.isPending}
                     onClick={openSignin}
-                    style={{ width: "100%", boxShadow: "none" }}
+                    style={{ width: "100%" }}
                   >
                     Back to sign in
                   </Button>
@@ -493,7 +459,15 @@ export function LoginScreen() {
                     />
                   </div>
                   {formError ? (
-                    <Alert style={{ borderColor: color.red, background: color.redWash }}>
+                    <Alert
+                      style={{
+                        border: "none",
+                        borderLeft: `2px solid ${color.red}`,
+                        borderRadius: 0,
+                        background: "transparent",
+                        padding: "4px 0 4px 10px",
+                      }}
+                    >
                       <AlertDescription>{formError}</AlertDescription>
                     </Alert>
                   ) : null}
@@ -505,14 +479,14 @@ export function LoginScreen() {
                     variant="secondary"
                     disabled={loginMutation.isPending}
                     onClick={openSignup}
-                    style={{ width: "100%", boxShadow: "none" }}
+                    style={{ width: "100%" }}
                   >
                     Create an account
                   </Button>
                 </form>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </div>
       </div>
     </div>

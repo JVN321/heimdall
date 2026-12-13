@@ -1,4 +1,4 @@
-import { recordReservation, withSpan } from "@resort/observability";
+import { withSpan } from "@resort/observability";
 import { eq, sql } from "drizzle-orm";
 
 import type { EarnCategory, LedgerSource } from "@resort/contracts";
@@ -7,6 +7,7 @@ import type { Db } from "../outbox/write.js";
 import { writeOutbox } from "../outbox/write.js";
 import { loyaltyWallets, reservations, shows } from "../db/schema.js";
 import { creditWalletTx, debitWalletTx } from "../wallet/service.js";
+import { cashDebitExists, debitCashTx, refundCashTx } from "../wallet/spend.js";
 import { quoteForPurchase } from "../earn/service.js";
 
 export class SoldOutError extends Error {
@@ -114,6 +115,20 @@ export async function createReservation(db: Db, input: CreateReservationInput) {
       .returning();
     if (!reservation) throw new Error("reservation insert returned nothing");
 
+    // Stored value pays for the seats in the same transaction as the inventory
+    // hold: a short balance must roll the whole booking back, never hold a seat
+    // the member cannot pay for.
+    if (amountCents > 0) {
+      await debitCashTx(tx, {
+        accountId: input.accountId,
+        amountCents,
+        reason: show.title,
+        refType: "reservation",
+        refId: reservation.id,
+        idempotencyKey: `booking:${reservation.id}:cash`,
+      });
+    }
+
     await writeOutbox(tx, {
       aggregateType: "reservation",
       aggregateId: reservation.id,
@@ -133,7 +148,6 @@ export async function createReservation(db: Db, input: CreateReservationInput) {
 
     return { reservation, quote, showTitle: show.title };
     });
-    recordReservation("created", input.seats);
     return result;
   });
 }
@@ -146,6 +160,7 @@ export async function checkInReservation(db: Db, reservationId: string) {
       accountId: string;
       propertyId: string;
       status: string;
+      seats: number;
       pointsQuoted: number | null;
       pointsEarned: number | null;
       amountCents: number;
@@ -153,7 +168,7 @@ export async function checkInReservation(db: Db, reservationId: string) {
       kind: string;
     }>(sql`
       select r.id, r.account_id as "accountId", r.property_id as "propertyId", r.status,
-             r.points_quoted as "pointsQuoted", r.points_earned as "pointsEarned",
+             r.seats, r.points_quoted as "pointsQuoted", r.points_earned as "pointsEarned",
              r.amount_cents as "amountCents", r.earn_multiplier_bps as "earnMultiplierBps",
              s.kind
       from reservations r join shows s on s.id = r.show_id
@@ -200,6 +215,7 @@ export async function checkInReservation(db: Db, reservationId: string) {
         reservationId: reservation.id,
         accountId: reservation.accountId,
         propertyId: reservation.propertyId,
+        seats: reservation.seats,
         pointsEarned: points,
         multiplierBps: reservation.earnMultiplierBps,
       },
@@ -207,7 +223,6 @@ export async function checkInReservation(db: Db, reservationId: string) {
 
     return { reservation: updated, credited: points, alreadyCheckedIn: false };
     });
-    recordReservation("checked_in", result.credited > 0 ? 1 : 0);
     return result;
   });
 }
@@ -254,6 +269,28 @@ export async function cancelReservation(db: Db, reservationId: string) {
       refunded = reservation.pointsEarned ?? 0;
     }
 
+    // Stored value returns only when it was actually taken: seed/legacy
+    // reservations predate the debit and must not mint cash. The key is unique
+    // per reservation, so a retried cancel cannot refund twice.
+    const cashDebitKey = `booking:${reservation.id}:cash`;
+    if (
+      reservation.amountCents > 0 &&
+      (await cashDebitExists(tx, {
+        accountId: reservation.accountId,
+        amountCents: reservation.amountCents,
+        idempotencyKey: cashDebitKey,
+      }))
+    ) {
+      await refundCashTx(tx, {
+        accountId: reservation.accountId,
+        amountCents: reservation.amountCents,
+        reason: "reservation cancelled",
+        refType: "reservation",
+        refId: reservation.id,
+        idempotencyKey: `booking:${reservation.id}:cash-refund`,
+      });
+    }
+
     await tx
       .update(shows)
       .set({ remaining: sql`${shows.remaining} + ${reservation.seats}` })
@@ -280,7 +317,6 @@ export async function cancelReservation(db: Db, reservationId: string) {
 
     return { reservation: updated, refunded };
     });
-    recordReservation("cancelled", 1);
     return result;
   });
 }

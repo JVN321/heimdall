@@ -33,7 +33,7 @@ Guests at large casino resorts often do not know how many loyalty points they ha
 
 ---
 
-> **Legacy System Integration (PPT Diagram):** Show how your app connects to an on-premise resort loyalty and cage-accounting mainframe running legacy Java/SOAP services.
+> **Legacy System Integration (PPT Diagram):** Show how your app connects to an on-premise resort loyalty and cage-accounting mainframe running legacy Java/SOAP services.22
 
 ---
 

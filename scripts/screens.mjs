@@ -323,11 +323,20 @@ async function main() {
       await sleep(600);
     }
     await evalJs(`(async () => {
+      const headers = { 'content-type': 'application/json' };
       await fetch('/graphql', {
         method: 'POST',
         credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ query: 'mutation { simulateSpend(amountCents: 500000) { locked } }' }),
+        headers,
+        body: JSON.stringify({ query: 'mutation { setLimits(dailyCapCents: 100) { dailyCapCents } }' }),
+      });
+      // Stored value is debited in the same write, so ₹1 keeps the screenshot
+      // robust no matter what the earlier UI flows spent.
+      await fetch('/graphql', {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({ query: 'mutation { simulateSpend(amountCents: 100) { locked } }' }),
       });
       return true;
     })()`);

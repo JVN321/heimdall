@@ -47,6 +47,31 @@ export {
 export type { CreditInput, DebitInput, WalletMutation } from "./wallet/service.js";
 export { TOPUP_MAX_CENTS, TOPUP_MIN_CENTS, topUpWallet, topUpWalletTx } from "./wallet/topup.js";
 export type { TopUpInput, TopUpResult } from "./wallet/topup.js";
+export {
+  InsufficientFundsError,
+  cashDebitExists,
+  debitCash,
+  debitCashTx,
+  refundCash,
+  refundCashTx,
+} from "./wallet/spend.js";
+export type { CashMovement, CashMovementInput } from "./wallet/spend.js";
+
+export {
+  classifyTier,
+  createTier,
+  deleteTier,
+  listTiersWithCounts,
+  tierConfigsForAccount,
+  tierConfigsForGroup,
+  updateTier,
+} from "./tiers/service.js";
+export type {
+  CreateTierInput,
+  DeleteTierInput,
+  LoyaltyTierWithCount,
+  UpdateTierInput,
+} from "./tiers/service.js";
 
 export {
   InvalidStateError,
@@ -65,9 +90,20 @@ export {
   recordSpendTx,
   resetDailySpend,
   setLimits,
+  simulateSpend,
   topUpCheck,
+  unlockMember,
 } from "./limits/service.js";
-export type { SetLimitsInput, SpendResult, TopUpDecision } from "./limits/service.js";
+export type {
+  SetLimitsInput,
+  SimulateSpendInput,
+  SimulateSpendResult,
+  SpendResult,
+  TopUpDecision,
+  UnlockMemberInput,
+} from "./limits/service.js";
+export { getPlayForecast } from "./limits/forecast.js";
+export type { PlayForecast } from "./limits/forecast.js";
 
 export {
   GAME_PLAY_POINTS_PER_100_CENTS,
@@ -120,6 +156,25 @@ export type {
 
 export { claimIdempotency, completeIdempotency } from "./idempotency/service.js";
 export type { ClaimInput, ClaimResult } from "./idempotency/service.js";
+
+export {
+  REDEMPTION_TTL_DAYS,
+  getPerkVoucher,
+  listPerkVouchers,
+  markPerkVoucherRedeemed,
+  redeemPerk,
+  toPerkVoucherView,
+} from "./perks/service.js";
+export type {
+  MarkPerkVoucherRedeemedInput,
+  MarkPerkVoucherRedeemedResult,
+  PerkRedemptionRow,
+  PerkRedemptionStatus,
+  PerkRow,
+  PerkVoucherView,
+  RedeemPerkInput,
+  RedeemPerkResult,
+} from "./perks/service.js";
 
 export {
   createProperty,

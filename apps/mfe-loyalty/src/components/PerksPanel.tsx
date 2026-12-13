@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { stepUp } from "@resort/domain";
 import { useState } from "react";
 
-import { Badge, CardContent, Icon, ShadcnButton, ShadcnCard, SkeletonCard } from "@resort/ui";
+import { Badge, Icon, ShadcnButton, Skeleton } from "@resort/ui";
 
 import { loyaltyQueryKeys, redeemPerk } from "../lib/api.js";
 import type { Perk } from "../lib/api.js";
@@ -21,9 +21,8 @@ export type PerksPanelProps = {
 type Feedback = { kind: "success" | "error"; message: string };
 
 /**
- * Horizontal perk scroller: three tiles visible at 390 px, the rest one swipe
- * away. Each tile is the whole affordance — name, price, state — so there is no
- * second level to open before redeeming.
+ * Flat perk rows separated by hairlines: icon, name and cost on one line with
+ * Redeem at the end, so there is no second level to open before redeeming.
  */
 export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksPanelProps) {
   const queryClient = useQueryClient();
@@ -36,11 +35,13 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
     onSuccess: (result) => {
       setFeedback({
         kind: "success",
-        message: `${result.perk.name} redeemed · ${formatPoints(result.pointsSpent)} pts · balance ${formatPoints(result.wallet.points)} pts.`,
+        message: `${result.perk.name} redeemed · voucher added to Passes.`,
       });
       void queryClient.invalidateQueries({ queryKey: loyaltyQueryKeys.wallet });
       void queryClient.invalidateQueries({ queryKey: loyaltyQueryKeys.ledger });
       void queryClient.invalidateQueries({ queryKey: ["perks"] });
+      // The shows remote reads this root key; the new voucher is already there.
+      void queryClient.invalidateQueries({ queryKey: loyaltyQueryKeys.perkVouchers });
     },
     onError: (error) => setFeedback({ kind: "error", message: describeError(error) }),
   });
@@ -90,16 +91,28 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
         </Notice>
       ) : null}
       {isLoading ? (
-        <div
-          aria-busy="true"
-          style={{ display: "flex", gap: space.md, padding: "2px 4px 10px", overflow: "hidden" }}
-        >
+        <div aria-busy="true" style={{ display: "grid", minWidth: 0 }}>
           <span role="status" style={srOnlyStyle}>
             Loading perks…
           </span>
           {[0, 1, 2].map((index) => (
-            <div key={index} style={{ flex: "0 0 calc((100% - 36px) / 3)", minWidth: 92 }}>
-              <SkeletonCard lines={2} titleHeight={12} />
+            <div
+              key={index}
+              aria-hidden="true"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: space.md,
+                padding: "12px 0",
+                borderBottom: index === 2 ? "none" : `1px solid ${color.lineSoft}`,
+              }}
+            >
+              <Skeleton width={18} height={18} radius={999} />
+              <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 0 }}>
+                <Skeleton width={`${44 + index * 9}%`} height={12} />
+                <Skeleton width="30%" height={9} />
+              </div>
+              <Skeleton width={88} height={36} radius={8} />
             </div>
           ))}
         </div>
@@ -114,93 +127,56 @@ export function PerksPanel({ perks, walletPoints, isLoading, errorText }: PerksP
       ) : null}
 
       {perks.length > 0 ? (
-        <ul
-          className="hd-no-scrollbar"
-          aria-label="Perks — scroll for more"
-          tabIndex={0}
-          style={{
-            listStyle: "none",
-            margin: 0,
-            padding: "2px 4px 10px",
-            display: "flex",
-            gap: space.md,
-            overflowX: "auto",
-            scrollSnapType: "x mandatory",
-            WebkitOverflowScrolling: "touch",
-          }}
-        >
-          {perks.map((perk) => {
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {perks.map((perk, index) => {
             const short = walletPoints < perk.pointCost;
             const pending = redeem.isPending && redeem.variables?.id === perk.id;
             return (
               <li
                 key={perk.id}
+                title={perk.description}
                 style={{
-                  flex: "0 0 calc((100% - 36px) / 3)",
-                  minWidth: 92,
                   display: "flex",
-                  scrollSnapAlign: "start",
+                  alignItems: "center",
+                  gap: space.md,
+                  minWidth: 0,
+                  padding: "12px 0",
+                  borderBottom: index === perks.length - 1 ? "none" : `1px solid ${color.lineSoft}`,
                 }}
               >
-                <ShadcnCard
-                  title={perk.description}
-                  style={{ display: "flex", width: "100%", height: "100%" }}
-                >
-                  <CardContent
+                <Icon
+                  name={short ? "lock" : "spark"}
+                  size={18}
+                  color={short ? color.ink400 : color.yellow}
+                />
+                <div style={{ display: "grid", gap: 2, minWidth: 0, flex: 1 }}>
+                  <strong
                     style={{
-                      display: "grid",
-                      gap: space.sm,
-                      alignContent: "start",
-                      width: "100%",
-                      padding: space.md,
+                      fontFamily: font.body,
+                      fontStyle: "normal",
+                      fontSize: 14,
+                      lineHeight: 1.3,
+                      fontWeight: 650,
+                      color: color.ink900,
                     }}
                   >
-                    <Icon
-                      name={short ? "lock" : "spark"}
-                      size={18}
-                      color={short ? color.ink400 : color.yellow}
-                    />
-                    <strong
-                      style={{
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                        minHeight: 33,
-                        fontFamily: font.body,
-                        fontStyle: "normal",
-                        fontSize: 13,
-                        lineHeight: 1.25,
-                        fontWeight: 650,
-                        color: color.ink900,
-                      }}
-                    >
-                      {perk.name}
-                    </strong>
-                    <Badge
-                      variant={short ? "quiet" : "orange"}
-                      className="hd-tabular"
-                      style={{ alignSelf: "start", maxWidth: "100%" }}
-                    >
-                      {formatPoints(perk.pointCost)} pts
-                    </Badge>
-                    <ShadcnButton
-                      type="button"
-                      variant={short ? "secondary" : "default"}
-                      size="sm"
-                      disabled={short || redeem.isPending}
-                      onClick={() => void confirmAndRedeem(perk)}
-                      style={{ width: "100%", minHeight: 48, padding: 0, fontSize: 12.5 }}
-                    >
-                      {pending ? "Redeeming…" : "Redeem"}
-                    </ShadcnButton>
-                    {short ? (
-                      <span style={{ ...type.meta, fontSize: 10.5 }}>
-                        {formatPoints(perk.pointCost - walletPoints)} short
-                      </span>
-                    ) : null}
-                  </CardContent>
-                </ShadcnCard>
+                    {perk.name}
+                  </strong>
+                  <p style={{ ...type.meta }} className="hd-tabular">
+                    {formatPoints(perk.pointCost)} pts
+                    {short ? ` · ${formatPoints(perk.pointCost - walletPoints)} short` : ""}
+                  </p>
+                </div>
+                <ShadcnButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={short || redeem.isPending}
+                  onClick={() => void confirmAndRedeem(perk)}
+                  style={{ flexShrink: 0, minHeight: 44, minWidth: 88, padding: "0 14px" }}
+                >
+                  {pending ? "Redeeming…" : "Redeem"}
+                </ShadcnButton>
               </li>
             );
           })}
